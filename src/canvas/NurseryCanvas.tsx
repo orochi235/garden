@@ -1,4 +1,4 @@
-import type { ActionsProp, AnyTool, RenderLayer, ToolsApi } from '@weasel-js/core';
+import type { ActionsProp, RenderLayer, Tool, ToolsApi } from '@weasel-js/core';
 import { SceneCanvas, useCanvasSize } from '@weasel-js/core';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGardenStore } from '../store/gardenStore';
@@ -177,6 +177,7 @@ export function NurseryCanvas() {
     const tray = ss.trays.find((t) => t.id === useUiStore.getState().currentTrayId);
     if (!tray) return;
     const fit = computeFitView(containerW, containerH, tray.widthIn, tray.heightIn);
+    if (!fit) return;
     // computeFitView returns garden-style {zoom, panX, panY} — convert to our
     // camera-coord View. Kit's zoom is the canvas's scale; centerOffset puts
     // the tray's top-left at (panX, panY) on screen ⇒ view.x = trayOriginX -
@@ -304,7 +305,7 @@ export function NurseryCanvas() {
 
   const viewMode = useUiStore((s) => s.viewMode);
   const activeToolId = viewMode === 'zoom' ? clickZoom.id : nurseryTool.id;
-  const toolsPatch = useMemo<Record<string, AnyTool>>(
+  const toolsPatch = useMemo<Record<string, Tool>>(
     () => ({ [nurseryTool.id]: nurseryTool, [clickZoom.id]: clickZoom }),
     [nurseryTool, clickZoom],
   );
@@ -377,7 +378,7 @@ export function NurseryCanvas() {
           // With none registered, the kit's default active id ('select') has
           // nothing to resolve to — name the real starting tool instead.
           defaultTools={[]}
-          initialActiveTool="seed-nursery"
+          defaultActiveTool="seed-nursery"
           actions={actions}
           onToolsCreated={handleToolsCreated}
           selectable={false}

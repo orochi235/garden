@@ -1,5 +1,6 @@
 import type { Dims, View } from '@weasel-js/core';
-import { measureTextBounds, type RenderLayer, rectPath } from '@weasel-js/core';
+import { type RenderLayer, rectPath } from '@weasel-js/core';
+import { measureTextBounds } from '@weasel-js/text';
 import type { Structure } from '../../model/types';
 import { paintFor } from '../patterns';
 import { circlePolygon, type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';

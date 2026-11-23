@@ -1,4 +1,4 @@
-import { createInsertOp } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPlanting, createStructure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
@@ -44,7 +44,7 @@ describe('createInsertAdapter', () => {
     } as never);
     const a = createInsertAdapter();
     const obj = a.commitInsert!({ x: 0, y: 0, width: 2, height: 2 })!;
-    a.applyOps!([createInsertOp({ node: obj })], 'Insert');
+    a.applyOps!([ops.insert({ node: obj })], 'Insert');
     expect(useGardenStore.getState().garden.zones).toHaveLength(1);
     useGardenStore.getState().undo();
     expect(useGardenStore.getState().garden.zones).toHaveLength(0);

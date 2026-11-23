@@ -40,8 +40,13 @@ export function computeFitView(
   contentW: number,
   contentH: number,
   padRatio = 0.85,
-): { zoom: number; panX: number; panY: number } {
-  const zoom = fitZoom(viewportW * padRatio, viewportH * padRatio, contentW, contentH);
+): { zoom: number; panX: number; panY: number } | null {
+  // Unclamped: each caller clamps to its own px-per-unit range, which the kit-wide default would cut off.
+  const zoom = fitZoom(viewportW * padRatio, viewportH * padRatio, contentW, contentH, {
+    min: 0,
+    max: Number.POSITIVE_INFINITY,
+  });
+  if (zoom === null) return null;
   const cw = contentW * zoom;
   const ch = contentH * zoom;
   return { zoom, panX: (viewportW - cw) / 2, panY: (viewportH - ch) / 2 };

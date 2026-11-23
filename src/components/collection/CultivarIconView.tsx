@@ -1,4 +1,5 @@
-import { createMarkdownRenderer, type DragPayload, useDragHandle } from '@weasel-js/core';
+import { type DragPayload, useDragHandle } from '@weasel-js/core';
+import { createMarkdownRenderer } from '@weasel-js/text';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { onIconLoad, renderIcon } from '../../canvas/plantRenderers';
 import type { Cultivar } from '../../model/cultivars';

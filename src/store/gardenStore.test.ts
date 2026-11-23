@@ -666,7 +666,8 @@ describe('selection rides on history', () => {
     // TDD: cut = snapshot + delete in one applyOps call (single history entry).
     // Undoing cut restores both the zone and the prior selection.
     const { createInsertAdapter } = await import('../canvas/adapters/insert');
-    const { asNodeId, createDeleteOp, createSetSelectionOp } = await import('@weasel-js/core');
+    const { asNodeId } = await import('@weasel-js/core');
+    const ops = await import('@weasel-js/core/ops');
 
     useGardenStore.getState().addZone({ x: 0, y: 0, width: 4, length: 4 });
     const z1 = useGardenStore.getState().garden.zones[0].id;
@@ -681,12 +682,12 @@ describe('selection rides on history', () => {
     const cutOps = [
       ...ids.map((id) => {
         const zones = useGardenStore.getState().garden.zones;
-        return createDeleteOp({
+        return ops.delete({
           node: adapter.getNode(id)!,
           index: zones.findIndex((z) => z.id === id),
         });
       }),
-      createSetSelectionOp({ from: ids.map(asNodeId), to: [] }),
+      ops.setSelection({ from: ids.map(asNodeId), to: [] }),
     ];
     adapter.applyOps!(cutOps, 'Cut');
 
@@ -706,7 +707,8 @@ describe('selection rides on history', () => {
     // (now-deleted) pasted ids selected. Routes through the same applyOps
     // path the weasel clipboard uses.
     const { createInsertAdapter } = await import('../canvas/adapters/insert');
-    const { asNodeId, createInsertOp, createSetSelectionOp } = await import('@weasel-js/core');
+    const { asNodeId } = await import('@weasel-js/core');
+    const ops = await import('@weasel-js/core/ops');
 
     useGardenStore.getState().addZone({ x: 0, y: 0, width: 4, length: 4 });
     const z1 = useGardenStore.getState().garden.zones[0].id;
@@ -719,8 +721,8 @@ describe('selection rides on history', () => {
     const [pasted] = adapter.commitPaste!(snap, { dx: 1, dy: 1 });
     adapter.applyOps!(
       [
-        createInsertOp({ node: pasted }),
-        createSetSelectionOp({ from: [asNodeId(z1)], to: [asNodeId(pasted.id)] }),
+        ops.insert({ node: pasted }),
+        ops.setSelection({ from: [asNodeId(z1)], to: [asNodeId(pasted.id)] }),
       ],
       'Paste',
     );

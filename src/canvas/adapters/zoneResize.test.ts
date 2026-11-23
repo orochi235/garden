@@ -1,4 +1,4 @@
-import { createTransformOp } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { createZoneResizeAdapter } from './zoneResize';
@@ -29,7 +29,7 @@ describe('createZoneResizeAdapter', () => {
     useGardenStore.getState().loadGarden(useGardenStore.getState().garden);
     a.applyOps!(
       [
-        createTransformOp({
+        ops.setPose({
           id: z.id,
           from: { x: z.x, y: z.y, width: z.width, length: z.length },
           to: { x: z.x, y: z.y, width: 10, length: 10 },

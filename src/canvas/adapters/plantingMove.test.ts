@@ -1,4 +1,4 @@
-import { createTransformOp } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { createPlantingMoveAdapter } from './plantingMove';
@@ -38,7 +38,7 @@ describe('plantingMoveAdapter', () => {
     const before = useGardenStore.getState().canUndo();
     a.applyOps!(
       [
-        createTransformOp<{ x: number; y: number }>({
+        ops.setPose<{ x: number; y: number }>({
           id: planting.id,
           from: { x: 0, y: 0 },
           to: { x: 10, y: 10 },

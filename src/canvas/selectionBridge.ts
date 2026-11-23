@@ -45,6 +45,10 @@ export function useGardenSelectionApi(): SelectionApi {
           write([id]);
         }
       },
+      intentOf: (modifiers: { shift: boolean; meta: boolean; ctrl: boolean }) =>
+        modifiers.shift || modifiers.meta || modifiers.ctrl
+          ? ('toggle' as const)
+          : ('replace' as const),
       adapterMethods: { getSelection: read, setSelection: write },
     };
   }, []);

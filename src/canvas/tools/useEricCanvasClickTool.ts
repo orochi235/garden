@@ -5,6 +5,12 @@ import { useUiStore } from '../../store/uiStore';
 import { expandToGroups } from '../../utils/groups';
 import type { GardenSceneAdapter } from '../adapters/gardenScene';
 
+declare module '@weasel-js/routing' {
+  interface ActionParamSchema {
+    'eric.canvasClick': Pick<ImmediateParams, 'world' | 'mods'> & { viewScale: number };
+  }
+}
+
 /** Pixel tolerance for hitting the implicit-outline edge of a group sibling. */
 const OUTLINE_EDGE_HIT_PX = 6;
 

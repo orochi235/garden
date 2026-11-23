@@ -1,5 +1,6 @@
-import type { DrawCommand, Fill, TextStyle, View } from '@weasel-js/core';
+import type { DrawCommand, Fill, View } from '@weasel-js/core';
 import { polygonFromPoints, textCommand } from '@weasel-js/core';
+import type { TextStyle } from '@weasel-js/text';
 
 /**
  * Local reimplementation of weasel's `viewToMat3`, kept for behavioral parity

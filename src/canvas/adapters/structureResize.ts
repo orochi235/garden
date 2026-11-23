@@ -1,4 +1,4 @@
-import type { ResizeAdapter } from '@weasel-js/core';
+import type { MoveAdapter } from '@weasel-js/core';
 import type { Structure } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 
@@ -9,11 +9,16 @@ export interface StructureResizePose {
   length: number;
 }
 
-export function createStructureResizeAdapter(): ResizeAdapter<Structure, StructureResizePose> {
+type StructureResizeAdapter = Pick<
+  MoveAdapter<Structure, StructureResizePose>,
+  'getNode' | 'getPose' | 'setPose' | 'applyOps'
+>;
+
+export function createStructureResizeAdapter(): StructureResizeAdapter {
   function getStructure(id: string): Structure | undefined {
     return useGardenStore.getState().garden.structures.find((s) => s.id === id);
   }
-  const adapter: ResizeAdapter<Structure, StructureResizePose> = {
+  const adapter: StructureResizeAdapter = {
     getNode(id) {
       return getStructure(id);
     },

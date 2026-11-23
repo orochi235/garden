@@ -50,7 +50,7 @@ export function structureZoneGridSnap(adapter: GardenSceneAdapter): SnapSource {
     id: 'garden-grid',
     tier: 'fallback',
     reachPx: Number.POSITIVE_INFINITY,
-    roles: ['origin', 'pointer'],
+    roles: ['box', 'origin', 'pointer'],
     gestures: ['move'],
     collect(q) {
       const dragged = (q.ids ?? []).map((id) => adapter.getNode(id) as SceneNode | undefined);

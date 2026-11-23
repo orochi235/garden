@@ -37,7 +37,7 @@ function endAt(x: number, y: number): MoveEnd {
 function candidates(source: SnapSource, ids: string[]): number {
   const q = {
     gesture: 'move',
-    probes: [{ id: 'origin', role: 'origin', at: { x: 3.4, y: 5.7 } }],
+    probes: [{ id: 'box', role: 'box', at: { x: 3.4, y: 5.7 } }],
     delta0: { x: 0, y: 0 },
     ids,
     exclude: ids,

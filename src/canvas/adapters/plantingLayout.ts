@@ -9,12 +9,8 @@
  * `DropTarget` / `LayoutStrategy` contract weasel expects.
  */
 
-import {
-  createTransformOp,
-  type DropTarget,
-  type LayoutSnap,
-  type LayoutStrategy,
-} from '@weasel-js/core';
+import type { DropTarget, LayoutSnap, LayoutStrategy } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import { getCultivar } from '../../model/cultivars';
 import { getGridCells, getSlots, type Layout } from '../../model/layout';
 import type { Garden, Structure, Zone } from '../../model/types';
@@ -184,7 +180,7 @@ export function plantingLayoutFor(
       // strategies (tileGrid/freeform/snapPoint), which emit pose ops alone.
       if (target === null) return [];
       return [
-        createTransformOp<PlantingPose>({
+        ops.setPose<PlantingPose>({
           id: dragged.id,
           from: dragged.originPose,
           to: target.pose,

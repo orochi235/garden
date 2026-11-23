@@ -1,4 +1,5 @@
-import { asNodeId, type NodeId, useClipboardOps } from '@weasel-js/core';
+import { asNodeId, type NodeId } from '@weasel-js/core';
+import { useClipboardOps } from '@weasel-js/editing';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useKeyboardActionDispatch } from '../actions/useKeyboardActionDispatch';
 import { createInsertAdapter } from '../canvas/adapters/insert';

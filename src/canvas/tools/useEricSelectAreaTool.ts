@@ -1,4 +1,4 @@
-import { type AnyTool, defineTool } from '@weasel-js/core';
+import { defineTool, type Tool } from '@weasel-js/core';
 import { useMemo } from 'react';
 
 /**
@@ -16,12 +16,12 @@ import { useMemo } from 'react';
  * `eric-canvas-click` tool (clear / group-promote), so this tool only owns the
  * drag → marquee binding.
  */
-export function useEricSelectAreaTool(): AnyTool {
-  return useMemo<AnyTool>(() => {
+export function useEricSelectAreaTool(): Tool {
+  return useMemo<Tool>(() => {
     const base = defineTool({ id: 'eric-select-area', cursor: 'crosshair' });
     return {
       ...base,
       bindings: [{ spec: { kind: 'drag' as const }, actionId: 'areaSelect' }],
-    } as AnyTool;
+    } as Tool;
   }, []);
 }

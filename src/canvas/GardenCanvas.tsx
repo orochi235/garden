@@ -1,12 +1,12 @@
 import type {
   ActionsProp,
-  AnyTool,
   LayoutStrategy,
   MoveBehavior,
   NodeId,
   Op,
   RenderLayer,
   SelectionApi,
+  Tool,
   ToolsApi,
 } from '@weasel-js/core';
 import {
@@ -15,8 +15,9 @@ import {
   SceneCanvas,
   useCanvasSize,
   useDepSource,
-  useRectTool,
 } from '@weasel-js/core';
+import { useRectTool } from '@weasel-js/editing';
+import * as presets from '@weasel-js/editing/presets';
 import { createGridLayer } from '@weasel-js/guides';
 import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -109,7 +110,7 @@ const GARDEN_MODES: ModeDefinition[] = [
 
 /** The kit behavior the garden canvas runs: click/marquee selection with its
  *  outline, move (with alt-drag clone), and resize. */
-const GARDEN_FEATURES = ['pick', 'move', 'resize'] as const;
+const GARDEN_FEATURES = [presets.pick, presets.move, presets.resize];
 
 // eric-canvas-click owns empty-canvas clicks, so drop the select tool's own.
 const GARDEN_BINDING_OVERRIDES = { 'select.clearOnClick': null } as const;
@@ -297,6 +298,7 @@ function GardenCanvasInner() {
     if (width === 0 || height === 0) return;
     didFitRef.current = true;
     const fit = computeFitView(width, height, garden.widthFt, garden.lengthFt);
+    if (!fit) return;
     setZoomState(clampZoom(fit.zoom));
     setPanXState(fit.panX);
     setPanYState(fit.panY);
@@ -320,9 +322,11 @@ function GardenCanvasInner() {
               useGardenStore.getState().garden.widthFt,
               useGardenStore.getState().garden.lengthFt,
             );
-            setZoomState(clampZoom(fit.zoom));
-            setPanXState(fit.panX);
-            setPanYState(fit.panY);
+            if (fit) {
+              setZoomState(clampZoom(fit.zoom));
+              setPanXState(fit.panX);
+              setPanYState(fit.panY);
+            }
           }
         } else if (req.kind === 'set-zoom') {
           setZoomState(clampZoom(req.value));
@@ -345,9 +349,11 @@ function GardenCanvasInner() {
               useGardenStore.getState().garden.widthFt,
               useGardenStore.getState().garden.lengthFt,
             );
-            setZoomState(clampZoom(fit.zoom));
-            setPanXState(fit.panX);
-            setPanYState(fit.panY);
+            if (fit) {
+              setZoomState(clampZoom(fit.zoom));
+              setPanXState(fit.panX);
+              setPanYState(fit.panY);
+            }
           }
         } else {
           const factor = zoomReq === 'zoom-in' ? 1.25 : 0.8;
@@ -711,7 +717,7 @@ function GardenCanvasInner() {
   // tools go in the patch-form `tools` record; always-on tools (right-drag pan,
   // canvas click) go in `ambient`. Wheel zoom is the kit's `viewport.zoom`
   // action (plain-wheel mode) — see the `viewport` prop below.
-  const toolsPatch = useMemo<Record<string, AnyTool>>(
+  const toolsPatch = useMemo<Record<string, Tool>>(
     () => ({
       [leftDragPan.id]: leftDragPan,
       [clickZoom.id]: clickZoom,
@@ -720,7 +726,7 @@ function GardenCanvasInner() {
     }),
     [leftDragPan, clickZoom, insertTool, selectAreaTool],
   );
-  const ambient = useMemo<AnyTool[]>(() => [clickTool], [clickTool]);
+  const ambient = useMemo<Tool[]>(() => [clickTool], [clickTool]);
 
   // The live kit Scene is the spatial store of record (identity-stable across
   // in-place loadState restores), so capture it once for <SceneCanvas>.

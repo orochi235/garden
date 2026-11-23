@@ -1,4 +1,5 @@
-import { asNodeId, createSetSelectionOp } from '@weasel-js/core';
+import { asNodeId } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
@@ -40,7 +41,7 @@ describe('createAreaSelectAdapter', () => {
     useGardenStore.getState().loadGarden(useGardenStore.getState().garden);
     const before = useGardenStore.getState().garden;
     const a = createAreaSelectAdapter();
-    a.applyOps([createSetSelectionOp({ from: [], to: [asNodeId('z')] })]);
+    a.applyOps([ops.setSelection({ from: [], to: [asNodeId('z')] })]);
     expect(useUiStore.getState().selectedIds).toEqual(['z']);
     // Garden state unchanged → undo is a no-op (garden returns to same shape).
     useGardenStore.getState().undo();

@@ -1,13 +1,12 @@
-import {
-  type Action,
-  createInsertOp,
-  createSetSelectionOp,
-  type InvocationCtx,
-  type NodeId,
-  type OngoingHandle,
-  type Op,
-  type SelectionApi,
+import type {
+  Action,
+  InvocationCtx,
+  NodeId,
+  OngoingHandle,
+  Op,
+  SelectionApi,
 } from '@weasel-js/core';
+import * as ops from '@weasel-js/core/ops';
 import type { GardenScene } from '../../scene/gardenScene';
 import { useGardenStore } from '../../store/gardenStore';
 import { expandToGroups } from '../../utils/groups';
@@ -123,14 +122,14 @@ export function createGardenCloneAction(
             if (created.length === 0) return;
             const newIds = created.map((o) => o.id);
             const from = insertAdapter.getSelection?.() ?? [];
-            const ops: Op[] = [
-              ...created.map((o) => createInsertOp({ node: o })),
-              createSetSelectionOp({ from: from as NodeId[], to: newIds as NodeId[] }),
+            const cloneOps: Op[] = [
+              ...created.map((o) => ops.insert({ node: o })),
+              ops.setSelection({ from: from as NodeId[], to: newIds as NodeId[] }),
             ];
             // One undo step: checkpoint + apply each op against the insert
             // adapter (insertNode / setSelection). The store's scene
             // subscription recomposes `garden`.
-            insertAdapter.applyOps?.(ops, 'Clone');
+            insertAdapter.applyOps?.(cloneOps, 'Clone');
           },
           previewIds: () => previews.keys(),
           previewPose: (id: string) => previews.get(id) ?? null,

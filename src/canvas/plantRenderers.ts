@@ -160,8 +160,8 @@ export function plantDrawCommands(
           image: bitmap,
           x: cx - radius,
           y: cy - radius,
-          w: radius * 2,
-          h: radius * 2,
+          width: radius * 2,
+          height: radius * 2,
         },
       ],
     });

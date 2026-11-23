@@ -1,11 +1,5 @@
-import {
-  type Dims,
-  measureTextBounds,
-  PathBuilder,
-  type RenderLayer,
-  rectPath,
-  type View,
-} from '@weasel-js/core';
+import { type Dims, PathBuilder, type RenderLayer, rectPath, type View } from '@weasel-js/core';
+import { measureTextBounds } from '@weasel-js/text';
 import { computeOccupancy, resolveFootprint } from '../../model/cellOccupancy';
 import { computeContainerOverlay } from '../../model/containerOverlay';
 import { getCultivar } from '../../model/cultivars';

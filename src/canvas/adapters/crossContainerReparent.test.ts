@@ -13,7 +13,8 @@
  * world, so the dest container is detected and the layout-drop commit reparents.
  */
 
-import { composeRectPose, type LayoutStrategy, moveAction } from '@weasel-js/core';
+import { asNodeId, composeRectPose, createOperandList, type LayoutStrategy } from '@weasel-js/core';
+import { moveAction } from '@weasel-js/editing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { gardenCanDropInto } from '../../scene/gardenScene';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
@@ -34,7 +35,7 @@ function makeCtx(selectionIds: string[], drag?: Drag): unknown {
     screen: { x: 0, y: 0 },
     modifiers: { alt: false, ctrl: false, meta: false, shift: false },
     deps: {
-      selection: { get: () => selectionIds },
+      operands: createOperandList(selectionIds.map(asNodeId)),
       scene,
       layout: { getLayout },
       canDropInto: gardenCanDropInto(scene),

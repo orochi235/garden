@@ -1,4 +1,4 @@
-import type { ResizeAdapter } from '@weasel-js/core';
+import type { MoveAdapter } from '@weasel-js/core';
 import type { Zone } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 
@@ -9,11 +9,16 @@ export interface ZoneResizePose {
   length: number;
 }
 
-export function createZoneResizeAdapter(): ResizeAdapter<Zone, ZoneResizePose> {
+type ZoneResizeAdapter = Pick<
+  MoveAdapter<Zone, ZoneResizePose>,
+  'getNode' | 'getPose' | 'setPose' | 'applyOps'
+>;
+
+export function createZoneResizeAdapter(): ZoneResizeAdapter {
   function getZone(id: string): Zone | undefined {
     return useGardenStore.getState().garden.zones.find((z) => z.id === id);
   }
-  const adapter: ResizeAdapter<Zone, ZoneResizePose> = {
+  const adapter: ZoneResizeAdapter = {
     getNode(id) {
       return getZone(id);
     },
