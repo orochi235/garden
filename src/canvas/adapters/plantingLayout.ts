@@ -9,7 +9,13 @@
  * `DropTarget` / `LayoutStrategy` contract weasel expects.
  */
 
-import type { DropTarget, LayoutSnap, LayoutStrategy } from '@weasel-js/core';
+import type {
+  DropTarget,
+  LayoutChild,
+  LayoutDrop,
+  LayoutSnap,
+  LayoutStrategy,
+} from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { getCultivar } from '../../model/cultivars';
 import { getGridCells, getSlots, type Layout } from '../../model/layout';
@@ -63,6 +69,110 @@ function nearestSlotSnap(): LayoutSnap<PlantingPose> {
   };
 }
 
+type Point = { x: number; y: number };
+
+/** A child already in the container, as the free-slot search sees it. */
+type Resident = { id: string; pose: PlantingPose };
+
+function toTarget(p: Point): DropTarget<PlantingPose> {
+  return { pose: { x: p.x, y: p.y }, origin: { x: p.x, y: p.y } };
+}
+
+/**
+ * Every point in `c` where the planting `draggedId` could land, given the
+ * `residents` already there (any entry for `draggedId` itself is ignored).
+ */
+function freeSlotsFor(
+  garden: Garden,
+  c: Container & { layout: Layout },
+  residents: ReadonlyArray<Resident>,
+  draggedId: string,
+): Point[] {
+  const bounds = getPlantableBounds(c);
+
+  // cell-grid: every valid cell is a drop target; nearestSlotSnap picks
+  // the one under the cursor. We don't filter out occupied cells — the
+  // conflict overlay shows red when the user drops onto another plant
+  // and they decide whether to release.
+  if (c.layout.type === 'cell-grid') {
+    return getSlots(c.layout, bounds);
+  }
+
+  if (c.layout.type !== 'grid') {
+    const pts = getSlots(c.layout, bounds);
+    const occupied = new Set(
+      residents.filter((ch) => ch.id !== draggedId).map((ch) => `${ch.pose.x},${ch.pose.y}`),
+    );
+    return pts.filter((p) => !occupied.has(`${p.x},${p.y}`));
+  }
+
+  // Grid mode: footprint-based cell occupancy.
+  // A plant claims every cell whose AABB overlaps its footprint circle.
+  const cells = getGridCells(c.layout.cellSizeFt, bounds);
+  const halfCell = c.layout.cellSizeFt / 2;
+
+  const occupiedKeys = new Set<string>();
+  for (const child of residents) {
+    if (child.id === draggedId) continue;
+    const planting = garden.plantings.find((p) => p.id === child.id);
+    const cultivar = planting ? getCultivar(planting.cultivarId) : null;
+    const r = cultivar ? cultivar.footprintFt / 2 : halfCell;
+    for (const cell of cells) {
+      if (circleIntersectsCell(child.pose.x, child.pose.y, r, cell.x, cell.y, halfCell)) {
+        occupiedKeys.add(`${cell.x},${cell.y}`);
+      }
+    }
+  }
+
+  const dragPlanting = garden.plantings.find((p) => p.id === draggedId);
+  const dragCultivar = dragPlanting ? getCultivar(dragPlanting.cultivarId) : null;
+  const dragRadius = dragCultivar ? dragCultivar.footprintFt / 2 : halfCell;
+
+  return cells.filter((candidate) => {
+    for (const cell of cells) {
+      if (
+        circleIntersectsCell(candidate.x, candidate.y, dragRadius, cell.x, cell.y, halfCell) &&
+        occupiedKeys.has(`${cell.x},${cell.y}`)
+      )
+        return false;
+    }
+    return true;
+  });
+}
+
+/**
+ * Where the drop's non-lead members land once the lead sits at `leadPose`:
+ * each in drag order, at the free slot the snap picks for its own probe,
+ * treating the lead and the members placed before it as residents. Null when
+ * any of them finds no slot — a container that can't take every member of the
+ * drop takes none.
+ */
+function placeFollowers(
+  garden: Garden,
+  c: Container & { layout: Layout },
+  snap: LayoutSnap<PlantingPose>,
+  children: ReadonlyArray<LayoutChild<PlantingPose>>,
+  drop: LayoutDrop<PlantingPose>,
+  leadPose: PlantingPose,
+): Map<string, PlantingPose> | null {
+  const [lead, ...followers] = drop.members;
+  const landed = new Map<string, PlantingPose>();
+  if (!lead) return landed;
+  const residents: Resident[] = children.map((ch) => ({ id: ch.id, pose: ch.pose }));
+  residents.push({ id: lead.id, pose: leadPose });
+  for (const m of followers) {
+    const targets = freeSlotsFor(garden, c, residents, m.id).map(toTarget);
+    const picked = snap.pickTarget(targets, m.probe);
+    if (!picked) return null;
+    landed.set(m.id, picked.pose);
+    residents.push({ id: m.id, pose: picked.pose });
+  }
+  return landed;
+}
+
+/** Followers' landings stashed on a target by `getDropTargets`. */
+type TargetMeta = { followers?: Map<string, PlantingPose> };
+
 export function plantingLayoutFor(
   getGarden: () => Garden,
   containerId: string,
@@ -71,6 +181,35 @@ export function plantingLayoutFor(
   if (!probe?.layout) return null;
 
   const snap = nearestSlotSnap();
+
+  /** Every member's landing for a drop on `target`, lead first. */
+  function landings(
+    children: ReadonlyArray<LayoutChild<PlantingPose>>,
+    drop: LayoutDrop<PlantingPose>,
+    target: DropTarget<PlantingPose>,
+  ): Map<string, PlantingPose> {
+    const [lead] = drop.members;
+    const out = new Map<string, PlantingPose>();
+    if (!lead) return out;
+    out.set(lead.id, target.pose);
+    let followers = (target.meta as TargetMeta | undefined)?.followers;
+    if (!followers && drop.members.length > 1) {
+      const c = findContainer(getGarden(), containerId);
+      if (c?.layout) {
+        followers =
+          placeFollowers(
+            getGarden(),
+            c as Container & { layout: Layout },
+            snap,
+            children,
+            drop,
+            target.pose,
+          ) ?? undefined;
+      }
+    }
+    if (followers) for (const [id, pose] of followers) out.set(id, pose);
+    return out;
+  }
 
   return {
     snap,
@@ -100,93 +239,56 @@ export function plantingLayoutFor(
       return out;
     },
 
-    getDropTargets(_container, children, dragged) {
+    // The drop's lead member picks the target; any other members of a
+    // multi-selection are placed after it, each at the free slot nearest its
+    // own probe, and a lead slot that leaves one of them nowhere to go isn't
+    // offered.
+    getDropTargets(_container, children, drop) {
       const garden = getGarden();
       const c = findContainer(garden, containerId);
       if (!c?.layout) return [];
+      const [lead] = drop.members;
+      if (!lead) return [];
+      const container = c as Container & { layout: Layout };
 
-      const bounds = getPlantableBounds(c);
+      const leadTargets = freeSlotsFor(garden, container, children, lead.id).map(toTarget);
+      if (drop.members.length === 1) return leadTargets;
 
-      // cell-grid: every valid cell is a drop target; nearestSlotSnap picks
-      // the one under the cursor. We don't filter out occupied cells — the
-      // conflict overlay shows red when the user drops onto another plant
-      // and they decide whether to release.
-      if (c.layout.type === 'cell-grid') {
-        const pts = getSlots(c.layout, bounds);
-        return pts.map((p) => ({ pose: { x: p.x, y: p.y }, origin: { x: p.x, y: p.y } }));
+      const out: DropTarget<PlantingPose>[] = [];
+      for (const t of leadTargets) {
+        const followers = placeFollowers(garden, container, snap, children, drop, t.pose);
+        if (followers) out.push({ ...t, meta: { followers } satisfies TargetMeta });
       }
-
-      if (c.layout.type !== 'grid') {
-        const pts = getSlots(c.layout, bounds);
-        const occupied = new Set(
-          children.filter((ch) => ch.id !== dragged.id).map((ch) => `${ch.pose.x},${ch.pose.y}`),
-        );
-        return pts
-          .filter((p) => !occupied.has(`${p.x},${p.y}`))
-          .map((p) => ({ pose: { x: p.x, y: p.y }, origin: { x: p.x, y: p.y } }));
-      }
-
-      // Grid mode: footprint-based cell occupancy.
-      // A plant claims every cell whose AABB overlaps its footprint circle.
-      const cells = getGridCells(c.layout.cellSizeFt, bounds);
-      const halfCell = c.layout.cellSizeFt / 2;
-
-      const occupiedKeys = new Set<string>();
-      for (const child of children) {
-        if (child.id === dragged.id) continue;
-        const planting = garden.plantings.find((p) => p.id === child.id);
-        const cultivar = planting ? getCultivar(planting.cultivarId) : null;
-        const r = cultivar ? cultivar.footprintFt / 2 : halfCell;
-        for (const cell of cells) {
-          if (circleIntersectsCell(child.pose.x, child.pose.y, r, cell.x, cell.y, halfCell)) {
-            occupiedKeys.add(`${cell.x},${cell.y}`);
-          }
-        }
-      }
-
-      const dragPlanting = garden.plantings.find((p) => p.id === dragged.id);
-      const dragCultivar = dragPlanting ? getCultivar(dragPlanting.cultivarId) : null;
-      const dragRadius = dragCultivar ? dragCultivar.footprintFt / 2 : halfCell;
-
-      return cells
-        .filter((candidate) => {
-          for (const cell of cells) {
-            if (
-              circleIntersectsCell(
-                candidate.x,
-                candidate.y,
-                dragRadius,
-                cell.x,
-                cell.y,
-                halfCell,
-              ) &&
-              occupiedKeys.has(`${cell.x},${cell.y}`)
-            )
-              return false;
-          }
-          return true;
-        })
-        .map((p) => ({ pose: { x: p.x, y: p.y }, origin: { x: p.x, y: p.y } }));
+      return out;
     },
 
-    reflowPoses() {
-      return new Map();
+    // Siblings never move to make room; only the dropped plantings land.
+    reflowPoses(_container, children, drop, target) {
+      if (target === null) return new Map();
+      return landings(children, drop, target);
     },
 
-    commitDrop(_container, _children, dragged, target) {
-      // Pose op only. The kit's move action owns the cross-container reparent
+    commitDrop(_container, children, drop, target) {
+      // Pose ops only. The kit's move action owns the cross-container reparent
       // (`move.ts` layout-drop commit emits `createReparentOp` when the source
       // and destination containers differ), matching the kit's reference
       // strategies (tileGrid/freeform/snapPoint), which emit pose ops alone.
       if (target === null) return [];
-      return [
-        ops.setPose<PlantingPose>({
-          id: dragged.id,
-          from: dragged.originPose,
-          to: target.pose,
-          label: 'Drop into container',
-        }),
-      ];
+      const landed = landings(children, drop, target);
+      const out = [];
+      for (const m of drop.members) {
+        const to = landed.get(m.id);
+        if (to === undefined) continue;
+        out.push(
+          ops.setPose<PlantingPose>({
+            id: m.id,
+            from: m.originPose,
+            to,
+            label: 'Drop into container',
+          }),
+        );
+      }
+      return out;
     },
   };
 }

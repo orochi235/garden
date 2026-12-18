@@ -98,7 +98,17 @@ describe('plantingLayoutFor', () => {
     const targets = layout.getDropTargets(
       { id: 'pot-1', bounds: { x: 10, y: 10, width: 4, height: 4 } },
       [],
-      { id: 'p', originPose: { x: 0, y: 0 }, pose: { x: 0, y: 0 }, sourceContainerId: null },
+      {
+        members: [
+          {
+            id: 'p',
+            originPose: { x: 0, y: 0 },
+            pose: { x: 0, y: 0 },
+            sourceContainerId: null,
+            probe: { x: 0, y: 0 },
+          },
+        ],
+      },
     );
     expect(targets).toHaveLength(1);
     expect(targets[0].pose).toEqual({ x: 12, y: 12 });
@@ -122,7 +132,17 @@ describe('plantingLayoutFor', () => {
     const targets = layout.getDropTargets(
       { id: 'bed-1', bounds: { x: 20, y: 20, width: 6, height: 4 } },
       [],
-      { id: 'p', originPose: { x: 0, y: 0 }, pose: { x: 0, y: 0 }, sourceContainerId: null },
+      {
+        members: [
+          {
+            id: 'p',
+            originPose: { x: 0, y: 0 },
+            pose: { x: 0, y: 0 },
+            sourceContainerId: null,
+            probe: { x: 0, y: 0 },
+          },
+        ],
+      },
     );
     expect(targets.length).toBeGreaterThan(0);
     // Slot poses fall within the planted-bounds rect.
@@ -144,10 +164,15 @@ describe('plantingLayoutFor', () => {
       { id: 'pot-1', bounds: { x: 10, y: 10, width: 4, height: 4 } },
       [],
       {
-        id: 'p1',
-        originPose: { x: 5, y: 5 },
-        pose: { x: 12, y: 12 },
-        sourceContainerId: 'bed-1',
+        members: [
+          {
+            id: 'p1',
+            originPose: { x: 5, y: 5 },
+            pose: { x: 12, y: 12 },
+            sourceContainerId: 'bed-1',
+            probe: { x: 12, y: 12 },
+          },
+        ],
       },
       { pose: { x: 12, y: 12 }, origin: { x: 12, y: 12 } },
     );
@@ -162,10 +187,15 @@ describe('plantingLayoutFor', () => {
       { id: 'pot-1', bounds: { x: 10, y: 10, width: 4, height: 4 } },
       [],
       {
-        id: 'p1',
-        originPose: { x: 5, y: 5 },
-        pose: { x: 12, y: 12 },
-        sourceContainerId: 'pot-1',
+        members: [
+          {
+            id: 'p1',
+            originPose: { x: 5, y: 5 },
+            pose: { x: 12, y: 12 },
+            sourceContainerId: 'pot-1',
+            probe: { x: 12, y: 12 },
+          },
+        ],
       },
       { pose: { x: 12, y: 12 }, origin: { x: 12, y: 12 } },
     );
