@@ -113,12 +113,12 @@ describe('useDragController', () => {
     });
     // threshold defaults to 0 ⇒ activated immediately, initial compute fired.
     expect(useUiStore.getState().dragPreview?.kind).toBe('fake');
-    expect((useUiStore.getState().dragPreview?.putative as FakePutative).x).toBe(0);
+    expect((useUiStore.getState().dragPreview!.putative as FakePutative).x).toBe(0);
 
     act(() => {
       dispatch('pointermove', { clientX: 50 });
     });
-    expect((useUiStore.getState().dragPreview?.putative as FakePutative).x).toBe(50);
+    expect((useUiStore.getState().dragPreview!.putative as FakePutative).x).toBe(50);
 
     act(() => {
       dispatch('pointerup', { clientX: 50 });
@@ -256,11 +256,11 @@ describe('useDragController', () => {
     });
     expect(drag.reads).toBeGreaterThan(beforeReads);
     expect(drag.computes).toBeGreaterThan(beforeComputes);
-    expect((useUiStore.getState().dragPreview?.putative as FakePutative).shift).toBe(true);
+    expect((useUiStore.getState().dragPreview!.putative as FakePutative).shift).toBe(true);
     act(() => {
       dispatchKey('keyup', 'Shift', { shiftKey: false });
     });
-    expect((useUiStore.getState().dragPreview?.putative as FakePutative).shift).toBe(false);
+    expect((useUiStore.getState().dragPreview!.putative as FakePutative).shift).toBe(false);
     act(() => {
       dispatch('pointercancel');
     });

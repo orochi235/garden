@@ -65,7 +65,7 @@ describe('bug C — cross-container planting reparent', () => {
     expect(scene.get(p.id as never)?.parent).toBe(bedA.id);
 
     const invoker = moveAction.invoker;
-    if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing invoker');
+    if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing invoker');
 
     const handle = invoker.start(makeCtx([p.id]) as never);
     // Drag the planting's world center (2,2) into bed B's interior (22,2).
@@ -103,7 +103,7 @@ describe('bug C — cross-container planting reparent', () => {
     const scene = useGardenStore.getState().getScene();
 
     const invoker = moveAction.invoker;
-    if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing invoker');
+    if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing invoker');
     const handle = invoker.start(makeCtx([p.id]) as never);
     // Drop the center at (12,2): the empty gap between the two beds.
     const drag: Drag = {
@@ -127,7 +127,7 @@ describe('a bed or zone dropped onto a bed', () => {
 
   function dropOnto(id: string, from: { x: number; y: number }, to: { x: number; y: number }) {
     const invoker = moveAction.invoker;
-    if (!invoker || invoker.timing !== 'ongoing') throw new Error('expected ongoing invoker');
+    if (invoker?.timing !== 'ongoing') throw new Error('expected ongoing invoker');
     const handle = invoker.start(makeCtx([id]) as never);
     const drag: Drag = {
       start: from,

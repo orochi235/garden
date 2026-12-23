@@ -21,7 +21,7 @@ export default defineConfig({
         server.middlewares.use((req, res, next) => {
           if (!req.url?.startsWith('/tests/visual/fixtures/')) return next();
           try {
-            const filePath = resolve(__dirname, `.${req.url}`);
+            const filePath = resolve(import.meta.dirname, `.${req.url}`);
             const buf = readFileSync(filePath);
             res.setHeader('Content-Type', 'application/json');
             res.end(buf);
@@ -35,16 +35,16 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, 'src'),
+      '@': path.resolve(import.meta.dirname, 'src'),
     },
     dedupe: ['react', 'react-dom'],
   },
   build: {
     rollupOptions: {
       input: {
-        main: path.resolve(__dirname, 'index.html'),
-        'drag-lab': path.resolve(__dirname, 'drag-lab.html'),
-        'geometry-demos': path.resolve(__dirname, 'geometry-demos.html'),
+        main: path.resolve(import.meta.dirname, 'index.html'),
+        'drag-lab': path.resolve(import.meta.dirname, 'drag-lab.html'),
+        'geometry-demos': path.resolve(import.meta.dirname, 'geometry-demos.html'),
       },
     },
   },

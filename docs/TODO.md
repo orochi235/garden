@@ -6,6 +6,11 @@ Backlog of work that's been considered but not scheduled. Add new items at the b
 
 The canvas kit is now weasel (`@weasel-js/*`, its own repo). File kit work in weasel's `docs/TODO.md`; this list holds only what eric itself must do, including adopting a weasel feature once it ships.
 
+## Held dependency versions
+
+- **TypeScript stays on 6.0** until `typescript-eslint` supports 7 (8.77.0 needs `<6.1.0`). ESLint itself is only the Vite template's config; `npm run lint` is Biome, so dropping ESLint would also lift this.
+- **`clipper2-ts` stays on 2.x.** 3.0 removed triangulation, which `triangulate` in `src/geometry/ops.ts` uses.
+
 ## Text rendering (MSDF unification)
 
 Canvas text now renders (weasel `tsup splitting:true` shared the font registry; eric

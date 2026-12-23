@@ -58,7 +58,7 @@ export function createGardenPaletteDrag(opts: {
 
     read(sample: DragPointerSample, viewport: DragViewport): GardenPaletteInput {
       const entry = opts.getEntry();
-      if (!entry || entry.category !== 'plantings') {
+      if (entry?.category !== 'plantings') {
         return { cultivarId: '', color: undefined, world: null, shift: sample.modifiers.shift };
       }
       const world = clientToWorld(sample, viewport);

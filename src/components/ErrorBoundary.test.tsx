@@ -9,6 +9,20 @@ function Boom({ explode }: { explode: boolean }): React.ReactElement {
   return <div>alive</div>;
 }
 
+function Harness(): React.ReactElement {
+  const [explode, setExplode] = useState(true);
+  return (
+    <div>
+      <button type="button" onClick={() => setExplode(false)}>
+        fix it
+      </button>
+      <ErrorBoundary label="Canvas">
+        <Boom explode={explode} />
+      </ErrorBoundary>
+    </div>
+  );
+}
+
 describe('ErrorBoundary', () => {
   beforeEach(() => {
     // React logs the caught error itself; keep the test output readable.
@@ -55,20 +69,6 @@ describe('ErrorBoundary', () => {
 
   it('"Try again" remounts the subtree once the cause is gone', async () => {
     const user = userEvent.setup();
-
-    function Harness(): React.ReactElement {
-      const [explode, setExplode] = useState(true);
-      return (
-        <div>
-          <button type="button" onClick={() => setExplode(false)}>
-            fix it
-          </button>
-          <ErrorBoundary label="Canvas">
-            <Boom explode={explode} />
-          </ErrorBoundary>
-        </div>
-      );
-    }
 
     render(<Harness />);
     expect(screen.getByRole('alert')).toBeTruthy();

@@ -140,6 +140,7 @@ function actionsCoveringDate(actions: readonly ResolvedAction[], iso: string): R
   const out: ResolvedAction[] = [];
   for (const a of actions) {
     const lo = a.earliest;
+    // biome-ignore lint/complexity/useMathMinMax: ISO date strings, which Math.max turns into NaN
     const hi = a.latest < a.earliest ? a.earliest : a.latest; // clamp data bug
     if (iso >= lo && iso <= hi) out.push(a);
   }

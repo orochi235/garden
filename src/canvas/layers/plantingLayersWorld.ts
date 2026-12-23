@@ -201,7 +201,7 @@ export function createPlantingLayers(
 
         for (const parentId of parentIds) {
           const parent = parentMap.get(parentId);
-          if (!parent || parent.layout?.type !== 'cell-grid') continue;
+          if (parent?.layout?.type !== 'cell-grid') continue;
           const bounds = getPlantableBounds(parent);
           const cellSize = parent.layout.cellSizeFt;
           const group = plantingsByParent.get(parentId) ?? [];

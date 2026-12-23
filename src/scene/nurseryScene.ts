@@ -29,8 +29,7 @@ export interface NurseryPose {
 }
 
 export type NurseryNodeData =
-  | { kind: 'tray'; order: number; tray: Tray }
-  | { kind: 'seedling'; seedling: Seedling };
+  { kind: 'tray'; order: number; tray: Tray } | { kind: 'seedling'; seedling: Seedling };
 
 export type NurseryScene = Scene<NurseryNodeData, NurseryLayer, NurseryPose>;
 export type NurseryAddNodeSpec = AddNodeSpec<NurseryNodeData, NurseryLayer, NurseryPose>;

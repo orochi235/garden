@@ -87,7 +87,7 @@ export function requirePlantingDrop(adapter: GardenSceneAdapter): MoveBehavior<S
   return {
     onEnd(ctx, end) {
       const obj = adapter.getNode(ctx.draggedIds[0]) as SceneNode | undefined;
-      if (!obj || obj.kind !== 'planting') return; // non-planting → defer
+      if (obj?.kind !== 'planting') return; // non-planting → defer
       const garden = useGardenStore.getState().garden;
       const getGarden = () => garden;
       // The release point in WORLD coords (eric's container geometry is world).

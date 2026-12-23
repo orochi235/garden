@@ -153,7 +153,7 @@ function snapPlantingsToCellGrid(garden: Garden): void {
 
   for (const p of garden.plantings) {
     const parent = parents.get(p.parentId);
-    if (!parent || parent.layout?.type !== 'cell-grid') continue;
+    if (parent?.layout?.type !== 'cell-grid') continue;
     const cultivar = getCultivar(p.cultivarId);
     if (!cultivar) continue;
     const cellSize = parent.layout.cellSizeFt;
