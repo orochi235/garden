@@ -199,7 +199,7 @@ export function createInsertAdapter(): GardenInsertAdapter {
     },
     applyOps(ops: Op[], _label: string) {
       useGardenStore.getState().checkpoint();
-      for (const op of ops) op.apply(adapter as never);
+      for (const op of ops) op.apply(adapter);
     },
   };
   return adapter;

@@ -1,7 +1,6 @@
 import type {
   ActionsProp,
   LayoutStrategy,
-  MoveBehavior,
   NodeId,
   Op,
   RenderLayer,
@@ -71,9 +70,8 @@ import {
 
 export function GardenCanvas() {
   const appMode = useUiStore((s) => s.appMode);
-  // HEAD's `useTools` reads `useActiveToolContext()`, which throws without an
-  // `ActiveToolContextProvider` ancestor (the pin's `useTools` had no such
-  // dependency). Both canvases call `useTools`, so provide the context here —
+  // The kit's `useTools` throws without an `ActiveToolContextProvider`
+  // ancestor. Both canvases need it, so provide the context here —
   // `IfRoot` reuses an outer provider if the app ever adds one higher up.
   return (
     <ActiveToolContextProviderIfRoot>
@@ -443,7 +441,7 @@ function GardenCanvasInner() {
       ...createZoneLayers(getZones, getUi),
       ...createStructureLayers(getStructures, getUi),
       ...createPlantingLayers(getPlantings, getZones, getStructures, getUi),
-      createDragPreviewLayer(dragPreviewRegistry as never),
+      createDragPreviewLayer(dragPreviewRegistry),
       createGroupOutlineLayer(getStructures, getUi),
       createStructureClashLayer(getStructures, getUi),
       ...createSystemLayers(),
@@ -583,10 +581,7 @@ function GardenCanvasInner() {
   useGardenPaletteDropTool({ containerRef, viewRef });
 
   // Domain move behaviors threaded into the kit `move` action via the internal
-  // select tool's binding `opts.behaviors`. Typed against eric's `ScenePose`
-  // (position-only); the kit drives them with the scene's rect `GardenPose`,
-  // which is a structural superset, so the cast is sound (behaviors only read
-  // x/y + `node.data`).
+  // select tool's binding `opts.behaviors`. They read only x/y + `node.data`.
   const snap = useMemo(() => ({ sources: [structureZoneGridSnap(adapter)] }), [adapter]);
 
   const selectTool = useMemo(
@@ -601,7 +596,7 @@ function GardenCanvasInner() {
           // container layout (the `layout` dep → commitDrop); only snaps back a
           // release in free space.
           requirePlantingDrop(adapter),
-        ] as unknown as MoveBehavior<unknown>[],
+        ],
         // Dragging one grouped structure moves all `groupId` siblings. Selection
         // in the UI store stays narrow so the kit's single-target resize
         // affordance is preserved on the clicked member.
@@ -785,13 +780,13 @@ function GardenCanvasInner() {
       return ericDrawOne(node, world, kitView);
     };
     return {
-      scene: { drawOne: drawOne as never },
+      scene: { drawOne: drawOne },
       // The kit's default selection-overlay `poseById` reads `adapter.getPose`,
       // which is the scene pose — parent-LOCAL for contained items (plantings,
       // nested structures), so the chrome would draw near the world origin.
       // Supply the WORLD AABB (same source as `geometry.boundsOf`) so the
       // selection box + handles sit on the entity at its real location.
-      selectionOverlay: { poseById: (id: string) => geometry.boundsOf(id) as never },
+      selectionOverlay: { poseById: (id: string) => geometry.boundsOf(id) },
       ...layers,
     };
   }, [adapter, getUi, layers, geometry]);
@@ -819,7 +814,7 @@ function GardenCanvasInner() {
           layers={sceneCanvasLayers}
           features={GARDEN_FEATURES}
           defaultTools={['select']}
-          selectTool={selectTool as never}
+          selectTool={selectTool}
           snap={snap}
           geometry={geometry}
           tools={toolsPatch}

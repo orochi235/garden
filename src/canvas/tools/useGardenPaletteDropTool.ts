@@ -46,7 +46,7 @@ interface Options {
 export function useGardenPaletteDropTool({ containerRef, viewRef }: Options): void {
   const entryRef = useRef<PaletteEntry | null>(null);
   const drag = useMemo(() => createGardenPaletteDrag({ getEntry: () => entryRef.current }), []);
-  const registry = useMemo(() => ({ [drag.kind]: drag as never }), [drag]);
+  const registry = useMemo(() => ({ [drag.kind]: drag }), [drag]);
   const controller = useDragController(registry);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: containerRef/viewRef are refs read via .current inside the subscription; ref.current must not be a hook dependency. Effect binds once.

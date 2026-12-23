@@ -1,7 +1,7 @@
 import type { NurseryState } from '../model/nursery';
 import type { NurseryScene } from './nurseryScene';
 import { nurseryToScene } from './nurseryScene';
-import { deepEqual } from './reconcileScene';
+import { sameFields } from './reconcileScene';
 
 /**
  * Mutate `scene` in place so its nodes match `target` (the nursery analog of
@@ -48,8 +48,8 @@ export function reconcileNurseryScene(scene: NurseryScene, target: NurseryState)
       const curParent = node.parent ? String(node.parent) : null;
       const tgtParent = s.parent ? String(s.parent) : null;
       if (curParent !== tgtParent) scene.move(s.id!, s.parent ?? null);
-      if (!deepEqual(node.pose, s.pose)) scene.setPose(s.id!, s.pose);
-      if (!deepEqual(node.data, s.data)) scene.update(s.id!, { data: s.data });
+      if (!sameFields(node.pose, s.pose)) scene.setPose(s.id!, s.pose);
+      if (!sameFields(node.data, s.data)) scene.update(s.id!, { data: s.data });
     }
   });
 }

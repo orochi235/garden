@@ -17,7 +17,7 @@ export function createAreaSelectAdapter(): Required<AreaSelectAdapter> {
       useUiStore.getState().setSelection(ids);
     },
     applyOps(ops: Op[]) {
-      for (const op of ops) op.apply(adapter as never);
+      for (const op of ops) op.apply(adapter);
     },
   };
   return adapter;

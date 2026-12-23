@@ -122,7 +122,7 @@ export function NurseryCanvas() {
     const baseList: RenderLayer<unknown>[] = [
       ...createTrayLayers(getTrays),
       ...createSeedlingLayers(getTrays, getSeedlings, getSeedlingUi, getHighlight),
-      createDragPreviewLayer(dragPreviewRegistry as never),
+      createDragPreviewLayer(dragPreviewRegistry),
       ...createSystemLayers(),
     ];
     const debugLayers = createDebugLayers('nursery', () => useGardenStore.getState().garden);
@@ -367,10 +367,7 @@ export function NurseryCanvas() {
           height={height}
           view={toKitView(view)}
           onViewChange={handleViewChange}
-          // Whole-map cast (vs garden's surgical per-layer casts): the nursery
-          // has no kit scene-slot painter, so eric's entire RenderLayer map is
-          // opaque to SceneCanvas's node type and casts at this boundary.
-          layers={layers as never}
+          layers={layers}
           geometry={geometry}
           tools={toolsPatch}
           // No builtin tools: the nursery's whole pointer surface is its own

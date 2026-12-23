@@ -1,6 +1,7 @@
 import { asNodeId, type NodeId } from '@weasel-js/core';
 import { useClipboardOps } from '@weasel-js/editing';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createGardenClipboard } from '../actions/editing/gardenClipboard';
 import { useKeyboardActionDispatch } from '../actions/useKeyboardActionDispatch';
 import { createInsertAdapter } from '../canvas/adapters/insert';
 import { GardenCanvas } from '../canvas/GardenCanvas';
@@ -154,25 +155,8 @@ export function App() {
     getSelection: () => useUiStore.getState().selectedIds.map(asNodeId),
     onPaste: (newIds: NodeId[]) => useUiStore.getState().setSelection(newIds),
   });
-  // HEAD's `useClipboardOps` no longer provides `cut` (the old `useClipboard`
-  // did). Bridge it locally so the action dispatcher still gets the
-  // `{ copy, cut, paste, isEmpty }` shape it expects: cut = copy the selection,
-  // then delete the originals under a single undo checkpoint. The faithful
-  // group-expansion / nursery-aware cut is part of the H4 clipboard port.
   const clipboard = useMemo(
-    () => ({
-      copy: clipboardOps.copy,
-      paste: clipboardOps.paste,
-      isEmpty: clipboardOps.isEmpty,
-      cut: () => {
-        const ids = useUiStore.getState().selectedIds;
-        if (ids.length === 0) return;
-        clipboardOps.copy();
-        useGardenStore.getState().checkpoint();
-        for (const id of ids) insertAdapter.removeNode(id);
-        useUiStore.getState().clearSelection();
-      },
-    }),
+    () => createGardenClipboard(clipboardOps, insertAdapter),
     [clipboardOps, insertAdapter],
   );
   const actionCtx = useMemo(() => ({ clipboard }), [clipboard]);

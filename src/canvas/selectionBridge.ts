@@ -1,4 +1,4 @@
-import type { NodeId, SelectionApi } from '@weasel-js/core';
+import { asNodeId, type NodeId, type SelectionApi } from '@weasel-js/core';
 import { useMemo } from 'react';
 import { useUiStore } from '../store/uiStore';
 
@@ -54,7 +54,7 @@ export function useGardenSelectionApi(): SelectionApi {
   }, []);
 
   return useMemo<SelectionApi>(
-    () => ({ current: selectedIds as unknown as readonly NodeId[], ...methods }),
+    () => ({ current: selectedIds.map(asNodeId), ...methods }),
     [selectedIds, methods],
   );
 }

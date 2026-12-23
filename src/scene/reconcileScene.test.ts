@@ -4,7 +4,7 @@ import type { Garden, Planting, Structure, Zone } from '../model/types';
 import { createGarden } from '../model/types';
 import { gardenToScene, sceneToGarden, splitBase } from './gardenConverters';
 import { createGardenScene } from './gardenScene';
-import { deepEqual, reconcileScene } from './reconcileScene';
+import { reconcileScene, sameFields } from './reconcileScene';
 
 function struct(p: Partial<Structure> & Pick<Structure, 'id'>): Structure {
   return {
@@ -69,11 +69,11 @@ describe('reconcileScene — add', () => {
   });
 });
 
-describe('deepEqual', () => {
+describe('sameFields', () => {
   it('treats undefined and absent keys as equal', () => {
-    expect(deepEqual({ a: 1, b: undefined }, { a: 1 })).toBe(true);
-    expect(deepEqual({ a: 1 }, { a: 2 })).toBe(false);
-    expect(deepEqual({ a: { b: 1 } }, { a: { b: 1 } })).toBe(true);
+    expect(sameFields({ a: 1, b: undefined }, { a: 1 })).toBe(true);
+    expect(sameFields({ a: 1 }, { a: 2 })).toBe(false);
+    expect(sameFields({ a: { b: 1 } }, { a: { b: 1 } })).toBe(true);
   });
 });
 

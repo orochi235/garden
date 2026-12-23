@@ -1,30 +1,12 @@
+import { deepEqual } from '@weasel-js/registry';
 import type { Garden } from '../model/types';
 import { gardenToScene } from './gardenConverters';
 import type { GardenScene } from './gardenScene';
 
-/**
- * Structural deep-equality that treats `undefined` and absent keys as equal.
- * Used to decide whether a pose/data field actually changed before emitting an
- * op, so an unchanged target produces zero ops.
- *
- * Scoped to JSON-ish pose/data shapes (scalars, plain objects, scalar arrays).
- * Not a general-purpose deep-equal — no handling of Date, Map, Set, etc.
- */
-export function deepEqual(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) {
-    return false;
-  }
-  const ao = a as Record<string, unknown>;
-  const bo = b as Record<string, unknown>;
-  const keys = new Set([...Object.keys(ao), ...Object.keys(bo)]);
-  for (const k of keys) {
-    const av = ao[k];
-    const bv = bo[k];
-    if (av === undefined && bv === undefined) continue;
-    if (!deepEqual(av, bv)) return false;
-  }
-  return true;
+/** Whether a pose or data field is unchanged, so an unchanged target produces zero
+ *  ops. An `undefined` field equals an absent one. */
+export function sameFields(a: unknown, b: unknown): boolean {
+  return deepEqual(a, b, { undefinedAsAbsent: true });
 }
 
 /**
@@ -82,8 +64,8 @@ export function reconcileScene(scene: GardenScene, target: Garden): void {
       if (curParent !== tgtParent) {
         scene.move(s.id!, s.parent ?? null);
       }
-      if (!deepEqual(node.pose, s.pose)) scene.setPose(s.id!, s.pose);
-      if (!deepEqual(node.data, s.data)) scene.update(s.id!, { data: s.data });
+      if (!sameFields(node.pose, s.pose)) scene.setPose(s.id!, s.pose);
+      if (!sameFields(node.data, s.data)) scene.update(s.id!, { data: s.data });
       // A structure that gains its first child starts clipping it; one that
       // loses its last stops.
       if (node.clip !== s.clip) scene.setClip(s.id!, s.clip ?? null);
