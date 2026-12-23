@@ -87,6 +87,12 @@ async function loadFixture(page: Page, name: string, mode?: 'garden' | 'nursery'
   await page.waitForFunction(() => window.__uiStore.getState().gardenZoom > 0);
 }
 
+async function loadFixtureNursery(page: Page) {
+  await page.goto('/?fixture=nursery-with-seedlings&mode=nursery');
+  await page.waitForSelector(CANVAS_READY, { timeout: 10_000 });
+  await page.waitForFunction(() => !!window.__uiStore);
+}
+
 async function getView(page: Page): Promise<View> {
   return page.evaluate(() => {
     const s = window.__uiStore.getState();
@@ -198,8 +204,7 @@ test('1. marquee selection encloses exactly the targeted objects', async ({ page
   // Marquee a rectangle covering ONLY zone-1's area (world ~ (1,1)-(9,7)),
   // staying clear of zone-2 (starts at x=12). Plantings inside zone-1 are
   // also enclosed by area-select (it includes plantings whose CENTER is in
-  // the rect), so assert the structure/zone set we expect plus any enclosed
-  // plantings.
+  // the rect), but collapse into their selected zone.
   const from = worldToPage({ x: 1, y: 1 }, view, rect);
   const to = worldToPage({ x: 9, y: 7.5 }, view, rect);
   await drag(page, from, to, { steps: 10 });
@@ -212,8 +217,9 @@ test('1. marquee selection encloses exactly the targeted objects', async ({ page
   expect(sel).toContain('zone-1');
   expect(sel).not.toContain('zone-2');
   expect(sel).not.toContain('struct-1');
-  // planting-1 (zone-1 child, world ~3,3) center is inside the rect.
-  expect(sel).toContain('planting-1');
+  // The kit's selection holds only outermost nodes: zone-1 stands for the
+  // plantings inside it, so they are not listed beside it.
+  expect(sel).not.toContain('planting-1');
 
   // Empty-space marquee selects nothing. Garden is 20x20 ft; world (17,15)-(19,18)
   // is empty (no structure/zone/planting there).
@@ -433,6 +439,16 @@ test('6. wheel zoom clamps at min and max px/ft', async ({ page }) => {
     EFFECTIVE_MIN - 0.0001,
   );
   expect(zoomMin, 'reaches the effective min clamp').toBeLessThanOrEqual(EFFECTIVE_MIN + 0.1);
+});
+
+test('6b. wheel zooms the nursery canvas', async ({ page }) => {
+  await loadFixtureNursery(page);
+  const rect = await canvasRect(page);
+  const pct = () => page.evaluate(() => window.__uiStore.getState().canvasZoomPct);
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  const before = await pct();
+  for (let i = 0; i < 5; i++) await page.mouse.wheel(0, -120);
+  await expect.poll(pct).toBeGreaterThan(before);
 });
 
 // ---------------------------------------------------------------------------

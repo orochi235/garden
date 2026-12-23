@@ -1,5 +1,6 @@
 import type { ActionsProp, RenderLayer, Tool, ToolsApi } from '@weasel-js/core';
 import { SceneCanvas, useCanvasSize } from '@weasel-js/core';
+import * as presets from '@weasel-js/core/presets';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGardenStore } from '../store/gardenStore';
 import { useHighlightStore, useHighlightTick } from '../store/highlightStore';
@@ -38,6 +39,9 @@ import {
 const SEED_MIN_ZOOM = 5;
 const SEED_MAX_ZOOM = 100;
 const DEFAULT_SEED_ZOOM = 30;
+
+/** The kit behavior the nursery canvas runs: wheel zoom. */
+const NURSERY_FEATURES = [presets.view];
 
 export function NurseryCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -382,6 +386,7 @@ export function NurseryCanvas() {
           // Wheel zoom is the kit's `viewport.zoom` action in plain-wheel mode,
           // clamped to the nursery's px-per-inch range — this replaces eric's
           // own wheel-zoom tool. Wheel pan stays off so it can't compete.
+          features={NURSERY_FEATURES}
           viewport={{
             pan: false,
             zoom: { wheel: 'plain', min: SEED_MIN_ZOOM, max: SEED_MAX_ZOOM },

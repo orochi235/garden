@@ -107,8 +107,10 @@ const GARDEN_MODES: ModeDefinition[] = [
 ].map((m) => ({ ...m, kind: 'soft', scoping: false }));
 
 /** The kit behavior the garden canvas runs: click/marquee selection with its
- *  outline, move (with alt-drag clone), and resize. */
-const GARDEN_FEATURES = [presets.pick, presets.move, presets.resize];
+ *  outline, move (with alt-drag clone), resize, the `insert` action the plot
+ *  tool binds, and wheel zoom. A canvas gets only what is listed: a tool or
+ *  prop whose preset is missing does nothing. */
+const GARDEN_FEATURES = [presets.pick, presets.move, presets.resize, presets.insert, presets.view];
 
 // eric-canvas-click owns empty-canvas clicks, so drop the select tool's own.
 const GARDEN_BINDING_OVERRIDES = { 'select.clearOnClick': null } as const;
