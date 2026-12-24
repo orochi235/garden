@@ -9,3 +9,21 @@ export type {
   ScheduleInputs,
 } from './engine';
 export { buildSchedule } from './engine';
+export { resolveFrostDates } from './frostYears';
+export type {
+  EntryFlag,
+  PlanContext,
+  PlannedEntry,
+  PlannedStep,
+  TimingLookup,
+} from './rules';
+export { planEntry, toSchedule } from './rules';
+export type {
+  Climate,
+  CropTiming,
+  Method,
+  MethodTiming,
+  Plan,
+  PlanEntry,
+  Range,
+} from './types';
