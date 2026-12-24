@@ -115,16 +115,19 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // A fall crop, so counted from first frost: USU and Illinois both time and advise it that
-        // way. min, ideal: Illinois ('about 100 days before'). max: USU (sow 75 days before
-        // maturity, itself 2 to 3 weeks after first frost: 54 days before at the latest). USU's
+        // A fall crop, so counted from first frost: Illinois says it is best grown that way, and
+        // Maryland finds a spring crop impractical there. USU says both fall only and spring in cooler
+        // places. min: Illinois ('about 100 days before'). ideal: Maryland ('at least 90 days
+        // before'), nearer the midpoint than Illinois's 100, each named once. max: USU (sow 75 days
+        // before maturity, itself 2 to 3 weeks after first frost: 54 days before at the latest). USU's
         // figure is for early-maturing cultivars, so it sets no ideal.
-        outdoor: { anchor: 'first-frost', weeks: { min: -100 / 7, ideal: -100 / 7, max: -54 / 7 } },
+        outdoor: { anchor: 'first-frost', weeks: { min: -100 / 7, ideal: -90 / 7, max: -54 / 7 } },
       },
     },
     sources: [
       'https://extension.usu.edu/yardandgarden/research/rutabagas-and-turnips-in-the-garden',
       'https://extension.illinois.edu/gardening/turnip',
+      'https://extension.umd.edu/sites/extension.umd.edu/files/2021-03/Radishes.pdf',
     ],
   },
   'sweet-potato': {
