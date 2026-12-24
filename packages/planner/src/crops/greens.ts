@@ -27,9 +27,9 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Illinois 2019 (6 weeks before). ideal: UNH, Purdue, CSU, Montana, Illinois 2019 (4
-        // weeks before). max: USU lettuce ('near the last frost-free date').
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
+        // min, ideal: UNH, Purdue, CSU, Montana (4 weeks before). max: USU lettuce ('near the
+        // last frost-free date').
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -4, max: 0 } },
         // min: UNH, UMN, Montana, Mississippi (4). max: USU, Montana, Mississippi (6). ideal: 4.
         weeksIndoors: { min: 4, ideal: 4, max: 6 },
       },
@@ -90,9 +90,9 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Illinois 2019 (6 weeks before). ideal: USU chard, UNH, Purdue, CSU (2).
+        // min: Purdue (4 weeks before). ideal: USU chard, UNH, Purdue, CSU (2).
         // max: USU chard, CSU (on the frost date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -2, max: 0 } },
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -2, max: 0 } },
         // min: UNH, UMN, Mississippi (4). max: Clemson (8). ideal: 6, named by USU, UNH,
         // Mississippi, and Clemson.
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
@@ -159,8 +159,8 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: UNH, Purdue, Illinois 2019 (6 weeks before). ideal: Purdue, CSU, Illinois 2019 (4),
-        // a tie with 6 and nearer the midpoint. max: USU spinach (on the frost date).
+        // min: UNH, Purdue (6 weeks before). ideal: Purdue, CSU (4), a tie with 6 and nearer the
+        // midpoint. max: USU spinach (on the frost date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
         // min: UNH, Mississippi (4). max: USU, UNH, Mississippi (6). ideal: midpoint.
         weeksIndoors: { min: 4, ideal: 5, max: 6, idealIsMidpoint: true },
