@@ -60,7 +60,7 @@ export const GREENS: Record<string, CropTiming> = {
     methods: {
       indoors: {
         // min: Purdue (6 weeks before). ideal: USU kale, UNH, Purdue, UConn (4). max: Montana (2
-        // weeks after).
+        // weeks after, its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
         // min: UMD (3). max: Clemson (8). ideal: 6, named by USU, UNH, Mississippi, and Clemson.
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
@@ -89,7 +89,7 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Illinois 2019 (6 weeks before). ideal: USU planting dates, UNH, Purdue, CSU (2).
+        // min: Illinois 2019 (6 weeks before). ideal: UNH, Purdue, CSU (2).
         // max: USU chard, CSU (on the frost date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -2, max: 0 } },
         // min: UNH, UMN, Mississippi (4). max: Clemson (8). ideal: 6, named by USU, UNH,
@@ -122,19 +122,17 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Montana (6 weeks before). ideal: UConn (4), nearest the midpoint. max: Montana (on
-        // the frost date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
+        // min: Montana (6 weeks before). ideal, max: Cornell, UNH ('after last frost'), Montana
+        // (on the frost date).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: 0, max: 0 } },
         // min: UMD (3). max: Cornell, Mississippi (6). ideal: 4, named by Cornell, Montana, and
         // Mississippi.
         weeksIndoors: { min: 3, ideal: 4, max: 6 },
       },
       direct: {
-        // min, max: Montana (6 weeks before to the frost date). ideal: midpoint.
-        outdoor: {
-          anchor: 'last-frost',
-          weeks: { min: -6, ideal: -3, max: 0, idealIsMidpoint: true },
-        },
+        // min: Montana (6 weeks before). ideal, max: Cornell ('after last frost'), Montana (on the
+        // frost date).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: 0, max: 0 } },
       },
     },
     sources: [
@@ -142,6 +140,7 @@ export const GREENS: Record<string, CropTiming> = {
       MISSISSIPPI,
       UMD,
       UCONN,
+      'https://extension.unh.edu/blog/2019/04/cool-season-vegetables',
       'https://www.gardening.cornell.edu/homegardening/scene0bdf.html',
     ],
   },
@@ -165,9 +164,10 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min, ideal: UNH, Purdue, Montana, Illinois 2019 (6 weeks before). max: USU spinach, USU
-        // planting dates (on the frost date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -6, max: 0 } },
+        // min: UNH, Purdue, Illinois 2019 (6 weeks before). ideal: Purdue, CSU, Illinois 2019 (4),
+        // a tie with 6 and nearer the midpoint. max: USU spinach, USU planting dates (on the frost
+        // date).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
         // min: UNH, Mississippi (4). max: USU, UNH, Mississippi (6). ideal: midpoint.
         weeksIndoors: { min: 4, ideal: 5, max: 6, idealIsMidpoint: true },
       },
@@ -196,8 +196,8 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Purdue (6 weeks before). ideal: Purdue, UConn, Montana (4). max: Montana (2 weeks
-        // after).
+        // min: Purdue (6 weeks before). ideal: Purdue, UConn (4). max: Montana (2 weeks after,
+        // its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
         // min: UMD (3). max: Clemson (8). ideal: 6, named by Mississippi and Clemson, a tie with 4
         // and nearer the midpoint.
@@ -224,14 +224,14 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // USU planting dates, Cornell (2 weeks before), the only number.
+        // min, ideal: Cornell (2 weeks before). max: Cornell, USU planting dates (its sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
         // min, max: Cornell (6 to 8 weeks). ideal: midpoint.
         weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
       },
       direct: {
         // min: CSU mountain guide, Cornell (4 weeks before). ideal: USU planting dates, Cornell
-        // (2), a tie with 4 and the later of the two. max: the same.
+        // (2), a tie with 4, so the later date. max: the same.
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -2, max: -2 } },
       },
     },
@@ -251,7 +251,8 @@ export const GREENS: Record<string, CropTiming> = {
           anchor: 'last-frost',
           weeks: { min: -6, ideal: -4, max: -2, idealIsMidpoint: true },
         },
-        // min: UMD (3). max: Clemson (8). ideal: 5 (UMD); the midpoint, 5.5, is in neither range.
+        // min: UMD (3). max: Clemson (8). ideal: 5 (UMD); the midpoint, 5.5, is in neither range,
+        // and 5 ties with 6, so the fewer weeks.
         weeksIndoors: { min: 3, ideal: 5, max: 8 },
       },
       direct: {

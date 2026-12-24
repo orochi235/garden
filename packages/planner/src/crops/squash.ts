@@ -5,9 +5,8 @@ const SUMMER_SQUASH: Omit<CropTiming, 'cropId'> = {
   defaultMethod: 'direct',
   methods: {
     indoors: {
-      // min: Clemson, UMN ('after' frost), USU planting dates, Illinois 2019 (on the frost date).
-      // ideal: UNH, Purdue (2 weeks), a tie with 0 and nearer the midpoint. max: Illinois 2017
-      // (May 10, with frost April 22: 18 days).
+      // min: Clemson, UMN ('after' frost), Illinois 2019 (on the frost date). ideal: UNH, Purdue
+      // (2 weeks). max: Illinois 2017 (May 10, with frost April 22: 18 days).
       outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 18 / 7 } },
       // min: CSU (2). max: UNH (4). ideal: 3, named by VT, UNH, and CSU.
       weeksIndoors: { min: 2, ideal: 3, max: 4 },
@@ -41,8 +40,8 @@ export const SQUASH: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: USU ('after' frost). ideal: USU planting dates, UNH, Purdue, CSU, Illinois 2019 (2
-        // weeks). max: Illinois 2017 (June 1, with frost April 22: 40 days).
+        // min: USU ('after' frost). ideal: USU planting dates (pumpkin plants), UNH, Purdue, CSU,
+        // Illinois 2019 (2 weeks). max: Illinois 2017 (June 1, with frost April 22: 40 days).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 40 / 7 } },
         // min: CSU (2). max: UNH (4). ideal: 3, named by VT, UNH, and CSU.
         weeksIndoors: { min: 2, ideal: 3, max: 4 },
