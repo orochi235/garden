@@ -20,6 +20,7 @@ const UMD = 'https://extension.umd.edu/resource/growing-leafy-greens-home-garden
 const CLEMSON_GREENS =
   'https://hgic.clemson.edu/factsheet/arugula-kale-mesclun-mustard-and-swiss-chard/';
 const UCONN = 'https://homegarden.cahnr.uconn.edu/factsheets/brassicas-brassicaceae-family/';
+const OKLAHOMA = 'https://pods.okstate.edu/fact-sheets/HLA-6037pod.pdf';
 
 export const GREENS: Record<string, CropTiming> = {
   lettuce: {
@@ -148,11 +149,12 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // UC Master Gardeners (1 week before), the only extension number.
-        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: -1, max: -1 } },
+        // min: Oklahoma (8 weeks before). ideal, max: UC Master Gardeners (1 week before). The two
+        // tie, equally far from the midpoint, so the later date.
+        outdoor: { anchor: 'last-frost', weeks: { min: -8, ideal: -1, max: -1 } },
       },
     },
-    sources: ['https://ucanr.edu/blog/uc-master-gardeners-diggin-it-slo/article/arugala'],
+    sources: ['https://ucanr.edu/blog/uc-master-gardeners-diggin-it-slo/article/arugala', OKLAHOMA],
   },
   spinach: {
     cropId: 'spinach',
