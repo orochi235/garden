@@ -299,7 +299,8 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
   12. Where no US extension page gives a number, a university extension service elsewhere counts if its
      date is relative to frost.
   13. A table that says when to "plant" a crop counts for every method, unless it lists the crop as
-     transplants or says it is usually transplanted.
+     transplants or says it is usually transplanted. Such a table never adds a method by itself: some
+     source has to describe growing the crop that way.
 - [ ] **Step 3: Work out dates by hand** for those five, with last frost 2027-04-20 and first frost 2027-10-14, before running any code. Add them as a test through `planEntry`, one row per step.
 - [ ] **Step 4: Run.** `npx vitest run --project planner src/crops`. Expected: PASS. A mismatch means the arithmetic or the rules are wrong; find out which.
 - [ ] **Step 5: Commit** `add sourced timing for five crops`.
