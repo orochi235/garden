@@ -21,6 +21,9 @@ const CLEMSON_GREENS =
   'https://hgic.clemson.edu/factsheet/arugula-kale-mesclun-mustard-and-swiss-chard/';
 const UCONN = 'https://homegarden.cahnr.uconn.edu/factsheets/brassicas-brassicaceae-family/';
 const OKLAHOMA = 'https://pods.okstate.edu/fact-sheets/HLA-6037pod.pdf';
+const MISSOURI = 'https://extension.missouri.edu/publications/g6570';
+const PENN_STATE_TRANSPLANTS =
+  'https://extension.psu.edu/programs/master-gardener/counties/york/vegetable-guides/vegetable-transplanting-guide/@@download/file/Vegetable-Transplanting-Guide.pdf';
 
 export const GREENS: Record<string, CropTiming> = {
   lettuce: {
@@ -31,8 +34,8 @@ export const GREENS: Record<string, CropTiming> = {
         // min, ideal: UNH, Purdue, CSU, Montana (4 weeks before). max: USU lettuce ('near the
         // last frost-free date').
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -4, max: 0 } },
-        // min: UNH, UMN, Montana, Mississippi (4). max: USU, Montana, Mississippi (6). ideal: 4.
-        weeksIndoors: { min: 4, ideal: 4, max: 6 },
+        // min: UNH, UMN, Montana, Mississippi (4). max: Missouri (8, for head lettuce). ideal: 4.
+        weeksIndoors: { min: 4, ideal: 4, max: 8 },
       },
       direct: {
         // min: UW, Illinois 2019 (6 weeks before). ideal: CSU, CSU mountain guide, Purdue, Montana,
@@ -52,6 +55,7 @@ export const GREENS: Record<string, CropTiming> = {
       'https://hort.extension.wisc.edu/files/2023/12/A3905-05.pdf',
       MONTANA,
       MISSISSIPPI,
+      MISSOURI,
     ],
   },
   kale: {
@@ -219,11 +223,13 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min, ideal: Cornell (2 weeks before). max: Cornell, USU planting dates (its sowing date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
-        // min: UMN (4, for lettuce; it says to grow chicories in similar ways). max: Cornell (8).
-        // ideal: 6 (Cornell), one of three numbers named once, and the midpoint.
-        weeksIndoors: { min: 4, ideal: 6, max: 8 },
+        // min: Penn State (April 1, with frost May 1: 30 days before). ideal: Cornell (2 weeks
+        // before), tied with Penn State's date and later. max: Cornell, USU planting dates (its
+        // sowing date).
+        outdoor: { anchor: 'last-frost', weeks: { min: -30 / 7, ideal: -2, max: -2 } },
+        // min: UMN (4, for lettuce; it says to grow chicories in similar ways). max, ideal: 8, named
+        // by Cornell and Penn State.
+        weeksIndoors: { min: 4, ideal: 8, max: 8 },
       },
       direct: {
         // min: CSU mountain guide, Cornell (4 weeks before). ideal: USU planting dates, Cornell
@@ -236,6 +242,7 @@ export const GREENS: Record<string, CropTiming> = {
       CSU_MOUNTAIN,
       'https://www.gardening.cornell.edu/homegardening/scene79ad.html',
       'https://extension.umn.edu/vegetables/growing-lettuce-endive-and-radicchio',
+      PENN_STATE_TRANSPLANTS,
     ],
   },
   'mustard-greens': {
