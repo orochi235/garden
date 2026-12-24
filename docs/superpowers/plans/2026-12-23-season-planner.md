@@ -313,6 +313,8 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
   15. Seed companies count for a number only where no extension page gives one. A table row for a
      different crop doesn't count, even if it mentions this one, and neither does a table entry that
      contradicts the same table.
+  16. A number a source limits to certain cultivars, such as early ones, can set `min` or `max` but not
+     `ideal`.
 - [ ] **Step 3: Work out dates by hand** for those five, with last frost 2027-04-20 and first frost 2027-10-14, before running any code. Add them as a test through `planEntry`, one row per step.
 - [ ] **Step 4: Run.** `npx vitest run --project planner src/crops`. Expected: PASS. A mismatch means the arithmetic or the rules are wrong; find out which.
 - [ ] **Step 5: Commit** `add sourced timing for five crops`.
