@@ -26,7 +26,8 @@ export const TIMING_GAPS: Record<string, string> = {
   lemongrass:
     'No source numbers when to set it out. Utah, Wisconsin, California, Johnny’s, West Coast ' +
     'Seeds, and Burpee say only after frost or once warm, Mississippi says only spring, and ' +
-    'Illinois and NC State give no date.',
+    'Illinois and NC State give no date. Oklahoma’s 6 weeks before last frost is left out: the ' +
+    'crop is frost-tender.',
 };
 
 export const timingFor: TimingLookup = (cropId, cultivarId) =>

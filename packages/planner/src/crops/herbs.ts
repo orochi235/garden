@@ -71,19 +71,17 @@ export const HERBS: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Utah basil, Iowa ('after' frost). ideal, max: UNH, North Dakota (2 weeks after).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
-        // min: Illinois (3). ideal: UNH, Minnesota, Utah, Penn State, Iowa, Mississippi (6).
-        // max: UNH, Minnesota (8).
+        // min: Utah basil, Iowa ('after' frost). ideal: UNH, North Dakota (2 weeks after). max:
+        // Oklahoma (one month after, its sowing date).
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 4 } },
+        // min: Illinois (3). ideal: UNH, Minnesota, Utah, Penn State, Iowa, Mississippi, Oklahoma
+        // (6). max: UNH, Minnesota, Oklahoma (8).
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {
-        // min: Minnesota ('after danger of spring frosts'). max: Botanical Interests (2 weeks
-        // after), since no extension page numbers a sowing date. ideal: midpoint.
-        outdoor: {
-          anchor: 'last-frost',
-          weeks: { min: 0, ideal: 1, max: 2, idealIsMidpoint: true },
-        },
+        // min: Minnesota ('after danger of spring frosts'). ideal, max: Oklahoma (one month
+        // after).
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 4, max: 4 } },
       },
     },
     sources: [
@@ -96,7 +94,7 @@ export const HERBS: Record<string, CropTiming> = {
       'https://yardandgarden.extension.iastate.edu/how-to/growing-basil-home-garden',
       IOWA_GERMINATION,
       MISSISSIPPI,
-      'https://www.botanicalinterests.com/collections/basil-Sow-and-Grow-Guide',
+      OKLAHOMA,
     ],
   },
   parsley: {
@@ -107,16 +105,17 @@ export const HERBS: Record<string, CropTiming> = {
     methods: {
       indoors: {
         // min: UNH, North Dakota (3 weeks before). ideal, max: CSU (0 weeks before), NC State,
-        // Maryland ('after' frost, for a hardy crop).
+        // Maryland, Oklahoma ('after' frost, for a hardy crop).
         outdoor: { anchor: 'last-frost', weeks: { min: -3, ideal: 0, max: 0 } },
-        // min: Iowa, Minnesota herbs (6). ideal: Iowa, Minnesota herbs, Mississippi (8).
+        // min: Iowa, Minnesota herbs, Oklahoma (6). ideal: Iowa, Minnesota herbs, Mississippi,
+        // Oklahoma (8).
         // max: UNH, Mississippi (10).
         weeksIndoors: { min: 6, ideal: 8, max: 10 },
       },
       direct: {
-        // min: Utah planting dates, CSU (2 weeks before). ideal, max: CSU, NC State, Minnesota
-        // parsley ('after' frost).
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 0, max: 0 } },
+        // min: Oklahoma (4 weeks before). ideal, max: CSU, NC State, Minnesota parsley ('after'
+        // frost).
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
       },
     },
     sources: [
@@ -130,6 +129,7 @@ export const HERBS: Record<string, CropTiming> = {
       'https://extension.umn.edu/vegetables/growing-parsley',
       'https://plants.ces.ncsu.edu/plants/petroselinum-crispum/',
       'https://extension.umd.edu/resource/care-herbs-and-starting-herbs-seed',
+      OKLAHOMA,
     ],
   },
   cilantro: {
@@ -139,15 +139,16 @@ export const HERBS: Record<string, CropTiming> = {
     // Missouri marks it a hardy annual, so 'after' frost below names 0.
     methods: {
       indoors: {
-        // min, ideal, max: Utah cilantro, Minnesota herbs ('after' frost).
+        // min, ideal, max: Utah cilantro, Minnesota herbs, Oklahoma ('after' frost).
         outdoor: AT_LAST_FROST,
-        // min: Utah cilantro (4). ideal: Utah cilantro, Minnesota herbs (6). max: Minnesota
-        // herbs (8).
+        // min: Utah cilantro (4). ideal: Utah cilantro, Minnesota herbs, Oklahoma (6). max:
+        // Minnesota herbs, Oklahoma (8).
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
       direct: {
-        // min, ideal, max: Utah cilantro, Illinois, Washington State ('after' frost).
-        outdoor: AT_LAST_FROST,
+        // min: Oklahoma (4 weeks before). ideal, max: Utah cilantro, Illinois, Washington State
+        // ('after' frost).
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
       },
     },
     sources: [
@@ -156,6 +157,7 @@ export const HERBS: Record<string, CropTiming> = {
       'https://extension.wsu.edu/king/mg-home/gardening-resources/tip-sheets/tip-sheet-8',
       MINNESOTA_HERBS,
       MISSOURI_HERBS,
+      OKLAHOMA,
     ],
   },
   dill: {
@@ -163,7 +165,8 @@ export const HERBS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // min: Wisconsin, NC State, Illinois, Iowa (2 weeks before). ideal: the same four (1).
+        // min: Wisconsin, NC State, Illinois, Iowa, Oklahoma (2 weeks before). ideal: the same
+        // five (1).
         // max: Minnesota dill, Iowa, Missouri ('after' frost, for a hardy crop).
         // Wisconsin and NC State count from the last hard frost, Illinois and Iowa from the last
         // frost.
@@ -177,6 +180,7 @@ export const HERBS: Record<string, CropTiming> = {
       IOWA_DILL_FENNEL,
       'https://extension.umn.edu/vegetables/growing-dill',
       MISSOURI_HERBS,
+      OKLAHOMA,
     ],
   },
   marjoram: {
@@ -189,12 +193,12 @@ export const HERBS: Record<string, CropTiming> = {
         // min: Minnesota herbs ('after the danger of frost'). ideal, max: North Dakota (2 weeks
         // after).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
-        // min: Minnesota herbs (6). ideal, max: Minnesota herbs, North Dakota (8, from its sowing
-        // and set-out dates).
+        // min: Minnesota herbs, Oklahoma (6). ideal, max: Minnesota herbs, Oklahoma, North
+        // Dakota (8, from its sowing and set-out dates).
         weeksIndoors: { min: 6, ideal: 8, max: 8 },
       },
     },
-    sources: [NDSU_CHART, MINNESOTA_HERBS],
+    sources: [NDSU_CHART, MINNESOTA_HERBS, OKLAHOMA],
   },
   // A perennial that colder zones grow as an annual, so it has no minZone.
   fennel: {
@@ -203,7 +207,8 @@ export const HERBS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // min, ideal, max: Wisconsin, Illinois, Iowa, Missouri ('after' frost, for a hardy crop).
+        // min, ideal, max: Wisconsin, Illinois, Iowa, Missouri, Oklahoma ('after' frost, for a
+        // hardy crop).
         outdoor: AT_LAST_FROST,
       },
     },
@@ -212,6 +217,7 @@ export const HERBS: Record<string, CropTiming> = {
       'https://extension.illinois.edu/herbs/fennel',
       IOWA_DILL_FENNEL,
       MISSOURI_HERBS,
+      OKLAHOMA,
     ],
   },
   thyme: { cropId: 'thyme', ...THYME },
