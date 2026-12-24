@@ -195,6 +195,11 @@ columns. 356 of them hold `-9999` for both, and none for lack of data (all 356 c
 - 180 have flag `V` and a season under 150 days: `any-month`. Examples are Jackson, WY and
   Stanley, ID. They are kept, so a gardener there doesn't get a warmer town's dates.
 
+Another 91 report dates but have frost in fewer than half of years (`ANN-TMIN-PRBOCC-LSTH032` under
+50), so their median year has none: San Francisco's airport freezes in 12% of years and Phoenix's in
+18%, yet both report a last frost around New Year. They are `frost-free` too, 267 in all. (Added
+2026-12-24, after the station review.)
+
 Zone comes from the
 USDA raster pixel at the station, with ocean pixels excluded. The zone medians are computed from
 the same file. `scripts/build-frost-zone-grid.mjs` moves into the module and changes to write it.
