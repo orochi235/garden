@@ -1,6 +1,6 @@
 # Season planner design
 
-**Status:** draft, awaiting Mike's approval
+**Status:** approved 2026-12-23
 **Date:** 2026-12-23
 
 ## Intent
