@@ -122,13 +122,6 @@ export const FRUITS: Record<string, CropTiming> = {
         // and UMN.
         weeksIndoors: { min: 6, ideal: 8, max: 10 },
       },
-      direct: {
-        // min, max: Illinois 2017 (May 10 to June 1, with frost April 22). ideal: midpoint.
-        outdoor: {
-          anchor: 'last-frost',
-          weeks: { min: 18 / 7, ideal: 29 / 7, max: 40 / 7, idealIsMidpoint: true },
-        },
-      },
     },
     sources: [
       'https://extension.usu.edu/yardandgarden/research/eggplant-in-the-garden',
