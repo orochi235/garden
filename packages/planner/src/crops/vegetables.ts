@@ -549,9 +549,9 @@ export const VEGETABLES: Record<string, CropTiming> = {
         weeksIndoors: { min: 4, ideal: 4, max: 4 },
       },
       direct: {
-        // min: Maine (1 week before). ideal: USU planting dates, CSU, Illinois, Montana (the frost
-        // date). max: Penn State (24 days after).
-        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: 0, max: 24 / 7 } },
+        // min, ideal: USU planting dates, CSU, Illinois, Montana (the frost date). max: Penn State
+        // (24 days after). Maine alone sows before last frost, so its date is left out.
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 24 / 7 } },
       },
     },
     sources: [
@@ -561,7 +561,6 @@ export const VEGETABLES: Record<string, CropTiming> = {
       PURDUE,
       'https://extension.illinois.edu/gardening-site/corn',
       MONTANA,
-      'https://extension.umaine.edu/gardening/manual/propagation/plant-from-spring-to-fall/',
       PENN_STATE_SEEDS,
       OREGON_SCHEDULE,
     ],
@@ -580,9 +579,10 @@ export const VEGETABLES: Record<string, CropTiming> = {
         weeksIndoors: { min: 4, ideal: 6, max: 9 },
       },
       direct: {
-        // min: Montana (1 week before). ideal: Maryland, USU okra, Iowa (2 weeks after).
-        // max: Illinois 2017 (40 days after).
-        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: 2, max: 40 / 7 } },
+        // min: Illinois okra (a week after). ideal: Maryland, USU okra, Iowa (2 weeks after).
+        // max: Illinois 2017 (40 days after). Montana alone sows before last frost, so its date is
+        // left out.
+        outdoor: { anchor: 'last-frost', weeks: { min: 1, ideal: 2, max: 40 / 7 } },
       },
     },
     sources: [
@@ -592,6 +592,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
       MONTANA,
       'https://extension.umd.edu/resource/growing-okra-home-garden',
       'https://yardandgarden.extension.iastate.edu/how-to/growing-okra-home-garden',
+      'https://extension.illinois.edu/gardening/okra',
       'https://extension.missouri.edu/publications/g6570',
       UMN_SEED_STARTING,
     ],

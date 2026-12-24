@@ -15,9 +15,10 @@ const PEPPER: Omit<CropTiming, 'cropId'> = {
       weeksIndoors: { min: 6, ideal: 8, max: 10 },
     },
     direct: {
-      // min: USU ('2 weeks before'). ideal: Illinois 2019 (2 weeks after), nearest the midpoint.
-      // max: Illinois 2017 (June 1, with frost April 22: 40 days).
-      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 2, max: 40 / 7 } },
+      // min: Illinois 2019 (2 weeks after). ideal: Illinois 2017 (May 10, with frost April 22: 18
+      // days), nearest the midpoint. max: Illinois 2017 (June 1: 40 days). Utah alone sows before
+      // last frost, so its date is left out.
+      outdoor: { anchor: 'last-frost', weeks: { min: 2, ideal: 18 / 7, max: 40 / 7 } },
     },
   },
   sources: [
@@ -87,13 +88,12 @@ export const FRUITS: Record<string, CropTiming> = {
       indoors: {
         // min: USU, UMN, SDSU ('after' frost). ideal, max: University of Saskatchewan (2 weeks).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
-        // min: UMN, SDSU (4). max: USU, NC State (8). ideal: Saskatchewan ('about 6'), USU, NC State.
+        // min: UMN, SDSU (4). max: USU, NC State (8). ideal: 6, the midpoint: USU and NC State name
+        // 6 and 8, and UMN and SDSU name 4 and 5.
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
-      direct: {
-        // USU ('two weeks before'), the only number.
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
-      },
+      // No direct method: the one number, Utah's, is before last frost, and NC State says to sow
+      // after it.
     },
     sources: [
       'https://extension.usu.edu/yardandgarden/research/tomatillos-in-the-garden',
