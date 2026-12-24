@@ -572,6 +572,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
   },
   edamame: {
     cropId: 'edamame',
+    // Virginia Tech says it is usually direct-seeded.
     defaultMethod: 'direct',
     methods: {
       direct: {
