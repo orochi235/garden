@@ -1,3 +1,10 @@
+export type { Station, ZoneEstimate } from './climate';
+export {
+  climateFromStation,
+  estimateFromZone,
+  nearestStation,
+  parseStations,
+} from './climate';
 export type { Offset, Unit } from './dates';
 export { addOffset } from './dates';
 export type {
