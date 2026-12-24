@@ -1,6 +1,7 @@
 import type { CropTiming, MethodTiming } from '../types';
 
-// No source times a cultivar of these on other dates. All four are annuals, so none has a minZone.
+// Clemson and Minnesota give African marigold longer indoors than French, but eric has no African
+// cultivar, so none of the four has an override. All four are annuals, so none has a minZone.
 // Marigold, sunflower, and zinnia are frost-tender, so 'after danger of frost' below is only a
 // min of 0.
 
@@ -57,6 +58,8 @@ export const FLOWERS: Record<string, CropTiming> = {
       MISSOURI_SEED,
       UGA_SEED,
       'https://www.botanicalinterests.com/blogs/learn/marigold-sow-and-grow-guide',
+      // Frost class: Penn State lists marigold among its tender annuals.
+      'https://extension.psu.edu/how-hardy-are-your-annuals',
     ],
   },
   // Counts as frost-hardy: Iowa lists it among cool-season annuals, many of which take a light
