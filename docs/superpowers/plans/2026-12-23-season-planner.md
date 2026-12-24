@@ -274,17 +274,22 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
 - [ ] **Step 2: Research tomato, carrot, garlic, potato, and asparagus**, and add their records. Procedure, for these and Task 6:
   1. Look for US land-grant extension pages first, then seed-company growing guides. Open each page; never take a number from a search snippet or memory.
   2. Record outdoor timing relative to frost, weeks indoors, and, for perennials, the coldest zone.
-  3. Across sources, `min` and `max` cover them all. `ideal` is a value a source recommends; if none does, use the midpoint and set `idealIsMidpoint: true`.
-     If that midpoint falls outside the ranges of two or more sources, no one recommends it: use the
-     number named by the most sources, the one nearest the midpoint on a tie, and don't mark it.
+  3. Across sources, `min` and `max` cover them all. `ideal` is a value a source recommends. Where they
+     recommend different values, use the number named by the most sources, counting the ends of their
+     ranges, and the one nearest the midpoint on a tie. Where sources give only ranges, use the midpoint
+     and set `idealIsMidpoint: true`, unless it falls outside the ranges of two or more sources: then no
+     one recommends it, so choose by the most-named rule and don't mark it.
   4. If a source gives calendar dates for one state, convert them only if the same page gives that place's frost date.
   5. "After danger of frost" with no number supports only a `min` of 0. It never sets `ideal` or `max`,
-     because half of years still freeze after the median date. "N weeks or more" gives no upper limit;
-     look for a source that does, and use N only if none is found. A method with no numbered outdoor
+     because half of years still freeze after the median date. Open-ended wording, such as "2+
+     weeks after" or "as early as 0-2 weeks before", endorses the numbers it names but sets no limit
+     beyond them: look for a source that does, and otherwise stop at the last number named. A method with no numbered outdoor
      timing is left out, and a crop left with no method is a gap.
   6. `minZone` is the zone a source gives for the crop in general, not for its hardiest cultivars.
-  7. List every URL used, with a short comment on each number saying which source it came from.
-  8. No usable source: add the crop to `TIMING_GAPS` with what was searched.
+  7. Check every page that covers many crops, such as a state planting-date table, for each crop, not
+     only the crop it was opened for.
+  8. List every URL used, with a short comment on each number saying which source it came from.
+  9. No usable source: add the crop to `TIMING_GAPS` with what was searched.
 - [ ] **Step 3: Work out dates by hand** for those five, with last frost 2027-04-20 and first frost 2027-10-14, before running any code. Add them as a test through `planEntry`, one row per step.
 - [ ] **Step 4: Run.** `npx vitest run --project planner src/crops`. Expected: PASS. A mismatch means the arithmetic or the rules are wrong; find out which.
 - [ ] **Step 5: Commit** `add sourced timing for five crops`.
