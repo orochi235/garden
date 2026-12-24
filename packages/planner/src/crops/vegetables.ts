@@ -116,8 +116,8 @@ export const VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Purdue, Montana, Illinois 2019 (6 weeks before). ideal: UNH, CSU, Purdue, Illinois
-        // 2019, UConn (4). max: USU cabbage, CSU (2).
+        // min: Purdue, Montana (6 weeks before). ideal: UNH, CSU, Purdue, UConn (4). max: USU
+        // cabbage, CSU (2).
         outdoor: {
           anchor: 'last-frost',
           weeks: { min: -6, ideal: -4, max: -2 },
@@ -218,8 +218,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
       'https://www.gardening.cornell.edu/homegardening/scene595b.html',
     ],
   },
-  // USU, Minnesota, Cornell, and Illinois recommend a fall crop. This is the spring window others
-  // give.
+  // USU, Minnesota, and Illinois recommend a fall crop. This is the spring window others give.
   'brussels-sprouts': {
     cropId: 'brussels-sprouts',
     defaultMethod: 'indoors',
@@ -323,7 +322,8 @@ export const VEGETABLES: Record<string, CropTiming> = {
           anchor: 'last-frost',
           weeks: { min: -4, ideal: -2, max: 0, idealIsMidpoint: true },
         },
-        // min: Virginia Tech (6). max: USU artichoke (3 months). ideal: midpoint.
+        // min: Virginia Tech (6). max: USU artichoke (its '2-3 months' read as 8 to 12 weeks).
+        // ideal: midpoint.
         weeksIndoors: { min: 6, ideal: 9, max: 12, idealIsMidpoint: true },
       },
     },
