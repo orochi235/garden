@@ -12,9 +12,9 @@ const PEPPER: Omit<CropTiming, 'cropId'> = {
       weeksIndoors: { min: 6, ideal: 8, max: 10 },
     },
     direct: {
-      // min: USU ('2 weeks before'). ideal, max: Illinois 2019 (2 weeks after). ideal is a tie, so
-      // the date safer from frost.
-      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 2, max: 2 } },
+      // min: USU ('2 weeks before'). ideal: Illinois 2019 (2 weeks after), nearest the midpoint.
+      // max: Illinois 2017 (June 1, with frost April 22: 40 days).
+      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 2, max: 40 / 7 } },
     },
   },
   sources: [
@@ -46,8 +46,9 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
       hardenOffDays: 7,
     },
     direct: {
-      // min, ideal: USU ('two weeks before'). max: USU (10 days before).
-      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -10 / 7 } },
+      // min: USU ('two weeks before'). ideal: Illinois 2017 (April 25, with frost April 22: 3
+      // days), nearest the midpoint. max: Illinois 2017 (May 10: 18 days).
+      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 3 / 7, max: 18 / 7 } },
     },
   },
   sources: [
@@ -58,6 +59,7 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
     'https://hort.extension.wisc.edu/articles/home-grown-tomatoes-wisconsin/',
     'https://hgic.clemson.edu/factsheet/tomato/',
     'https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah',
+    'https://extension.illinois.edu/blogs/over-garden-fence/2019-03-28-so-when-should-we-sow',
     'https://extension.illinois.edu/blogs/rhonda-ferrees-ilriverhort/2017-04-14-vegetable-planting-dates',
     'https://extension.purdue.edu/foodlink/food.php?food=tomato',
   ],
@@ -116,8 +118,16 @@ export const FRUITS: Record<string, CropTiming> = {
         // min: USU, Clemson ('after' frost). ideal: USU planting dates, UNH, Purdue, CSU (2 weeks).
         // max: Illinois 2017 (June 1, with frost April 22: 40 days).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 40 / 7 } },
-        // min: CSU, Clemson (6). max: USU, UNH, VT (10). ideal: 8, named by all of them and UMN.
+        // min: CSU, Clemson (6). max: USU, UNH, VT (10). ideal: 8, named by USU, UNH, VT, Clemson,
+        // and UMN.
         weeksIndoors: { min: 6, ideal: 8, max: 10 },
+      },
+      direct: {
+        // min, max: Illinois 2017 (May 10 to June 1, with frost April 22). ideal: midpoint.
+        outdoor: {
+          anchor: 'last-frost',
+          weeks: { min: 18 / 7, ideal: 29 / 7, max: 40 / 7, idealIsMidpoint: true },
+        },
       },
     },
     sources: [
@@ -152,6 +162,8 @@ export const FRUITS: Record<string, CropTiming> = {
     },
     sources: [
       'https://extension.usu.edu/yardandgarden/research/cucumber-in-the-garden',
+      // The default method: UMN ('the best way to start cucumbers is direct seeding').
+      'https://extension.umn.edu/vegetables/growing-cucumbers',
       'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet',
       'https://extension.colostate.edu/resource/vegetable-planting-guide/',
       'https://extension.colostate.edu/resource/cucumbers-pumpkins-squash-and-melons/',
@@ -175,7 +187,7 @@ export const FRUITS: Record<string, CropTiming> = {
         weeksIndoors: { min: 2, ideal: 3, max: 6 },
       },
       direct: {
-        // min: USU ('after' frost). ideal: USU planting dates, Purdue, CSU, Illinois 2019 (2 weeks).
+        // min: USU ('after' frost). ideal: USU planting dates, CSU, Illinois 2019 (2 weeks).
         // max: Illinois 2017.
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 40 / 7 } },
       },
@@ -232,12 +244,11 @@ export const FRUITS: Record<string, CropTiming> = {
         material: 'bare-root plants',
       },
     },
-    // Illinois and UVM (zones 3 to 9).
+    // Illinois (zones 3 to 9).
     minZone: 3,
     sources: [
       'https://macon.ces.ncsu.edu/news/starting-your-strawberry-patch/',
       'https://web.extension.illinois.edu/hortanswers/plantdetail.cfm?PlantID=282&PlantTypeID=10',
-      'https://www.uvm.edu/extension/news/growing-strawberries',
     ],
   },
 };

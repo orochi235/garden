@@ -111,8 +111,9 @@ const byHand: [string, Method | undefined, string[][]][] = [
     'tomato',
     'direct',
     [
-      ['order', '2027-03-16', '2027-03-16', '2027-03-16'],
-      ['sow-outdoors', '2027-04-06', '2027-04-06', '2027-04-10'],
+      ['order', '2027-04-02', '2027-04-02', '2027-04-02'],
+      // 3/7 of a week is 3 days after, and 18/7 is 18 days after.
+      ['sow-outdoors', '2027-04-23', '2027-04-06', '2027-05-08'],
     ],
   ],
   [
