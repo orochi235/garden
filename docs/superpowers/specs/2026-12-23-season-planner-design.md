@@ -20,12 +20,13 @@ Tomato, Roma                              [+ add crops]
   order seeds by   Feb 23     3 weeks before sowing
   sow indoors      Mar 16     7 weeks before transplant   (Mar 9 to Mar 23)
   harden off       Apr 27     1 week before transplant
-  transplant       May 4      2 weeks after last frost    [change]
+  transplant       May 4      2 weeks after last frost    (Apr 27 to May 18)   [change]
 ```
 
 ## Goals
 
-- Dates for every one of the 70 built-in species, each traceable to a published source.
+- Dates for the 70 built-in species, each traceable to a published source. A species nobody
+  publishes timing for is listed as a gap, not guessed.
 - One changed outdoor date moves every step before it.
 - Works anywhere: by location in the US, by typed frost dates everywhere else, in both hemispheres.
 - The scheduler is a node module that could leave this repository without edits.
@@ -62,8 +63,10 @@ who wants a fall crop or a second sowing can add another entry and set its date.
 - It knows crops by id. eric's `speciesId` values are those ids. Names, colors, and icons stay in
   eric.
 
-`src/model/scheduler.ts` and `src/model/defaultActions.ts` move into it with their tests and stop
-existing in `src/model`.
+The engine in `src/model/scheduler.ts` is copied into it with its tests. `defaultActions.ts` is
+rewritten there as the rules below, since it depends on eric's `Cultivar`. The originals keep
+serving the existing schedules until step 5, then are deleted, along with the scheduler types
+`cultivars.ts` re-exports. The deployed app therefore works after every step.
 
 ## Data
 
@@ -92,7 +95,7 @@ interface Climate {
   zone: string | null;       // '6b'
   lastFrost: string | null;  // 'MM-DD'
   firstFrost: string | null; // 'MM-DD'
-  frostFree: boolean;
+  frostPattern: 'seasonal' | 'frost-free' | 'any-month';  // the last two have no frost dates
   placeLabel?: string;       // station name; never coordinates
 }
 
@@ -113,7 +116,12 @@ interface MethodTiming {
   material?: string;         // 'plant' only: 'crowns', 'cloves', 'seed potatoes', 'slips'
 }
 
-interface Range { min: number; ideal: number; max: number }
+interface Range {
+  min: number;
+  ideal: number;
+  max: number;
+  idealIsMidpoint?: true;    // no source names an ideal, so it is halfway between min and max
+}
 ```
 
 Cultivars take their species' timing. A cultivar may override it in the same table.
@@ -128,7 +136,15 @@ The outdoor date is the anchor step: the entry's override, or the frost date plu
 | `direct` | sow outdoors; order seeds (`orderLeadWeeks` before) |
 | `plant` | plant out; order the material (`orderLeadWeeks` before) |
 
-Each step has a `date` and, where the timing gives a range, `earliest` and `latest`. These rules
+Each step has a `date`, `earliest`, and `latest`:
+
+- The outdoor step's window comes from the frost date and `outdoor.weeks`. An override moves the
+  date and not the window, so the person can see how far from the usual time they are. With no
+  frost date there is no window.
+- Sowing indoors has the window `weeksIndoors` gives, counted from the outdoor date in use.
+- Hardening off and ordering are single days.
+
+Lists sort and group by `date`; calendar bars run from `earliest` to `latest`. These rules
 compile to the existing engine's `ActionDef` constraints. The engine gains an `ideal` constraint,
 and a reference to another action resolves to that action's `date`. The `target-transplant` anchor
 is removed: it gave every crop one shared date.
@@ -142,12 +158,13 @@ is removed: it gave every crop one shared date.
 
 **Flags**, as data on the entry or step, never thrown errors:
 
-- `needs-date`: the crop's anchor frost date is missing or the climate is frost-free, and there is
-  no override. No steps are produced until the person sets a date.
+- `needs-date`: the crop's anchor frost date is missing, as it is in a frost-free or any-month
+  climate, and there is no override. No steps are produced until the person sets a date.
+- `frost-any-month`: the climate can freeze in any month, so no outdoor date is safe unprotected.
 - `outside-window`: the override falls outside `outdoor.weeks`.
 - `not-hardy`: the plan's zone is colder than the crop's `minZone`.
 - `past`: the step's date is before today. The engine takes `today` as an input.
-- `no-timing`: the crop has no timing record (custom cultivars).
+- `no-timing`: the crop has no timing record: a custom cultivar, or a listed gap.
 
 ## Climate
 
@@ -157,7 +174,9 @@ zone 8 cells have last frosts from Mar 8 to May 7. So, in order of preference:
 1. **Location (US).** The nearest NOAA station within 50 miles. Shows the station's name and
    distance. All values stay editable.
 2. **Typed frost dates.** Works anywhere. Editing a looked-up date makes the source `typed`.
-3. **Zone alone.** The median date for that zone, shown as an estimate with its range. No estimate
+3. **Zone alone, US gardens only.** The form asks whether the garden is in the US; elsewhere the
+   same zone has different frosts, so it asks for frost dates and uses zone only for `not-hardy`.
+   The median date for that zone, shown as an estimate with its range. No estimate
    where the middle 90% of stations span more than 12 weeks or there are fewer than 30 stations;
    the person is asked for a frost date instead.
 
@@ -170,22 +189,29 @@ zone 8 cells have last frosts from Mar 8 to May 7. So, in order of preference:
 
 Its replacement is a station file: position, name, zone, median last frost, and median first frost
 (`ANN-TMIN-PRBLST-T32FP50` and `ANN-TMIN-PRBFST-T32FP50`) for the 7,305 stations that report those
-columns. 356 of them hold `-9999` for both. The build must tell "rarely freezes" from "not enough
-data", using the station's other probability columns, and drop the second kind. Zone comes from the
+columns. 356 of them hold `-9999` for both, and none for lack of data (all 356 checked 2026-12-23):
+
+- 176 have flag `Y` and a 365-day median growing season: `frost-free`.
+- 180 have flag `V` and a season under 150 days: `any-month`. Examples are Jackson, WY and
+  Stanley, ID. They are kept, so a gardener there doesn't get a warmer town's dates.
+
+Zone comes from the
 USDA raster pixel at the station, with ocean pixels excluded. The zone medians are computed from
 the same file. `scripts/build-frost-zone-grid.mjs` moves into the module and changes to write it.
 
 Checks: Los Angeles, Miami, and San Juan are frost-free; Seattle Mar 13 and Nov 17; Boston Apr 4 and
-Nov 9; Denver Apr 30 and Oct 12.
+Nov 9; Denver Water Dept station Apr 30 and Oct 12; Jackson, WY any-month.
 
 ## Timing data
 
 All 70 species, from US land-grant extension publications first, then seed-company growing guides
 where extension has nothing. Every record lists its sources, and every number must appear in one.
-Where sources disagree, take the range that covers them and the more common value as `ideal`.
-A species with no usable source is reported to Mike rather than filled in.
+Where sources disagree, take the range that covers them. `ideal` is a value a source recommends;
+where sources give only a range it is the midpoint, marked as such, and the one number allowed not
+to appear in a source.
+A species with no usable source goes on a gap list in the module and is reported to Mike.
 
-Tests check every built-in species has a record, ranges are ordered, and each has a source. A
+Tests check every built-in species has a record or is on the gap list, ranges are ordered, and each has a source. A
 handful of crops across the methods (tomato, carrot, garlic, potato, asparagus) are checked against
 dates worked out by hand.
 
@@ -198,16 +224,18 @@ dates worked out by hand.
 - **No garden needed.** The welcome dialog gains "Plan a season", which opens the Plan screen.
 - **Saving.** Plans autosave in the browser through `@weasel-js/storage`, many at once, and can be
   downloaded and opened as `.plan` JSON. "Copy to a new year" copies climate, crops, and methods,
-  and clears date overrides.
-- **Default year:** the next spring still ahead: this year before Jul 1, otherwise next year. In
-  the south, this year until Dec 31.
+  and clears date overrides. Changing a plan's year in place keeps overrides, on the same month and
+  day, shifted by the same number of years.
+- **Default year:** in the north, this year before Jul 1, otherwise next year. In the south, this
+  year before Dec 1, otherwise next year.
 - **Existing schedules.** The tray popup, the properties panel, and the plant list keep showing
   placed plants, now through the same rules with the current plan's climate. If the plan has an
   entry for that cultivar, its overrides apply (the first entry, if several). Their shared "Target
   transplant" field goes away. With no climate set they link to the Plan screen.
 - **Almanac.** "Use my location" and "Last frost" move to the Plan screen. The last-frost filter is
   dropped: it never filtered anything, since no species has the data it reads. Cell size, season,
-  and zone filters stay.
+  and zone filters stay, though season and zone also lack data and filter no built-in crop today;
+  that goes in the TODO.
 - **Old fields.** `weeksBeforeLastFrost`, `weeksToTransplant`, and `daysToGerminate` leave
   `SeedStartingFields`. They are empty for every built-in species, and saved gardens that carry
   them still open.
