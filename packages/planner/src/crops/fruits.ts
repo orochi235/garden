@@ -1,5 +1,8 @@
 import type { CropTiming } from '../types';
 
+const MISSISSIPPI = 'https://extension.msstate.edu/sites/default/files/publications/P3616_web.pdf';
+const MISSOURI = 'https://extension.missouri.edu/publications/g6570';
+
 // Sweet and hot peppers: the sources time them as one crop.
 const PEPPER: Omit<CropTiming, 'cropId'> = {
   defaultMethod: 'indoors',
@@ -40,8 +43,9 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
       // min: UMN, USU ('after all frost danger'). ideal: USU planting dates, Purdue ('2 weeks').
       // max: Illinois 2017 (May 10, with frost April 22: 18 days).
       outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 18 / 7 } },
-      // min, max: UW (4 to 8 weeks). ideal: midpoint.
-      weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
+      // min: UW (4). max: Missouri (10, for plants in pots). ideal: 8, named by UW, UNH, USU, North
+      // Dakota, Penn State, Oregon, Mississippi, South Dakota, and Missouri.
+      weeksIndoors: { min: 4, ideal: 8, max: 10 },
       // Clemson ('a week before transplanting').
       hardenOffDays: 7,
     },
@@ -62,6 +66,12 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
     'https://extension.illinois.edu/blogs/over-garden-fence/2019-03-28-so-when-should-we-sow',
     'https://extension.illinois.edu/blogs/rhonda-ferrees-ilriverhort/2017-04-14-vegetable-planting-dates',
     'https://extension.purdue.edu/foodlink/food.php?food=tomato',
+    'https://www.library.nd.gov/statedocs/NDSUExtensionService/h1139.pdf',
+    'https://extension.psu.edu/programs/master-gardener/counties/york/vegetable-guides/vegetable-transplanting-guide/@@download/file/Vegetable-Transplanting-Guide.pdf',
+    'https://extension.oregonstate.edu/catalog/pub/eastern-oregon-seed-starting-schedule',
+    MISSISSIPPI,
+    'https://extension.sdstate.edu/basics-seed-starting-flowers-and-vegetables',
+    MISSOURI,
   ],
 };
 
@@ -100,14 +110,15 @@ export const FRUITS: Record<string, CropTiming> = {
       indoors: {
         // min: UMN ('after' frost). ideal: both Penn State pages (2 weeks). max: Penn State (4).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 4 } },
-        // min, max: UMN (6 to 7 weeks). ideal: midpoint.
-        weeksIndoors: { min: 6, ideal: 6.5, max: 7, idealIsMidpoint: true },
+        // min: UMN, Mississippi (6). max: Mississippi (8). ideal: midpoint, since both give ranges.
+        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
       },
     },
     sources: [
       'https://extension.umn.edu/vegetables/growing-tomatillos-and-ground-cherries',
       'https://extension.psu.edu/growing-ground-cherries',
       'https://extension.psu.edu/programs/master-gardener/counties/susquehanna/news/off-the-beaten-path-ground-cherries',
+      MISSISSIPPI,
     ],
   },
   eggplant: {

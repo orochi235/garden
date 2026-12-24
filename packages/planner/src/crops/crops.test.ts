@@ -101,8 +101,9 @@ const byHand: [string, Method | undefined, string[][]][] = [
     'tomato',
     undefined,
     [
-      ['order', '2027-03-02', '2027-03-02', '2027-03-02'],
-      ['sow', '2027-03-23', '2027-03-09', '2027-04-06'],
+      ['order', '2027-02-16', '2027-02-16', '2027-02-16'],
+      // 8, 10, and 4 weeks before the May 4 transplant.
+      ['sow', '2027-03-09', '2027-02-23', '2027-04-06'],
       ['harden-off', '2027-04-27', '2027-04-27', '2027-04-27'],
       ['transplant', '2027-05-04', '2027-04-20', '2027-05-08'],
     ],
@@ -144,9 +145,9 @@ const byHand: [string, Method | undefined, string[][]][] = [
     'asparagus',
     undefined,
     [
-      ['order', '2027-02-27', '2027-02-27', '2027-02-27'],
-      // 4.5 weeks is 31.5 days, which rounds to 31 days before.
-      ['plant-out', '2027-03-20', '2027-03-09', '2027-03-30'],
+      ['order', '2027-03-02', '2027-03-02', '2027-03-02'],
+      // 4 weeks before April 20, inside 6 to 3 weeks before.
+      ['plant-out', '2027-03-23', '2027-03-09', '2027-03-30'],
     ],
   ],
   // No source numbers the set-out date for seedlings, so asking for indoors gives crowns.
@@ -154,8 +155,8 @@ const byHand: [string, Method | undefined, string[][]][] = [
     'asparagus',
     'indoors',
     [
-      ['order', '2027-02-27', '2027-02-27', '2027-02-27'],
-      ['plant-out', '2027-03-20', '2027-03-09', '2027-03-30'],
+      ['order', '2027-03-02', '2027-03-02', '2027-03-02'],
+      ['plant-out', '2027-03-23', '2027-03-09', '2027-03-30'],
     ],
   ],
 ];
