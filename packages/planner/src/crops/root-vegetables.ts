@@ -48,11 +48,11 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // min: Cornell, Purdue, Illinois 2019, Montana. ideal: UNH, CSU #720, CSU mountain guide,
-        // Purdue, Colorado guide, Illinois 2019 (all name 4 weeks before). max: Illinois 2017 (April 25,
-        // with frost April 22: 3 days). The daikon cultivar shares this spring window, though most
+        // min: Washington State (8 weeks before). ideal: Cornell, Purdue, Illinois 2019, Montana,
+        // Washington State, Oregon (all name 6 weeks before). max: Illinois 2017 (April 25, with
+        // frost April 22: 3 days). The daikon cultivar shares this spring window, though most
         // sources sow it for fall: none found dates that from a frost for a home garden.
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 3 / 7 } },
+        outdoor: { anchor: 'last-frost', weeks: { min: -8, ideal: -6, max: 3 / 7 } },
       },
     },
     sources: [
@@ -61,11 +61,9 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
       'https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-186-w.html',
       'https://extension.illinois.edu/blogs/over-garden-fence/2019-03-28-so-when-should-we-sow',
       'https://extension-store.montana.edu/montguides/can-i-grow-that-here-vegetable-seed-and-transplant-schedules-for-garden-or-container',
-      'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet',
-      'https://extension.colostate.edu/resource/vegetable-planting-guide/',
-      'https://extension.colostate.edu/resource/vegetable-gardening-in-the-mountains/',
-      'https://growgive.extension.colostate.edu/wp-content/uploads/sites/63/2021/01/Colorado-Vegetable-Guide-2.1.pdf',
       'https://extension.illinois.edu/blogs/rhonda-ferrees-ilriverhort/2017-04-14-vegetable-planting-dates',
+      'https://s3.wp.wsu.edu/uploads/sites/2079/2014/02/EarlySpringVegGarden.pdf',
+      'https://extension.oregonstate.edu/catalog/pub/eastern-oregon-seed-starting-schedule',
     ],
   },
   beet: {
