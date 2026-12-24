@@ -161,6 +161,11 @@ describe('serializePlan and parsePlan', () => {
     expect(plan.climate.zone).toBe('13');
   });
 
+  it.each([0, 26])('accepts an order lead of %i weeks', (weeks) => {
+    const plan = parseWith((raw) => (raw.orderLeadWeeks = weeks))();
+    expect(plan.orderLeadWeeks).toBe(weeks);
+  });
+
   it('drops unknown extra keys', () => {
     const plan = parseWith((raw) => {
       raw.extra = 1;
@@ -190,6 +195,8 @@ describe('serializePlan and parsePlan', () => {
     ['a missing climate', (r) => delete r.climate],
     ['a negative order lead', (r) => (r.orderLeadWeeks = -1)],
     ['a huge order lead', (r) => (r.orderLeadWeeks = 1e300)],
+    ['a fractional order lead', (r) => (r.orderLeadWeeks = 3.5)],
+    ['an order lead over 26 weeks', (r) => (r.orderLeadWeeks = 27)],
     ['a null order lead', (r) => (r.orderLeadWeeks = null)],
     ['a missing entries', (r) => delete r.entries],
     ['entries that are not a list', (r) => (r.entries = {})],

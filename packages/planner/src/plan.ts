@@ -11,7 +11,7 @@ export const EMPTY_CLIMATE: Climate = Object.freeze({
 });
 
 const DEFAULT_ORDER_LEAD_WEEKS = 3;
-const MAX_ORDER_LEAD_WEEKS = 104;
+const MAX_ORDER_LEAD_WEEKS = 26;
 
 export class PlanFormatError extends Error {}
 
@@ -175,7 +175,12 @@ function planYear(value: unknown): number {
 }
 
 function orderLead(value: unknown): number {
-  if (typeof value !== 'number' || !(value >= 0 && value <= MAX_ORDER_LEAD_WEEKS)) {
+  if (
+    typeof value !== 'number' ||
+    !Number.isInteger(value) ||
+    value < 0 ||
+    value > MAX_ORDER_LEAD_WEEKS
+  ) {
     invalid('orderLeadWeeks');
   }
   return value;
