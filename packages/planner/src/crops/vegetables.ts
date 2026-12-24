@@ -24,6 +24,10 @@ const MISSISSIPPI = 'https://extension.msstate.edu/sites/default/files/publicati
 const UCONN = 'https://homegarden.cahnr.uconn.edu/factsheets/brassicas-brassicaceae-family/';
 const IOWA =
   'https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables';
+const CORNELL_ONIONS = 'https://www.gardening.cornell.edu/homegardening/scene4983.html';
+const MARYLAND_ONIONS = 'https://extension.umd.edu/resource/growing-onions-home-garden';
+const PENN_STATE_SEEDS =
+  'https://extension.psu.edu/programs/master-gardener/counties/york/vegetable-guides/vegetable-seed-planting-guide/@@download/file/Vegetable-Seed-Planting-Guide.pdf';
 
 export const VEGETABLES: Record<string, CropTiming> = {
   garlic: {
@@ -353,6 +357,234 @@ export const VEGETABLES: Record<string, CropTiming> = {
       ILLINOIS_2017,
       ILLINOIS_2019,
       'https://www.gardening.cornell.edu/homegardening/scenec4d4.html',
+    ],
+  },
+  onion: {
+    cropId: 'onion',
+    // Maryland says transplants give most gardeners the best results, Illinois says they most
+    // regularly give large bulbs, and Wisconsin prefers them to sets. Sets are easier, but several
+    // sources warn that they bolt.
+    defaultMethod: 'indoors',
+    methods: {
+      indoors: {
+        // min: Purdue, Kentucky (6 weeks before). ideal: UNH, Purdue, CSU, Illinois 2017,
+        // Wisconsin, Kentucky, Cornell (4). max: Montana (2 weeks after).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
+        // min: Montana (4). max: Minnesota, Mississippi (12). ideal: 8, named by UNH, Maryland,
+        // USU, UConn, Iowa, and Montana.
+        weeksIndoors: { min: 4, ideal: 8, max: 12 },
+      },
+      direct: {
+        // min: Purdue, Kentucky (6 weeks before). ideal: Purdue, Illinois 2017, CSU, Kentucky (4).
+        // max: Montana (2 weeks after).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
+      },
+      plant: {
+        // min: Purdue, Illinois 2019, Kentucky (6 weeks before). ideal: Cornell, Purdue, Illinois
+        // 2019, CSU, Kentucky, Illinois 2017 (4). max: Montana (2 weeks after).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
+        material: 'sets',
+      },
+    },
+    sources: [
+      UNH,
+      'https://extension.usu.edu/yardandgarden/research/onions-in-the-garden',
+      CSU,
+      PURDUE,
+      ILLINOIS_2017,
+      ILLINOIS_2019,
+      'https://extension.illinois.edu/gardening/onion',
+      MONTANA,
+      MISSISSIPPI,
+      IOWA,
+      CORNELL_ONIONS,
+      MARYLAND_ONIONS,
+      'https://extension.umn.edu/vegetables/growing-onions',
+      'https://homegarden.cahnr.uconn.edu/factsheets/onions/',
+      'https://publications.ca.uky.edu/sites/publications.ca.uky.edu/files/NEP245.pdf',
+      'https://hort.extension.wisc.edu/files/2023/10/A3785-Growing-Onions-Garlic-Leeks-and-Other-Alliums-in-Wisconsin-KA-Delahaut-and-AC-Newenhouse.pdf',
+    ],
+  },
+  shallot: {
+    cropId: 'shallot',
+    // USU says they are generally planted as sets.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // No extension page numbers a date for sets, so these are seed companies.
+        // min: Burpee, Harris (6 weeks before). ideal: Burpee, Harris (4). max: Harris (2).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: -2 } },
+        material: 'sets',
+      },
+      direct: {
+        // min: Cornell (4 weeks before). max: Cornell (2). ideal: midpoint.
+        outdoor: {
+          anchor: 'last-frost',
+          weeks: { min: -4, ideal: -3, max: -2, idealIsMidpoint: true },
+        },
+      },
+    },
+    sources: [
+      'https://extension.usu.edu/yardandgarden/research/shallots-in-the-garden',
+      'https://www.gardening.cornell.edu/homegardening/scene83de.html',
+      'https://www.burpee.com/garden-guide/edible-gardening/vegetables/growing-shallots_article10714',
+      'https://www.harrisseeds.com/collections/shallot-sets',
+    ],
+  },
+  leek: {
+    cropId: 'leek',
+    // Minnesota and Wisconsin say to start leeks indoors and transplant them.
+    defaultMethod: 'indoors',
+    methods: {
+      indoors: {
+        // min: Purdue (6 weeks before). ideal: UNH, Purdue (4). max: Cornell (on the frost date).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
+        // min: USU (6). max: UNH, Mississippi (10). ideal: midpoint, since all give ranges.
+        weeksIndoors: { min: 6, ideal: 8, max: 10, idealIsMidpoint: true },
+      },
+      direct: {
+        // min: Cornell (4 weeks before). ideal, max: Penn State (April 10, with frost May 1: 3
+        // weeks before), the later of two equally named dates.
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -3, max: -3 } },
+      },
+    },
+    sources: [
+      UNH,
+      'https://extension.usu.edu/yardandgarden/research/leeks-in-the-garden',
+      PURDUE,
+      MISSISSIPPI,
+      PENN_STATE_SEEDS,
+      'https://www.gardening.cornell.edu/homegardening/scene43f8.html',
+      'https://extension.umn.edu/vegetables/growing-leeks',
+      'https://hort.extension.wisc.edu/files/2023/10/A3785-Growing-Onions-Garlic-Leeks-and-Other-Alliums-in-Wisconsin-KA-Delahaut-and-AC-Newenhouse.pdf',
+    ],
+  },
+  scallion: {
+    cropId: 'scallion',
+    // Minnesota and Cornell both describe direct sowing, and Cornell says it suits scallions.
+    defaultMethod: 'direct',
+    methods: {
+      indoors: {
+        // min: Cornell (4 weeks before). max: Cornell (2). ideal: midpoint.
+        outdoor: {
+          anchor: 'last-frost',
+          weeks: { min: -4, ideal: -3, max: -2, idealIsMidpoint: true },
+        },
+        // min, ideal: Minnesota (4), the fewer of two equally named ages. max: Maryland (8).
+        weeksIndoors: { min: 4, ideal: 4, max: 8 },
+      },
+      direct: {
+        // min, ideal, max: Penn State's bunching onion (April 17, with frost May 1: 2 weeks before).
+        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
+      },
+    },
+    sources: [
+      'https://extension.umn.edu/vegetables/growing-scallions-home-gardens',
+      CORNELL_ONIONS,
+      MARYLAND_ONIONS,
+      PENN_STATE_SEEDS,
+    ],
+  },
+  // Florence fennel. No extension page found numbers a spring date, and some prefer a midsummer
+  // sowing for fall, so every outdoor number after the frost date comes from a seed company.
+  'fennel-bulb': {
+    cropId: 'fennel-bulb',
+    // USU says it is best to direct seed it.
+    defaultMethod: 'direct',
+    methods: {
+      indoors: {
+        // min, ideal, max: West Coast Seeds (4 weeks after).
+        outdoor: { anchor: 'last-frost', weeks: { min: 4, ideal: 4, max: 4 } },
+        // min, max: Mississippi ('6-8 weeks old'). ideal: midpoint.
+        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+      },
+      direct: {
+        // min: Wisconsin ('after the last frost'). ideal: Botanical Interests, for cool summers
+        // ('1 to 2 weeks after'). max: West Coast Seeds (4 weeks after).
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 4 } },
+      },
+    },
+    sources: [
+      'https://extension.usu.edu/yardandgarden/research/fennel-in-the-garden',
+      'https://hort.extension.wisc.edu/articles/fennel-foeniculum-vulgare/',
+      MISSISSIPPI,
+      'https://www.botanicalinterests.com/products/finocchio-fennel-seeds',
+      'https://www.westcoastseeds.com/blogs/wcs-academy/grow-florence-fennel',
+    ],
+  },
+  corn: {
+    cropId: 'corn',
+    // Purdue says sweet corn is typically direct-seeded.
+    defaultMethod: 'direct',
+    methods: {
+      indoors: {
+        // min: USU sweet corn, Montana (the frost date). max: Penn State (May 25, with frost May 1:
+        // 24 days). ideal: midpoint.
+        outdoor: {
+          anchor: 'last-frost',
+          weeks: { min: 0, ideal: 12 / 7, max: 24 / 7, idealIsMidpoint: true },
+        },
+        // min, ideal, max: Montana (4).
+        weeksIndoors: { min: 4, ideal: 4, max: 4 },
+      },
+      direct: {
+        // min: Maine (1 week before). ideal: USU planting dates, CSU, Illinois, Montana (the frost
+        // date). max: Penn State (24 days after).
+        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: 0, max: 24 / 7 } },
+      },
+    },
+    sources: [
+      USU_DATES,
+      'https://extension.usu.edu/yardandgarden/research/sweet-corn-in-the-garden',
+      CSU,
+      PURDUE,
+      'https://extension.illinois.edu/gardening-site/corn',
+      MONTANA,
+      'https://extension.umaine.edu/gardening/manual/propagation/plant-from-spring-to-fall/',
+      PENN_STATE_SEEDS,
+    ],
+  },
+  okra: {
+    cropId: 'okra',
+    // USU offers indoor starts for short seasons, and Iowa says seedlings transplant poorly.
+    defaultMethod: 'direct',
+    methods: {
+      indoors: {
+        // min: Montana (1 week before). ideal: Illinois 2017 (May 10, with frost April 22: 18
+        // days), the named date nearest the midpoint. max: Illinois 2017 (June 1: 40 days).
+        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: 18 / 7, max: 40 / 7 } },
+        // min: USU okra (4). max: Iowa, Montana (8). ideal: midpoint, since all give ranges.
+        weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
+      },
+      direct: {
+        // min: Montana (1 week before). ideal: Maryland, USU okra, Iowa (2 weeks after).
+        // max: Illinois 2017 (40 days after).
+        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: 2, max: 40 / 7 } },
+      },
+    },
+    sources: [
+      'https://extension.usu.edu/yardandgarden/research/okra-in-the-garden',
+      ILLINOIS_2017,
+      MONTANA,
+      'https://extension.umd.edu/resource/growing-okra-home-garden',
+      'https://yardandgarden.extension.iastate.edu/how-to/growing-okra-home-garden',
+    ],
+  },
+  edamame: {
+    cropId: 'edamame',
+    defaultMethod: 'direct',
+    methods: {
+      direct: {
+        // min: NDSU, Virginia Tech, Florida ('after the last frost'). ideal, max: Penn State's
+        // soybean (May 26, with frost May 1: 25 days), the one numbered date found.
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 25 / 7, max: 25 / 7 } },
+      },
+    },
+    sources: [
+      PENN_STATE_SEEDS,
+      'https://www.ndsu.edu/agriculture/sites/default/files/2022-03/fn1836.pdf',
+      'https://www.pubs.ext.vt.edu/SPES/spes-455/spes-455.html',
+      'https://edis.ifas.ufl.edu/publication/HS1498/pdf',
     ],
   },
 };
