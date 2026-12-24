@@ -305,7 +305,8 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
      transplants or says it is usually transplanted. Such a table never adds a method by itself: some
      source has to describe growing the crop that way. An entry marked as seed counts for direct sowing
      only, except that its latest date also counts toward the transplants' `max`: where there's still
-     time to sow, there's time to set out plants.
+     time to sow, there's time to set out plants. For a frost-tender crop, a date before last frost
+     never counts for transplants unless the source says it means transplants.
   14. For a frost-hardy crop, "after last frost" names 0 as a recommendation, because the worry is cold
      making it bolt, not a freeze killing it. If the crop's own page gives that warning, its `ideal` is
      0, whatever the count, unless that page itself recommends an earlier date. Rule 5 still holds for tender crops.
