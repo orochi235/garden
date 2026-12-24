@@ -25,11 +25,8 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
     methods: {
       plant: {
         // min: Illinois ('four to six weeks ahead'). max: CSU #720 ('0-2 weeks before').
-        // ideal: midpoint.
-        outdoor: {
-          anchor: 'last-frost',
-          weeks: { min: -6, ideal: -3, max: 0, idealIsMidpoint: true },
-        },
+        // ideal: USU, CSU mountain guide, UNH, CSU #720 (all name 2 weeks before).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -2, max: 0 } },
         material: 'seed potatoes',
       },
     },

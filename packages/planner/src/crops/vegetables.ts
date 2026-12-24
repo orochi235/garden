@@ -7,11 +7,8 @@ export const VEGETABLES: Record<string, CropTiming> = {
     methods: {
       plant: {
         // min: CSU Boulder ('6 to 8 weeks before'). max: UMN ('one or two weeks after'), UW.
-        // ideal: midpoint.
-        outdoor: {
-          anchor: 'first-frost',
-          weeks: { min: -8, ideal: -3, max: 2, idealIsMidpoint: true },
-        },
+        // ideal: UMN, UW ('one or two weeks after'). The midpoint, -3, is outside what they give.
+        outdoor: { anchor: 'first-frost', weeks: { min: -8, ideal: 1, max: 2 } },
         material: 'cloves',
       },
     },
@@ -34,19 +31,12 @@ export const VEGETABLES: Record<string, CropTiming> = {
         },
         material: 'crowns',
       },
-      indoors: {
-        // UNH asparagus ('after all danger of frost has passed').
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
-        // min, max: UNH asparagus ('6 to 8 weeks before planting'). ideal: midpoint.
-        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
-      },
     },
-    // Montana State ('some cultivars are hardy to Zone 2').
-    minZone: 2,
+    // Montana State ('most cultivars of asparagus are hardy to USDA Zone 3').
+    minZone: 3,
     sources: [
       'https://extension.illinois.edu/blogs/over-garden-fence/2019-03-28-so-when-should-we-sow',
       'https://extension.oregonstate.edu/news/growing-asparagus-takes-patience-rewards-gardeners-years',
-      'https://extension.unh.edu/resource/growing-vegetables-asparagus-fact-sheet',
       'https://www.montana.edu/extension/powderriver/documents/vegetablegarden/MT198365AG.pdf',
     ],
   },

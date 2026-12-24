@@ -104,16 +104,16 @@ const byHand: [string, Method | undefined, string[][]][] = [
     'garlic',
     undefined,
     [
-      ['order', '2027-09-02', '2027-09-02', '2027-09-02'],
-      ['plant-out', '2027-09-23', '2027-08-19', '2027-10-28'],
+      ['order', '2027-09-30', '2027-09-30', '2027-09-30'],
+      ['plant-out', '2027-10-21', '2027-08-19', '2027-10-28'],
     ],
   ],
   [
     'potato',
     undefined,
     [
-      ['order', '2027-03-09', '2027-03-09', '2027-03-09'],
-      ['plant-out', '2027-03-30', '2027-03-09', '2027-04-20'],
+      ['order', '2027-03-16', '2027-03-16', '2027-03-16'],
+      ['plant-out', '2027-04-06', '2027-03-09', '2027-04-20'],
     ],
   ],
   [
@@ -125,14 +125,13 @@ const byHand: [string, Method | undefined, string[][]][] = [
       ['plant-out', '2027-03-20', '2027-03-09', '2027-03-30'],
     ],
   ],
+  // No source numbers the set-out date for seedlings, so asking for indoors gives crowns.
   [
     'asparagus',
     'indoors',
     [
-      ['order', '2027-02-09', '2027-02-09', '2027-02-09'],
-      ['sow', '2027-03-02', '2027-02-23', '2027-03-09'],
-      ['harden-off', '2027-04-13', '2027-04-13', '2027-04-13'],
-      ['transplant', '2027-04-20', '2027-04-20', '2027-04-20'],
+      ['order', '2027-02-27', '2027-02-27', '2027-02-27'],
+      ['plant-out', '2027-03-20', '2027-03-09', '2027-03-30'],
     ],
   ],
 ];
@@ -146,4 +145,21 @@ describe.each(byHand)('%s %s dates', (cropId, method, rows) => {
     expect(planned.flags).toEqual([]);
     expect(planned.steps.map((s) => [s.actionId, s.date, s.earliest, s.latest])).toEqual(rows);
   });
+});
+
+it.each([
+  ['2b', ['not-hardy']],
+  ['3a', []],
+])('flags asparagus in zone %s as %j', (zone, flags) => {
+  const planned = planEntry(
+    { id: 'e1', cultivarId: 'asparagus', cropId: 'asparagus' },
+    {
+      climate: { ...climate, zone },
+      year: 2027,
+      orderLeadWeeks: 3,
+      today: '2027-01-01',
+      timingFor,
+    },
+  );
+  expect(planned.flags).toEqual(flags);
 });

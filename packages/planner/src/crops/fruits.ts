@@ -6,7 +6,8 @@ export const FRUITS: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: UMN, USU ('after all frost danger'). ideal, max: CSU #720 ('2+ weeks'), UNH.
+        // min: UMN, USU ('after all frost danger'). ideal: USU planting dates, Purdue ('2 weeks').
+        // max: UNH ('1-2 weeks').
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
         // min, max: UW (4 to 8 weeks). ideal: midpoint.
         weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
@@ -25,6 +26,8 @@ export const FRUITS: Record<string, CropTiming> = {
       'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet',
       'https://hort.extension.wisc.edu/articles/home-grown-tomatoes-wisconsin/',
       'https://hgic.clemson.edu/factsheet/tomato/',
+      'https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah',
+      'https://extension.purdue.edu/foodlink/food.php?food=tomato',
     ],
   },
 };
