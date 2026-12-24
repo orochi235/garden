@@ -51,9 +51,10 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
       hardenOffDays: 7,
     },
     direct: {
-      // min: USU ('two weeks before'). ideal: Illinois 2017 (April 25, with frost April 22: 3
-      // days), nearest the midpoint. max: Illinois 2017 (May 10: 18 days).
-      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 3 / 7, max: 18 / 7 } },
+      // min: Illinois 2019 ('on the average frost-free date'). ideal: Illinois 2017 (April 25, with
+      // frost April 22: 3 days), nearest the midpoint. max: Illinois 2017 (May 10: 18 days). Utah
+      // alone sows before last frost, so its date is left out.
+      outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 3 / 7, max: 18 / 7 } },
     },
   },
   sources: [
@@ -110,8 +111,10 @@ export const FRUITS: Record<string, CropTiming> = {
       indoors: {
         // min: UMN ('after' frost). ideal: both Penn State pages (2 weeks). max: Penn State (4).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 4 } },
-        // min: UMN, Mississippi (6). max: Mississippi (8). ideal: midpoint, since both give ranges.
-        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+        // min: UMN, Mississippi (6). max: Penn State (9: it sows about 6 weeks before last frost
+        // and sets out up to 3 weeks after). ideal: 8, named by Mississippi and Penn State, a tie
+        // with 6 and nearer the midpoint, 7.5, which is outside the UMN and Penn State ranges.
+        weeksIndoors: { min: 6, ideal: 8, max: 9 },
       },
     },
     sources: [
