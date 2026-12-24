@@ -280,10 +280,10 @@ export const VEGETABLES: Record<string, CropTiming> = {
         weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
       },
       direct: {
-        // min: Purdue (6 weeks before). ideal: Purdue, CSU, CSU mountain guide, Cornell (4). USU,
-        // CSU, and Washington State name 2 weeks before, the midpoint, but Cornell's own page
-        // decides it: it warns that freezing makes kohlrabi bolt and still sows a month before last
-        // frost. max: Montana (2 weeks after).
+        // min: Purdue (6 weeks before). ideal: Purdue, CSU, CSU mountain guide, Cornell (4). As
+        // many institutions name 2 weeks before, the midpoint, but Cornell's own page decides it:
+        // it warns that freezing makes kohlrabi bolt and still sows a month before last frost.
+        // max: Montana (2 weeks after).
         outdoor: {
           anchor: 'last-frost',
           weeks: { min: -6, ideal: -4, max: 2 },
@@ -551,7 +551,8 @@ export const VEGETABLES: Record<string, CropTiming> = {
       },
       direct: {
         // min, ideal: USU planting dates, CSU, Illinois, Montana (the frost date). max: Penn State
-        // (24 days after). Maine alone sows before last frost, so its date is left out.
+        // (24 days after). Maine's 1 week before is the only numbered date before frost, so it is
+        // left out: Illinois's unnumbered 'just before' doesn't make a second.
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 24 / 7 } },
       },
     },
