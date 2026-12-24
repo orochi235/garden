@@ -62,7 +62,8 @@ export const GREENS: Record<string, CropTiming> = {
         // min: Purdue (6 weeks before). ideal: USU kale, UNH, Purdue, UConn (4). max: Montana (2
         // weeks after, its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
-        // min: UMD (3). max: Clemson (8). ideal: 6, named by USU, UNH, Mississippi, and Clemson.
+        // min: UMD (3). max: Clemson (8). ideal: 6, named by USU, UNH, Mississippi, Clemson,
+        // and UConn.
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {
@@ -89,7 +90,7 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Illinois 2019 (6 weeks before). ideal: UNH, Purdue, CSU (2).
+        // min: Illinois 2019 (6 weeks before). ideal: USU chard, UNH, Purdue, CSU (2).
         // max: USU chard, CSU (on the frost date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -2, max: 0 } },
         // min: UNH, UMN, Mississippi (4). max: Clemson (8). ideal: 6, named by USU, UNH,
@@ -122,21 +123,19 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Montana (6 weeks before). ideal, max: Cornell, UNH ('after last frost'), Montana
-        // (on the frost date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: 0, max: 0 } },
-        // min: UMD (3). max: Cornell, Mississippi (6). ideal: 4, named by Cornell, Montana, and
-        // Mississippi.
-        weeksIndoors: { min: 3, ideal: 4, max: 6 },
+        // min: UConn (4 weeks before). ideal, max: Cornell, UNH ('after last frost'). Cornell's
+        // page warns that cold makes spring plants bolt.
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
+        // min: UMD (3). max: Cornell, Mississippi, UConn (6). ideal: midpoint, since all four
+        // give ranges.
+        weeksIndoors: { min: 3, ideal: 4.5, max: 6, idealIsMidpoint: true },
       },
       direct: {
-        // min: Montana (6 weeks before). ideal, max: Cornell ('after last frost'), Montana (on the
-        // frost date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: 0, max: 0 } },
+        // min: UMD (4 weeks before). ideal, max: Cornell ('after last frost').
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
       },
     },
     sources: [
-      MONTANA,
       MISSISSIPPI,
       UMD,
       UCONN,
@@ -149,15 +148,11 @@ export const GREENS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // min: Botanical Interests (4 weeks before). ideal: Botanical Interests (2), nearest the
-        // midpoint. max: UC Master Gardeners (1).
-        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -2, max: -1 } },
+        // UC Master Gardeners (1 week before), the only extension number.
+        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: -1, max: -1 } },
       },
     },
-    sources: [
-      'https://ucanr.edu/blog/uc-master-gardeners-diggin-it-slo/article/arugala',
-      'https://www.botanicalinterests.com/products/arugula-organic-baby-greens-seeds',
-    ],
+    sources: ['https://ucanr.edu/blog/uc-master-gardeners-diggin-it-slo/article/arugala'],
   },
   spinach: {
     cropId: 'spinach',
@@ -165,21 +160,19 @@ export const GREENS: Record<string, CropTiming> = {
     methods: {
       indoors: {
         // min: UNH, Purdue, Illinois 2019 (6 weeks before). ideal: Purdue, CSU, Illinois 2019 (4),
-        // a tie with 6 and nearer the midpoint. max: USU spinach, USU planting dates (on the frost
-        // date).
+        // a tie with 6 and nearer the midpoint. max: USU spinach (on the frost date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
         // min: UNH, Mississippi (4). max: USU, UNH, Mississippi (6). ideal: midpoint.
         weeksIndoors: { min: 4, ideal: 5, max: 6, idealIsMidpoint: true },
       },
       direct: {
-        // min: Colorado vegetable guide (8 weeks before). ideal: USU spinach, CSU, CSU mountain
-        // guide, Purdue, Illinois 2019 (4). max: USU planting dates (on the frost date).
-        outdoor: { anchor: 'last-frost', weeks: { min: -8, ideal: -4, max: 0 } },
+        // min: Colorado vegetable guide (8 weeks before). ideal: USU spinach,
+        // CSU, CSU mountain guide, Purdue, Illinois 2019 (4). max: USU spinach, CSU (2).
+        outdoor: { anchor: 'last-frost', weeks: { min: -8, ideal: -4, max: -2 } },
       },
     },
     sources: [
       'https://extension.usu.edu/yardandgarden/research/spinach-in-the-garden',
-      USU_DATES,
       UNH,
       CSU,
       CSU_MOUNTAIN,
@@ -199,8 +192,8 @@ export const GREENS: Record<string, CropTiming> = {
         // min: Purdue (6 weeks before). ideal: Purdue, UConn (4). max: Montana (2 weeks after,
         // its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
-        // min: UMD (3). max: Clemson (8). ideal: 6, named by Mississippi and Clemson, a tie with 4
-        // and nearer the midpoint.
+        // min: UMD (3). max: Clemson (8). ideal: 6, named by Mississippi, Clemson, and UConn, a
+        // tie with 4 and nearer the midpoint.
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {
@@ -226,8 +219,9 @@ export const GREENS: Record<string, CropTiming> = {
       indoors: {
         // min, ideal: Cornell (2 weeks before). max: Cornell, USU planting dates (its sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
-        // min, max: Cornell (6 to 8 weeks). ideal: midpoint.
-        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+        // min: UMN (4, for lettuce; it says to grow chicories in similar ways). max: Cornell (8).
+        // ideal: 6 (Cornell), one of three numbers named once, and the midpoint.
+        weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
       direct: {
         // min: CSU mountain guide, Cornell (4 weeks before). ideal: USU planting dates, Cornell
@@ -239,10 +233,13 @@ export const GREENS: Record<string, CropTiming> = {
       USU_DATES,
       CSU_MOUNTAIN,
       'https://www.gardening.cornell.edu/homegardening/scene79ad.html',
+      'https://extension.umn.edu/vegetables/growing-lettuce-endive-and-radicchio',
     ],
   },
   'mustard-greens': {
     cropId: 'mustard-greens',
+    // Purdue marks mustard greens typically direct-seeded in its fall table, and Mississippi,
+    // Illinois, and CSU time only sowing. Clemson's transplant preference is for greens as a group.
     defaultMethod: 'direct',
     methods: {
       indoors: {
