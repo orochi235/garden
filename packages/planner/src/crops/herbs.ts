@@ -1,6 +1,6 @@
-import type { CropTiming } from '../types';
+import type { CropTiming, MethodTiming } from '../types';
 
-// No source times a cultivar of these differently, so there are no overrides.
+// The only cultivar overrides are zones: no source times a cultivar of these on other dates.
 
 const UNH =
   'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet';
@@ -16,6 +16,82 @@ const IOWA_DILL_FENNEL =
 const MINNESOTA_HERBS = 'https://extension.umn.edu/yard-and-garden/growing-herbs';
 const MISSOURI_HERBS =
   'https://extension.missouri.edu/media/wysiwyg/Extensiondata/Pub/pdf/agguides/hort/g06470.pdf';
+const OKLAHOMA = 'https://pods.okstate.edu/fact-sheets/HLA-6037pod.pdf';
+const WYOMING = 'https://www.wyoextension.org/agpubs/pubs/B-1144R.pdf';
+const COLORADO_MOUNTAINS =
+  'https://extension.colostate.edu/gilpin/resource/growing-herbs-at-high-altitude/';
+const IOWA_OREGANO =
+  'https://yardandgarden.extension.iastate.edu/how-to/all-about-oregano-and-marjoram';
+
+// Where a hardy herb's sources say only to set it out or sow it 'after' the last frost, that names 0
+// and no other date.
+const AT_LAST_FROST: MethodTiming['outdoor'] = {
+  anchor: 'last-frost',
+  weeks: { min: 0, ideal: 0, max: 0 },
+};
+
+// Missouri marks thyme, chives, sage, both mints, tarragon, lavender, and oregano hardy.
+const THYME: Omit<CropTiming, 'cropId'> = {
+  // Illinois says it is much easier to grow from divisions or cuttings, and Wyoming to buy
+  // transplants.
+  defaultMethod: 'plant',
+  methods: {
+    plant: {
+      // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+      outdoor: AT_LAST_FROST,
+      material: 'bought plants',
+    },
+    indoors: {
+      // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+      outdoor: AT_LAST_FROST,
+      // min: Minnesota herbs, Oklahoma (6). max: the same two (8). ideal: midpoint.
+      weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+    },
+    direct: {
+      // min, ideal, max: Oklahoma ('after' frost).
+      outdoor: AT_LAST_FROST,
+    },
+  },
+  // Wyoming, Colorado (mountains).
+  minZone: 4,
+  sources: [
+    OKLAHOMA,
+    MINNESOTA_HERBS,
+    'https://extension.illinois.edu/herbs/thyme',
+    WYOMING,
+    COLORADO_MOUNTAINS,
+    MISSOURI_HERBS,
+  ],
+};
+
+const MINT: Omit<CropTiming, 'cropId'> = {
+  // Utah says to buy established plants for a particular kind, since seed often isn't true to type.
+  defaultMethod: 'plant',
+  methods: {
+    plant: {
+      // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+      outdoor: AT_LAST_FROST,
+      material: 'bought plants',
+    },
+  },
+  // Wyoming (mints), NC State (spearmint).
+  minZone: 4,
+  sources: [
+    OKLAHOMA,
+    MINNESOTA_HERBS,
+    'https://extension.usu.edu/yardandgarden/research/mint-in-the-garden',
+    WYOMING,
+    'https://plants.ces.ncsu.edu/plants/mentha-spicata/',
+    MISSOURI_HERBS,
+  ],
+};
+
+// Colorado's mountain guide puts peppermint and chocolate mint a zone colder than mints in general.
+const HARDIER_MINT: Omit<CropTiming, 'cropId'> = {
+  ...MINT,
+  minZone: 3,
+  sources: [...MINT.sources, COLORADO_MOUNTAINS],
+};
 
 export const HERBS: Record<string, CropTiming> = {
   basil: {
@@ -164,6 +240,172 @@ export const HERBS: Record<string, CropTiming> = {
       'https://hort.extension.wisc.edu/articles/fennel-foeniculum-vulgare/',
       'https://extension.illinois.edu/herbs/fennel',
       IOWA_DILL_FENNEL,
+      MISSOURI_HERBS,
+    ],
+  },
+  thyme: { cropId: 'thyme', ...THYME },
+  // NC State and Wisconsin give lemon thyme a zone warmer than thyme in general.
+  'thyme.lemon': {
+    cropId: 'thyme',
+    ...THYME,
+    minZone: 5,
+    sources: [
+      ...THYME.sources,
+      'https://plants.ces.ncsu.edu/plants/thymus-x-citriodorus/',
+      'https://hort.extension.wisc.edu/articles/lemon-scented-plants/',
+    ],
+  },
+  chives: {
+    cropId: 'chives',
+    // Minnesota says planting rooted clumps is the easiest and most successful way.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min: Oklahoma (6 weeks before). ideal: Oklahoma (4). max: Minnesota chives ('after' frost).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
+        material: 'divisions',
+      },
+      indoors: {
+        // min, ideal, max: Minnesota herbs, Wisconsin ('after' frost).
+        outdoor: AT_LAST_FROST,
+        // min: Illinois (4). ideal: Minnesota herbs, Oklahoma, Utah, Illinois (6). max:
+        // Mississippi (10).
+        weeksIndoors: { min: 4, ideal: 6, max: 10 },
+      },
+      direct: {
+        // min: Oklahoma (6 weeks before). ideal: Oklahoma (4). max: NC State ('after' frost).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
+      },
+    },
+    // Montana, Wyoming, Cornell. NC State gives garlic chives zone 3 too, so they have no override.
+    minZone: 3,
+    sources: [
+      OKLAHOMA,
+      'https://extension.umn.edu/vegetables/growing-chives',
+      MINNESOTA_HERBS,
+      'https://hort.extension.wisc.edu/articles/chives/',
+      'https://plants.ces.ncsu.edu/plants/allium-schoenoprasum/',
+      'https://extension.illinois.edu/herbs/chives',
+      'https://extension.usu.edu/yardandgarden/research/chives-in-the-garden',
+      MISSISSIPPI,
+      'https://www.montana.edu/extension/powderriver/documents/vegetablegarden/MT200003AG.pdf',
+      WYOMING,
+      'https://www.gardening.cornell.edu/homegardening/scene0072.html',
+      'https://plants.ces.ncsu.edu/plants/allium-tuberosum/',
+      MISSOURI_HERBS,
+    ],
+  },
+  sage: {
+    cropId: 'sage',
+    // Illinois prefers cuttings, since seed may take years to give a harvest.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        material: 'bought plants',
+      },
+      indoors: {
+        // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        // min: Minnesota herbs, Oklahoma (6). max: the same two (8). ideal: midpoint.
+        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+      },
+      direct: {
+        // min, ideal, max: Wisconsin ('on the average date of last frost'), Oklahoma ('after').
+        outdoor: AT_LAST_FROST,
+      },
+    },
+    // NC State, Wisconsin.
+    minZone: 4,
+    sources: [
+      OKLAHOMA,
+      MINNESOTA_HERBS,
+      'https://hort.extension.wisc.edu/articles/sage-salvia-officinalis/',
+      'https://extension.illinois.edu/herbs/sage',
+      'https://plants.ces.ncsu.edu/plants/salvia-officinalis/',
+      MISSOURI_HERBS,
+    ],
+  },
+  mint: { cropId: 'mint', ...MINT },
+  'mint.peppermint': { cropId: 'mint', ...HARDIER_MINT },
+  'mint.chocolate': { cropId: 'mint', ...HARDIER_MINT },
+  tarragon: {
+    cropId: 'tarragon',
+    // Utah says French tarragon hardly sets seed, so it comes from cuttings or divisions.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min, ideal, max: Utah, Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        material: 'bought plants',
+      },
+    },
+    // Utah and Wyoming (both for French tarragon), Colorado (mountains).
+    minZone: 4,
+    sources: [
+      'https://extension.usu.edu/yardandgarden/research/french-tarragon-in-the-garden',
+      OKLAHOMA,
+      MINNESOTA_HERBS,
+      WYOMING,
+      COLORADO_MOUNTAINS,
+      MISSOURI_HERBS,
+    ],
+  },
+  lavender: {
+    cropId: 'lavender',
+    // Illinois says it is best started from cuttings: seed is slow, and many kinds don't come true.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min, ideal, max: Utah, Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        material: 'bought plants',
+      },
+    },
+    // English lavender: NC State, Iowa, Utah.
+    minZone: 5,
+    sources: [
+      'https://extension.usu.edu/yardandgarden/research/english-lavender-in-the-garden',
+      OKLAHOMA,
+      MINNESOTA_HERBS,
+      'https://extension.illinois.edu/herbs/lavender',
+      'https://plants.ces.ncsu.edu/plants/lavandula-angustifolia/',
+      'https://yardandgarden.extension.iastate.edu/how-to/growing-lavender-iowa',
+      MISSOURI_HERBS,
+    ],
+  },
+  oregano: {
+    cropId: 'oregano',
+    // Illinois suggests plants grown from cuttings, as seedlings often aren't true to type.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        material: 'bought plants',
+      },
+      indoors: {
+        // min, ideal: Minnesota herbs, Oklahoma ('after' frost). max: North Dakota (2 weeks after).
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 2 } },
+        // min: Minnesota herbs, Oklahoma (6). ideal, max: Minnesota herbs, Oklahoma, North Dakota
+        // (8, from its sowing and set-out dates).
+        weeksIndoors: { min: 6, ideal: 8, max: 8 },
+      },
+      direct: {
+        // min, ideal, max: Iowa ('after' frost).
+        outdoor: AT_LAST_FROST,
+      },
+    },
+    // NC State, Iowa.
+    minZone: 4,
+    sources: [
+      OKLAHOMA,
+      MINNESOTA_HERBS,
+      NDSU_CHART,
+      IOWA_OREGANO,
+      'https://extension.illinois.edu/herbs/oregano',
+      'https://plants.ces.ncsu.edu/plants/origanum-vulgare/',
       MISSOURI_HERBS,
     ],
   },
