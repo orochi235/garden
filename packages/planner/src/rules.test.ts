@@ -220,6 +220,16 @@ describe('planEntry flags', () => {
     expect(plan('garlic', {}, { climate: { ...seasonal, zone } }).flags).toEqual(flags);
   });
 
+  it.each([
+    ['a seasonal', seasonal],
+    ['a frost-free', frostFree],
+  ])('treats an indoor record with no weeksIndoors as no timing in %s climate', (_, climate) => {
+    const { weeksIndoors: _weeks, ...indoors } = tomato.methods.indoors as MethodTiming;
+    const broken = { ...tomato, methods: { indoors } };
+    const planned = plan('tomato', {}, { climate, timingFor: () => broken });
+    expect(planned).toMatchObject({ method: null, steps: [], flags: ['no-timing'] });
+  });
+
   it('flags a crop with no timing record', () => {
     const planned = plan('mystery');
     expect(planned).toMatchObject({ method: null, steps: [], flags: ['no-timing'] });

@@ -6,7 +6,7 @@ import {
   type Schedule,
 } from './engine';
 import { resolveFrostDates } from './frostYears';
-import type { Climate, CropTiming, Method, MethodTiming, PlanEntry, Range } from './types';
+import type { Climate, CropTiming, Method, MethodTiming, PlanEntry } from './types';
 
 export type EntryFlag =
   'needs-date' | 'frost-any-month' | 'outside-window' | 'not-hardy' | 'no-timing';
@@ -47,7 +47,7 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
   const method =
     crop && (entry.method && crop.methods[entry.method] ? entry.method : crop.defaultMethod);
   const timing = method && crop?.methods[method];
-  if (!crop || !method || !timing) {
+  if (!crop || !method || !timing || (method === 'indoors' && !timing.weeksIndoors)) {
     return { entry, method: null, steps: [], flags: [...flags, 'no-timing'] };
   }
 
@@ -120,13 +120,13 @@ function compileRules(
   const orderLabel = `Order ${(method === 'plant' && timing.material) || 'seeds'}`;
   const orderDays = toDays(orderLeadWeeks);
 
-  if (method !== 'indoors') {
+  // planEntry has already turned away an indoor method with no weeksIndoors.
+  const weeks = timing.weeksIndoors;
+  if (method !== 'indoors' || !weeks) {
     const doing = method === 'direct' ? 'sowing' : 'planting';
     return [daysBefore('order', orderLabel, outdoorId, orderDays, doing), outdoor];
   }
 
-  // An indoor method with no weeksIndoors is a broken timing record.
-  const weeks = timing.weeksIndoors as Range;
   const sow: Rule = {
     id: 'sow',
     label: 'Sow indoors',
