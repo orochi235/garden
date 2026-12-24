@@ -150,7 +150,8 @@ const byHand: [string, Method | undefined, string[][]][] = [
       ['plant-out', '2027-03-23', '2027-03-09', '2027-03-30'],
     ],
   ],
-  // No source numbers the set-out date for seedlings, so asking for indoors gives crowns.
+  // Seedlings have no method, since no source numbers their weeks indoors, so asking for indoors
+  // gives crowns.
   [
     'asparagus',
     'indoors',
