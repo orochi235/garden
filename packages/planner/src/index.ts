@@ -10,6 +10,17 @@ export type {
 } from './engine';
 export { buildSchedule } from './engine';
 export { resolveFrostDates } from './frostYears';
+export {
+  copyPlanToYear,
+  createPlan,
+  defaultPlanYear,
+  EMPTY_CLIMATE,
+  PlanFormatError,
+  parsePlan,
+  serializePlan,
+  setPlanYear,
+  validatePlan,
+} from './plan';
 export type {
   EntryFlag,
   PlanContext,
