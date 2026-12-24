@@ -130,7 +130,8 @@ export const FLOWERS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min, ideal: Illinois ('on' the frost-free date), Georgia ('by the time of' last frost).
+        // min, ideal: Illinois ('on or a few weeks after' the frost-free date), Georgia ('by the
+        // time of' last frost).
         // max: Botanical Interests (2 weeks after, its latest sowing date: still time to sow is
         // time to set out).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 2 } },

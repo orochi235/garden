@@ -98,8 +98,8 @@ export const GREENS: Record<string, CropTiming> = {
         // min: Purdue (4 weeks before). ideal: USU chard, UNH, Purdue, CSU (2).
         // max: USU chard, CSU (on the frost date).
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -2, max: 0 } },
-        // min: UNH, UMN, Mississippi (4). max: Clemson (8). ideal: 6, named by USU, UNH,
-        // Mississippi, and Clemson.
+        // min: UNH, UMN, Mississippi, Penn State (4). max: Clemson (8). ideal: 6, the midpoint.
+        // Those four name 4, and USU, UNH, Mississippi, and Clemson name 6.
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
       direct: {
@@ -121,6 +121,7 @@ export const GREENS: Record<string, CropTiming> = {
       MISSISSIPPI,
       CLEMSON_GREENS,
       'https://www.gardening.cornell.edu/homegardening/scene6e2d.html',
+      PENN_STATE_TRANSPLANTS,
     ],
   },
   'bok-choy': {
@@ -198,8 +199,8 @@ export const GREENS: Record<string, CropTiming> = {
         // min: Purdue (6 weeks before). ideal: Purdue, UConn (4). max: Montana (2 weeks after,
         // its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
-        // min: UMD (3). max: Clemson (8). ideal: 6, named by Mississippi, Clemson, and UConn, a
-        // tie with 4 and nearer the midpoint.
+        // min: UMD (3). max: Clemson (8). ideal: 6, named by Mississippi, Clemson, UConn, and
+        // Missouri.
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {
@@ -216,6 +217,7 @@ export const GREENS: Record<string, CropTiming> = {
       UCONN,
       'https://extension.umn.edu/vegetables/growing-collards-and-kale',
       'https://hgic.clemson.edu/factsheet/collard/',
+      MISSOURI,
     ],
   },
   endive: {
@@ -247,8 +249,9 @@ export const GREENS: Record<string, CropTiming> = {
   },
   'mustard-greens': {
     cropId: 'mustard-greens',
-    // Purdue marks mustard greens typically direct-seeded in its fall table, and Mississippi,
-    // Illinois, and CSU time only sowing. Clemson's transplant preference is for greens as a group.
+    // Mississippi, Illinois, and CSU time only sowing. Purdue's spring table says mustard can be
+    // sown or transplanted, and its fall table that it is typically sown. Clemson's transplant
+    // preference is for greens as a group.
     defaultMethod: 'direct',
     methods: {
       indoors: {
