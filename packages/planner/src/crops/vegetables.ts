@@ -35,7 +35,6 @@ const OREGON_SCHEDULE =
 const NDSU_CHART = 'https://www.library.nd.gov/statedocs/NDSUExtensionService/h1139.pdf';
 const UMN_SEED_STARTING =
   'https://extension.umn.edu/planting-and-growing-guides/starting-seeds-indoors';
-const WSU = 'https://s3.wp.wsu.edu/uploads/sites/2079/2014/02/EarlySpringVegGarden.pdf';
 const PENN_STATE_SEEDS =
   'https://extension.psu.edu/programs/master-gardener/counties/york/vegetable-guides/vegetable-seed-planting-guide/@@download/file/Vegetable-Seed-Planting-Guide.pdf';
 
@@ -280,26 +279,26 @@ export const VEGETABLES: Record<string, CropTiming> = {
         weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
       },
       direct: {
-        // min: Purdue, Washington State (6 weeks before). ideal: USU, CSU, Washington State (2),
-        // which tie with Purdue, CSU, and Cornell (4) and are the midpoint. max: Montana (2 weeks
-        // after).
+        // min: Purdue (6 weeks before). ideal: Purdue, CSU, CSU mountain guide, Cornell (4). As
+        // many institutions name 2 weeks before, the midpoint, but Cornell's page warns that freezing
+        // makes kohlrabi bolt and still sows a month before last frost, so its date wins the tie.
+        // max: Montana (2 weeks after).
         outdoor: {
           anchor: 'last-frost',
-          weeks: { min: -6, ideal: -2, max: 2 },
+          weeks: { min: -6, ideal: -4, max: 2 },
         },
       },
     },
     sources: [
       UNH,
       CSU,
+      CSU_MOUNTAIN,
       PURDUE,
       MONTANA,
       MISSISSIPPI,
       UCONN,
       'https://extension.umn.edu/vegetables/growing-kohlrabi',
       'https://www.gardening.cornell.edu/homegardening/scene1357.html',
-      'https://extension.usu.edu/yardandgarden/research/kohlrabi-in-the-garden',
-      WSU,
     ],
   },
   celery: {
