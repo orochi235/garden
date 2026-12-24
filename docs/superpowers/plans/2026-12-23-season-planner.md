@@ -295,12 +295,17 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
   9. No usable source: add the crop to `TIMING_GAPS` with what was searched.
   10. Leave out dates that depend on protection, such as plastic mulch, row covers, or hot caps, and
      commercial plasticulture schedules: the plan can't assume a gardener has any of them.
-  11. On a tie that the midpoint doesn't break, a frost-tender crop takes the date safer from frost.
+  11. On a tie that the midpoint doesn't break, take the later date, which is safer from frost, or the
+     fewer weeks indoors.
   12. Where no US extension page gives a number, a university extension service elsewhere counts if its
      date is relative to frost.
   13. A table that says when to "plant" a crop counts for every method, unless it lists the crop as
      transplants or says it is usually transplanted. Such a table never adds a method by itself: some
-     source has to describe growing the crop that way.
+     source has to describe growing the crop that way. An entry marked as seed counts for direct sowing
+     only, except that its latest date also counts toward the transplants' `max`: where there's still
+     time to sow, there's time to set out plants.
+  14. For a frost-hardy crop, "after last frost" names 0 as a recommendation, because the worry is cold
+     making it bolt, not a freeze killing it. Rule 5 still holds for tender crops.
 - [ ] **Step 3: Work out dates by hand** for those five, with last frost 2027-04-20 and first frost 2027-10-14, before running any code. Add them as a test through `planEntry`, one row per step.
 - [ ] **Step 4: Run.** `npx vitest run --project planner src/crops`. Expected: PASS. A mismatch means the arithmetic or the rules are wrong; find out which.
 - [ ] **Step 5: Commit** `add sourced timing for five crops`.
