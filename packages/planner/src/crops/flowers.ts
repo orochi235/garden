@@ -99,8 +99,9 @@ export const FLOWERS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Utah ('after the danger of freezing'). ideal, max: Oregon (1 week after).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 1, max: 1 } },
+        // min: Utah ('after the danger of freezing'). ideal: Oregon (1 week after). max: Botanical
+        // Interests (2 weeks after, its latest sowing date: still time to sow is time to set out).
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 1, max: 2 } },
         // min: Utah (2). ideal: Utah, Iowa, Oregon (3). max: California (6).
         weeksIndoors: { min: 2, ideal: 3, max: 6 },
       },
@@ -126,9 +127,10 @@ export const FLOWERS: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min, ideal, max: Illinois ('on' the frost-free date), Georgia ('by the time of' last
-        // frost).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
+        // min, ideal: Illinois ('on' the frost-free date), Georgia ('by the time of' last frost).
+        // max: Botanical Interests (2 weeks after, its latest sowing date: still time to sow is
+        // time to set out).
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 2 } },
         // min: Minnesota (3). ideal: Minnesota, California, Georgia (6). max: Missouri (9).
         weeksIndoors: { min: 3, ideal: 6, max: 9 },
       },
