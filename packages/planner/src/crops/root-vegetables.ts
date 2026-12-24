@@ -115,12 +115,11 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       direct: {
-        // A fall crop, so counted from first frost: USU, Minnesota, Iowa, Illinois, and others grow it
-        // only or best that way. min: Illinois ('about 100 days before'). ideal, max: USU (sow 75 days
-        // before maturity, itself 2 to 3 weeks after first frost, so 61 to 54 days before). No source
-        // names a middle date, and each of -100, -61, and -54 days is named once: -61 is nearest the
-        // midpoint.
-        outdoor: { anchor: 'first-frost', weeks: { min: -100 / 7, ideal: -61 / 7, max: -54 / 7 } },
+        // A fall crop, so counted from first frost: USU and Illinois both time and advise it that
+        // way. min, ideal: Illinois ('about 100 days before'). max: USU (sow 75 days before
+        // maturity, itself 2 to 3 weeks after first frost: 54 days before at the latest). USU's
+        // figure is for early-maturing cultivars, so it sets no ideal.
+        outdoor: { anchor: 'first-frost', weeks: { min: -100 / 7, ideal: -100 / 7, max: -54 / 7 } },
       },
     },
     sources: [
