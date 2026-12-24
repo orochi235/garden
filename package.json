@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -17,6 +20,7 @@
     "test:visual:update": "playwright test --config tests/visual/visual.config.ts --update-snapshots"
   },
   "dependencies": {
+    "@eric/planner": "0.0.0",
     "@weasel-js/core": "^2.1.0",
     "@weasel-js/editing": "^2.1.0",
     "@weasel-js/guides": "^2.1.0",

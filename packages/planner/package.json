@@ -1,0 +1,10 @@
+{
+  "name": "@eric/planner",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./frost-stations.txt": "./data/frost-stations.txt"
+  }
+}

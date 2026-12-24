@@ -49,21 +49,31 @@ export default defineConfig({
     },
   },
   test: {
-    globals: true,
-    environment: 'jsdom',
-    environmentOptions: {
-      jsdom: {
-        url: 'http://localhost/',
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'app',
+          include: ['src/**/*.test.{ts,tsx}'],
+          globals: true,
+          environment: 'jsdom',
+          environmentOptions: {
+            jsdom: {
+              url: 'http://localhost/',
+            },
+          },
+          setupFiles: ['./src/test-setup.ts'],
+          exclude: [
+            '**/node_modules/**',
+            '**/.worktrees/**',
+            '**/.claude/**',
+            '**/dist/**',
+            'tests/visual/**',
+            'tests/e2e/**',
+          ],
+        },
       },
-    },
-    setupFiles: ['./src/test-setup.ts'],
-    exclude: [
-      '**/node_modules/**',
-      '**/.worktrees/**',
-      '**/.claude/**',
-      '**/dist/**',
-      'tests/visual/**',
-      'tests/e2e/**',
+      'packages/planner',
     ],
   },
 });
