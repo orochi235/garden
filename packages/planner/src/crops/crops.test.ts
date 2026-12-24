@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { planEntry } from '../rules';
 import type { Climate, CropTiming, Method, Range } from '../types';
+import { FLOWERS } from './flowers';
+import { FRUITS } from './fruits';
+import { GREENS } from './greens';
+import { HERBS } from './herbs';
 import { CROP_TIMING, TIMING_GAPS, timingFor } from './index';
+import { LEGUMES } from './legumes';
+import { ROOT_VEGETABLES } from './root-vegetables';
+import { SQUASH } from './squash';
+import { VEGETABLES } from './vegetables';
 
 const records = Object.entries(CROP_TIMING);
 const methodsOf = (crop: CropTiming) => Object.values(crop.methods);
@@ -37,6 +45,21 @@ describe.each(records)('timing record %s', (key, crop) => {
     expect(crop.sources.length).toBeGreaterThan(0);
     for (const url of crop.sources) expect(url).toMatch(/^https:\/\//);
   });
+});
+
+// CROP_TIMING spreads these together, so a repeated id would silently keep only the last.
+it('has no crop id in more than one category file', () => {
+  const ids = [
+    VEGETABLES,
+    GREENS,
+    FRUITS,
+    SQUASH,
+    ROOT_VEGETABLES,
+    LEGUMES,
+    HERBS,
+    FLOWERS,
+  ].flatMap((table) => Object.keys(table));
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
 });
 
 it('lists no id as both timed and missing', () => {
