@@ -289,6 +289,8 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
      beyond them: look for a source that does, and otherwise stop at the last number named. A method
      with no numbered outdoor timing is left out, and a crop left with no method is a gap.
   6. `minZone` is the zone a source gives for the crop in general, not for its hardiest cultivars.
+     A perennial that gardeners in colder zones grow as an annual, such as artichoke, gets none: the
+     flag would be wrong for them.
   7. Check every page that covers many crops, such as a state planting-date table, for each crop, not
      only the crop it was opened for.
   8. List every URL used, with a short comment on each number saying which source it came from.
@@ -306,7 +308,7 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
      time to sow, there's time to set out plants.
   14. For a frost-hardy crop, "after last frost" names 0 as a recommendation, because the worry is cold
      making it bolt, not a freeze killing it. If the crop's own page gives that warning, its `ideal` is
-     0, whatever the count. Rule 5 still holds for tender crops.
+     0, whatever the count, unless that page itself recommends an earlier date. Rule 5 still holds for tender crops.
   15. Seed companies count for a number only where no extension page gives one. A table row for a
      different crop doesn't count, even if it mentions this one, and neither does a table entry that
      contradicts the same table.
