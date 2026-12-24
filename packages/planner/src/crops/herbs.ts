@@ -89,16 +89,17 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'cilantro',
     // Illinois says its tap root makes it difficult to transplant.
     defaultMethod: 'direct',
+    // Missouri marks it a hardy annual, so 'after' frost below names 0.
     methods: {
       indoors: {
-        // min, ideal, max: Utah cilantro ('when frost has passed', for a hardy crop).
+        // min, ideal, max: Utah cilantro, Minnesota herbs ('after' frost).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
-        // Utah cilantro (4-6 weeks). ideal: midpoint.
-        weeksIndoors: { min: 4, ideal: 5, max: 6, idealIsMidpoint: true },
+        // min: Utah cilantro (4). ideal: Utah cilantro, Minnesota herbs (6). max: Minnesota
+        // herbs (8).
+        weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
       direct: {
-        // min, ideal, max: Utah cilantro, Illinois, Washington State ('after' frost, for a
-        // hardy crop).
+        // min, ideal, max: Utah cilantro, Illinois, Washington State ('after' frost).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
       },
     },
@@ -106,6 +107,8 @@ export const HERBS: Record<string, CropTiming> = {
       'https://extension.usu.edu/yardandgarden/research/cilantro-coriander-in-the-garden',
       'https://extension.illinois.edu/herbs/cilantro',
       'https://extension.wsu.edu/king/mg-home/gardening-resources/tip-sheets/tip-sheet-8',
+      MINNESOTA_HERBS,
+      MISSOURI_HERBS,
     ],
   },
   dill: {
@@ -115,6 +118,8 @@ export const HERBS: Record<string, CropTiming> = {
       direct: {
         // min: Wisconsin, NC State, Illinois, Iowa (2 weeks before). ideal: the same four (1).
         // max: Minnesota dill, Iowa, Missouri ('after' frost, for a hardy crop).
+        // Wisconsin and NC State count from the last hard frost, Illinois and Iowa from the last
+        // frost.
         outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -1, max: 0 } },
       },
     },
