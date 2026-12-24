@@ -64,35 +64,6 @@ const THYME: Omit<CropTiming, 'cropId'> = {
   ],
 };
 
-const MINT: Omit<CropTiming, 'cropId'> = {
-  // Utah says to buy established plants for a particular kind, since seed often isn't true to type.
-  defaultMethod: 'plant',
-  methods: {
-    plant: {
-      // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
-      outdoor: AT_LAST_FROST,
-      material: 'bought plants',
-    },
-  },
-  // Wyoming (mints), NC State (spearmint).
-  minZone: 4,
-  sources: [
-    OKLAHOMA,
-    MINNESOTA_HERBS,
-    'https://extension.usu.edu/yardandgarden/research/mint-in-the-garden',
-    WYOMING,
-    'https://plants.ces.ncsu.edu/plants/mentha-spicata/',
-    MISSOURI_HERBS,
-  ],
-};
-
-// Colorado's mountain guide puts peppermint and chocolate mint a zone colder than mints in general.
-const HARDIER_MINT: Omit<CropTiming, 'cropId'> = {
-  ...MINT,
-  minZone: 3,
-  sources: [...MINT.sources, COLORADO_MOUNTAINS],
-};
-
 export const HERBS: Record<string, CropTiming> = {
   basil: {
     cropId: 'basil',
@@ -169,14 +140,14 @@ export const HERBS: Record<string, CropTiming> = {
     methods: {
       indoors: {
         // min, ideal, max: Utah cilantro, Minnesota herbs ('after' frost).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
+        outdoor: AT_LAST_FROST,
         // min: Utah cilantro (4). ideal: Utah cilantro, Minnesota herbs (6). max: Minnesota
         // herbs (8).
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
       direct: {
         // min, ideal, max: Utah cilantro, Illinois, Washington State ('after' frost).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
+        outdoor: AT_LAST_FROST,
       },
     },
     sources: [
@@ -233,7 +204,7 @@ export const HERBS: Record<string, CropTiming> = {
     methods: {
       direct: {
         // min, ideal, max: Wisconsin, Illinois, Iowa, Missouri ('after' frost, for a hardy crop).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 0, max: 0 } },
+        outdoor: AT_LAST_FROST,
       },
     },
     sources: [
@@ -327,9 +298,65 @@ export const HERBS: Record<string, CropTiming> = {
       MISSOURI_HERBS,
     ],
   },
-  mint: { cropId: 'mint', ...MINT },
-  'mint.peppermint': { cropId: 'mint', ...HARDIER_MINT },
-  'mint.chocolate': { cropId: 'mint', ...HARDIER_MINT },
+  mint: {
+    cropId: 'mint',
+    // Utah says to buy established plants for a particular kind, since seed often isn't true to type.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        material: 'bought plants',
+      },
+    },
+    // Wyoming (mints), NC State (spearmint). Peppermint and chocolate mint take it too: Colorado's
+    // mountain guide says 3 for them, and NC State 5 for peppermint.
+    minZone: 4,
+    sources: [
+      OKLAHOMA,
+      MINNESOTA_HERBS,
+      'https://extension.usu.edu/yardandgarden/research/mint-in-the-garden',
+      WYOMING,
+      'https://plants.ces.ncsu.edu/plants/mentha-spicata/',
+      'https://plants.ces.ncsu.edu/plants/mentha-x-piperita/',
+      COLORADO_MOUNTAINS,
+      MISSOURI_HERBS,
+    ],
+  },
+  // Missouri marks rosemary tender, and others call it a tender perennial, which is about winter.
+  // NC State tags it frost tolerant, California says it survives 15 F, and Arizona puts its damage
+  // under 25 F, so it counts as frost-hardy: 'after' frost below names 0. Colder zones grow it as an
+  // annual, so it has no minZone.
+  rosemary: {
+    cropId: 'rosemary',
+    // NC State and Illinois say cuttings do better than seed, which is slow to germinate.
+    defaultMethod: 'plant',
+    methods: {
+      plant: {
+        // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        material: 'bought plants',
+      },
+      indoors: {
+        // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
+        outdoor: AT_LAST_FROST,
+        // min: Minnesota herbs, Oklahoma (6). ideal: Minnesota herbs, Oklahoma (8). max:
+        // California (10).
+        weeksIndoors: { min: 6, ideal: 8, max: 10 },
+      },
+    },
+    sources: [
+      OKLAHOMA,
+      MINNESOTA_HERBS,
+      'https://ipm.ucanr.edu/home-and-landscape/cultural-tips-for-growing-rosemary/',
+      'https://plants.ces.ncsu.edu/plants/salvia-rosmarinus/',
+      'https://extension.arizona.edu/sites/extension.arizona.edu/files/attachment/HerbCareReference_0.pdf',
+      'https://extension.arizona.edu/sites/default/files/2024-10/Rosemary_0.pdf',
+      'https://extension.illinois.edu/herbs/rosemary',
+      COLORADO_MOUNTAINS,
+      MISSOURI_HERBS,
+    ],
+  },
   tarragon: {
     cropId: 'tarragon',
     // Utah says French tarragon hardly sets seed, so it comes from cuttings or divisions.

@@ -27,11 +27,6 @@ export const TIMING_GAPS: Record<string, string> = {
     'No source numbers when to set it out. Utah, Wisconsin, California, Johnny’s, West Coast ' +
     'Seeds, and Burpee say only after frost or once warm, Mississippi says only spring, and ' +
     'Illinois and NC State give no date.',
-  rosemary:
-    'No extension page numbers when to set it out: Oklahoma, Minnesota, Missouri, Wisconsin, ' +
-    'Illinois, Iowa, Penn State, Georgia, Arizona, and California say after frost or give no ' +
-    'numbered date. Missouri marks it tender, so that gives no window. Johnny’s and Burpee say ' +
-    'the same, and Botanical Interests numbers only direct sowing in mild climates.',
 };
 
 export const timingFor: TimingLookup = (cropId, cultivarId) =>
