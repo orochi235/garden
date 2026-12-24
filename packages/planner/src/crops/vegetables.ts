@@ -26,6 +26,8 @@ const IOWA =
   'https://yardandgarden.extension.iastate.edu/how-to/germination-requirements-annuals-and-vegetables';
 const CORNELL_ONIONS = 'https://www.gardening.cornell.edu/homegardening/scene4983.html';
 const MARYLAND_ONIONS = 'https://extension.umd.edu/resource/growing-onions-home-garden';
+const VIRGINIA_TECH_ONIONS =
+  'https://www.pubs.ext.vt.edu/content/dam/pubs_ext_vt_edu/426/426-411/SPES-788.pdf';
 const PENN_STATE_SEEDS =
   'https://extension.psu.edu/programs/master-gardener/counties/york/vegetable-guides/vegetable-seed-planting-guide/@@download/file/Vegetable-Seed-Planting-Guide.pdf';
 
@@ -222,7 +224,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
       'https://www.gardening.cornell.edu/homegardening/scene595b.html',
     ],
   },
-  // USU, Minnesota, and Illinois recommend a fall crop. This is the spring window others give.
+  // USU, Minnesota, Cornell, and Illinois recommend a fall crop. This is the spring window others give.
   'brussels-sprouts': {
     cropId: 'brussels-sprouts',
     defaultMethod: 'indoors',
@@ -371,7 +373,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
         // Wisconsin, Kentucky, Cornell (4). max: Montana (2 weeks after).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
         // min: Montana (4). max: Minnesota, Mississippi (12). ideal: 8, named by UNH, Maryland,
-        // USU, UConn, Iowa, and Montana.
+        // USU, UConn, Iowa, Montana, and Virginia Tech.
         weeksIndoors: { min: 4, ideal: 8, max: 12 },
       },
       direct: {
@@ -399,6 +401,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
       IOWA,
       CORNELL_ONIONS,
       MARYLAND_ONIONS,
+      VIRGINIA_TECH_ONIONS,
       'https://extension.umn.edu/vegetables/growing-onions',
       'https://homegarden.cahnr.uconn.edu/factsheets/onions/',
       'https://publications.ca.uky.edu/sites/publications.ca.uky.edu/files/NEP245.pdf',
@@ -437,7 +440,8 @@ export const VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Purdue (6 weeks before). ideal: UNH, Purdue (4). max: Cornell (on the frost date).
+        // min: Purdue (6 weeks before). ideal: UNH, Purdue, Wisconsin (4). max: Cornell (on the
+        // frost date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
         // min: USU (6). max: UNH, Mississippi (10). ideal: midpoint, since all give ranges.
         weeksIndoors: { min: 6, ideal: 8, max: 10, idealIsMidpoint: true },
@@ -465,23 +469,28 @@ export const VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Cornell (4 weeks before). max: Cornell (2). ideal: midpoint.
+        // min: Cornell, CSU (4 weeks before). max: Cornell, CSU (2). ideal: midpoint.
         outdoor: {
           anchor: 'last-frost',
           weeks: { min: -4, ideal: -3, max: -2, idealIsMidpoint: true },
         },
-        // min, ideal: Minnesota (4), the fewer of two equally named ages. max: Maryland (8).
-        weeksIndoors: { min: 4, ideal: 4, max: 8 },
+        // min: Minnesota (4). ideal: 8, named by Maryland, Virginia Tech, and Oregon State.
+        // max: Oregon State (10).
+        weeksIndoors: { min: 4, ideal: 8, max: 10 },
       },
       direct: {
-        // min, ideal, max: Penn State's bunching onion (April 17, with frost May 1: 2 weeks before).
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
+        // min: CSU (4 weeks before). ideal, max: CSU, Penn State's bunching onion (April 17, with
+        // frost May 1: 2 weeks before).
+        outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -2, max: -2 } },
       },
     },
     sources: [
       'https://extension.umn.edu/vegetables/growing-scallions-home-gardens',
       CORNELL_ONIONS,
       MARYLAND_ONIONS,
+      VIRGINIA_TECH_ONIONS,
+      'https://extension.oregonstate.edu/es/imported-publication/onions-bunching',
+      CSU,
       PENN_STATE_SEEDS,
     ],
   },
@@ -550,9 +559,9 @@ export const VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'direct',
     methods: {
       indoors: {
-        // min: Montana (1 week before). ideal: Illinois 2017 (May 10, with frost April 22: 18
-        // days), the named date nearest the midpoint. max: Illinois 2017 (June 1: 40 days).
-        outdoor: { anchor: 'last-frost', weeks: { min: -1, ideal: 18 / 7, max: 40 / 7 } },
+        // min: Purdue ('at least two weeks after'). ideal: Illinois 2017 (May 10, with frost April
+        // 22: 18 days), the named date nearest the midpoint. max: Illinois 2017 (June 1: 40 days).
+        outdoor: { anchor: 'last-frost', weeks: { min: 2, ideal: 18 / 7, max: 40 / 7 } },
         // min: USU okra (4). max: Iowa, Montana (8). ideal: midpoint, since all give ranges.
         weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
       },
@@ -564,6 +573,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
     },
     sources: [
       'https://extension.usu.edu/yardandgarden/research/okra-in-the-garden',
+      PURDUE,
       ILLINOIS_2017,
       MONTANA,
       'https://extension.umd.edu/resource/growing-okra-home-garden',
