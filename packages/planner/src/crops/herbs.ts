@@ -62,8 +62,9 @@ export const HERBS: Record<string, CropTiming> = {
         // min: UNH, North Dakota (3 weeks before). ideal, max: CSU (0 weeks before), NC State,
         // Maryland ('after' frost, for a hardy crop).
         outdoor: { anchor: 'last-frost', weeks: { min: -3, ideal: 0, max: 0 } },
-        // min: Iowa, Minnesota herbs (6). max: UNH, Mississippi (10). ideal: midpoint.
-        weeksIndoors: { min: 6, ideal: 8, max: 10, idealIsMidpoint: true },
+        // min: Iowa, Minnesota herbs (6). ideal: Iowa, Minnesota herbs, Mississippi (8).
+        // max: UNH, Mississippi (10).
+        weeksIndoors: { min: 6, ideal: 8, max: 10 },
       },
       direct: {
         // min: Utah planting dates, CSU (2 weeks before). ideal, max: CSU, NC State, Minnesota
@@ -136,15 +137,12 @@ export const HERBS: Record<string, CropTiming> = {
         // min: Minnesota herbs ('after the danger of frost'). ideal, max: North Dakota (2 weeks
         // after).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
-        // Minnesota herbs (6-8 weeks). ideal: midpoint.
-        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
-      },
-      direct: {
-        // min, ideal, max: NC State (2 weeks before).
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -2 } },
+        // min: Minnesota herbs (6). ideal, max: Minnesota herbs, North Dakota (8, from its sowing
+        // and set-out dates).
+        weeksIndoors: { min: 6, ideal: 8, max: 8 },
       },
     },
-    sources: [NDSU_CHART, MINNESOTA_HERBS, 'https://plants.ces.ncsu.edu/plants/origanum-majorana/'],
+    sources: [NDSU_CHART, MINNESOTA_HERBS],
   },
   // A perennial that colder zones grow as an annual, so it has no minZone.
   fennel: {
