@@ -128,6 +128,7 @@ function parseCsvLine(line) {
 const LAST_FROST = 'ANN-TMIN-PRBLST-T32FP50';
 const FIRST_FROST = 'ANN-TMIN-PRBFST-T32FP50';
 const GROWING_SEASON = 'ANN-TMIN-PRBGSL-T32FP50';
+const FROST_YEARS_PERCENT = 'ANN-TMIN-PRBOCC-LSTH032';
 
 /** One station's CSV as a record, or null if it doesn't report both frost columns. */
 function parseStation(csv) {
@@ -147,7 +148,7 @@ function parseStation(csv) {
     firstFrost: '',
   };
   const fail = (why) => {
-    const shown = [LAST_FROST, FIRST_FROST, GROWING_SEASON]
+    const shown = [LAST_FROST, FIRST_FROST, GROWING_SEASON, FROST_YEARS_PERCENT]
       .map((name) => `${name}=${field(name)} flag=${field(`meas_flag_${name}`)}`)
       .join(', ');
     throw new Error(`${station.id} ${station.name}: ${why} (${shown})`);
@@ -155,7 +156,12 @@ function parseStation(csv) {
 
   const dates = [field(LAST_FROST), field(FIRST_FROST)];
   if (dates.every((date) => /^\d\d\/\d\d$/.test(date))) {
-    [station.lastFrost, station.firstFrost] = dates.map((date) => date.replace('/', '-'));
+    const occurrence = field(FROST_YEARS_PERCENT);
+    const percent = Number(occurrence);
+    if (!occurrence || !(percent >= 0 && percent <= 100)) fail('unreadable frost occurrence');
+    // The median dates cover only the years that froze, so here the median year has no frost.
+    if (percent < 50) station.frostPattern = 'frost-free';
+    else [station.lastFrost, station.firstFrost] = dates.map((date) => date.replace('/', '-'));
     return station;
   }
   if (!dates.every((date) => Number(date) === -9999)) fail('unreadable frost dates');

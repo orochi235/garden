@@ -48,6 +48,23 @@ describe('the built station file', () => {
     });
   });
 
+  const named = (name: string) => stations.find((s) => s.name === name);
+
+  it.each(['SAN FRANCISCO INTL AP, CA US', 'PHOENIX SKY HARBOR INTL AP, AZ US'])(
+    'counts %s, which freezes in under half of years, as frost-free',
+    (name) => {
+      expect(named(name)).toMatchObject({
+        frostPattern: 'frost-free',
+        lastFrost: null,
+        firstFrost: null,
+      });
+    },
+  );
+
+  it('keeps JACKSONVILLE NAS, which freezes in most years, seasonal', () => {
+    expect(named('JACKSONVILLE NAS, FL US')).toMatchObject({ frostPattern: 'seasonal' });
+  });
+
   it('has nothing near London', () => {
     expect(nearestStation(stations, 51.5, -0.1)).toBeNull();
   });
@@ -55,7 +72,7 @@ describe('the built station file', () => {
   it('holds every station that reports both frost columns', () => {
     const count = (pattern: string) => stations.filter((s) => s.frostPattern === pattern).length;
     expect(stations).toHaveLength(7305);
-    expect(count('frost-free')).toBe(176);
+    expect(count('frost-free')).toBe(267);
     expect(count('any-month')).toBe(180);
   });
 
