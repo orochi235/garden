@@ -1,0 +1,149 @@
+import { describe, expect, it } from 'vitest';
+import { planEntry } from '../rules';
+import type { Climate, CropTiming, Method, Range } from '../types';
+import { CROP_TIMING, TIMING_GAPS, timingFor } from './index';
+
+const records = Object.entries(CROP_TIMING);
+const methodsOf = (crop: CropTiming) => Object.values(crop.methods);
+
+function expectOrdered({ min, ideal, max, idealIsMidpoint }: Range) {
+  expect(min).toBeLessThanOrEqual(ideal);
+  expect(ideal).toBeLessThanOrEqual(max);
+  if (idealIsMidpoint) expect(ideal).toBeCloseTo((min + max) / 2, 10);
+}
+
+describe.each(records)('timing record %s', (key, crop) => {
+  it('is keyed by its species or one of its cultivars', () => {
+    expect(key === crop.cropId || key.startsWith(`${crop.cropId}.`)).toBe(true);
+  });
+
+  it('has its default method', () => {
+    expect(crop.methods[crop.defaultMethod]).toBeDefined();
+  });
+
+  it('has ordered ranges', () => {
+    for (const method of methodsOf(crop)) {
+      expectOrdered(method.outdoor.weeks);
+      if (method.weeksIndoors) expectOrdered(method.weeksIndoors);
+    }
+  });
+
+  it('has what each method needs', () => {
+    if (crop.methods.indoors) expect(crop.methods.indoors.weeksIndoors).toBeDefined();
+    if (crop.methods.plant) expect(crop.methods.plant.material).toBeTruthy();
+  });
+
+  it('cites https sources', () => {
+    expect(crop.sources.length).toBeGreaterThan(0);
+    for (const url of crop.sources) expect(url).toMatch(/^https:\/\//);
+  });
+});
+
+it('lists no id as both timed and missing', () => {
+  expect(Object.keys(TIMING_GAPS).filter((id) => Object.hasOwn(CROP_TIMING, id))).toEqual([]);
+});
+
+describe('timingFor', () => {
+  it('gives a cultivar its species timing', () => {
+    expect(timingFor('tomato', 'tomato.roma')).toBe(CROP_TIMING.tomato);
+  });
+
+  it('prefers the cultivar override', () => {
+    const override = { ...CROP_TIMING.tomato };
+    CROP_TIMING['tomato.test'] = override;
+    try {
+      expect(timingFor('tomato', 'tomato.test')).toBe(override);
+    } finally {
+      delete CROP_TIMING['tomato.test'];
+    }
+  });
+
+  it.each(['nothing', 'constructor', 'toString', '__proto__'])('has no timing for %s', (id) => {
+    expect(timingFor(id, id)).toBeUndefined();
+  });
+});
+
+const climate: Climate = {
+  source: 'typed',
+  hemisphere: 'north',
+  zone: '6b',
+  lastFrost: '04-20',
+  firstFrost: '10-14',
+  frostPattern: 'seasonal',
+};
+
+// Worked out by hand. Each row is [step, date, earliest, latest], with a 3 week order lead.
+const byHand: [string, Method | undefined, string[][]][] = [
+  [
+    'tomato',
+    undefined,
+    [
+      ['order', '2027-03-02', '2027-03-02', '2027-03-02'],
+      ['sow', '2027-03-23', '2027-03-09', '2027-04-06'],
+      ['harden-off', '2027-04-27', '2027-04-27', '2027-04-27'],
+      ['transplant', '2027-05-04', '2027-04-20', '2027-05-04'],
+    ],
+  ],
+  [
+    'tomato',
+    'direct',
+    [
+      ['order', '2027-03-16', '2027-03-16', '2027-03-16'],
+      ['sow-outdoors', '2027-04-06', '2027-04-06', '2027-04-10'],
+    ],
+  ],
+  [
+    'carrot',
+    undefined,
+    [
+      ['order', '2027-03-02', '2027-03-02', '2027-03-02'],
+      ['sow-outdoors', '2027-03-23', '2027-03-09', '2027-04-20'],
+    ],
+  ],
+  [
+    'garlic',
+    undefined,
+    [
+      ['order', '2027-09-02', '2027-09-02', '2027-09-02'],
+      ['plant-out', '2027-09-23', '2027-08-19', '2027-10-28'],
+    ],
+  ],
+  [
+    'potato',
+    undefined,
+    [
+      ['order', '2027-03-09', '2027-03-09', '2027-03-09'],
+      ['plant-out', '2027-03-30', '2027-03-09', '2027-04-20'],
+    ],
+  ],
+  [
+    'asparagus',
+    undefined,
+    [
+      ['order', '2027-02-27', '2027-02-27', '2027-02-27'],
+      // 4.5 weeks is 31.5 days, which rounds to 31 days before.
+      ['plant-out', '2027-03-20', '2027-03-09', '2027-03-30'],
+    ],
+  ],
+  [
+    'asparagus',
+    'indoors',
+    [
+      ['order', '2027-02-09', '2027-02-09', '2027-02-09'],
+      ['sow', '2027-03-02', '2027-02-23', '2027-03-09'],
+      ['harden-off', '2027-04-13', '2027-04-13', '2027-04-13'],
+      ['transplant', '2027-04-20', '2027-04-20', '2027-04-20'],
+    ],
+  ],
+];
+
+describe.each(byHand)('%s %s dates', (cropId, method, rows) => {
+  it('match the hand-worked ones', () => {
+    const planned = planEntry(
+      { id: 'e1', cultivarId: cropId, cropId, method },
+      { climate, year: 2027, orderLeadWeeks: 3, today: '2027-01-01', timingFor },
+    );
+    expect(planned.flags).toEqual([]);
+    expect(planned.steps.map((s) => [s.actionId, s.date, s.earliest, s.latest])).toEqual(rows);
+  });
+});

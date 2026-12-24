@@ -1,0 +1,30 @@
+import type { CropTiming } from '../types';
+
+export const FRUITS: Record<string, CropTiming> = {
+  tomato: {
+    cropId: 'tomato',
+    defaultMethod: 'indoors',
+    methods: {
+      indoors: {
+        // min: UMN, USU ('after all frost danger'). ideal, max: CSU #720 ('2+ weeks'), UNH.
+        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
+        // min, max: UW (4 to 8 weeks). ideal: midpoint.
+        weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
+        // Clemson ('a week before transplanting').
+        hardenOffDays: 7,
+      },
+      direct: {
+        // min, ideal: USU ('two weeks before'). max: USU (10 days before).
+        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -10 / 7 } },
+      },
+    },
+    sources: [
+      'https://extension.umn.edu/vegetables/growing-tomatoes',
+      'https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden',
+      'https://extension.colostate.edu/resource/vegetable-planting-guide/',
+      'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet',
+      'https://hort.extension.wisc.edu/articles/home-grown-tomatoes-wisconsin/',
+      'https://hgic.clemson.edu/factsheet/tomato/',
+    ],
+  },
+};

@@ -5,6 +5,7 @@ export {
   nearestStation,
   parseStations,
 } from './climate';
+export { CROP_TIMING, TIMING_GAPS, timingFor } from './crops';
 export type { Offset, Unit } from './dates';
 export { addOffset } from './dates';
 export type {
