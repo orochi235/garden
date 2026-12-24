@@ -298,6 +298,8 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
   11. On a tie that the midpoint doesn't break, a frost-tender crop takes the date safer from frost.
   12. Where no US extension page gives a number, a university extension service elsewhere counts if its
      date is relative to frost.
+  13. A table that says when to "plant" a crop counts for every method, unless it lists the crop as
+     transplants or says it is usually transplanted.
 - [ ] **Step 3: Work out dates by hand** for those five, with last frost 2027-04-20 and first frost 2027-10-14, before running any code. Add them as a test through `planEntry`, one row per step.
 - [ ] **Step 4: Run.** `npx vitest run --project planner src/crops`. Expected: PASS. A mismatch means the arithmetic or the rules are wrong; find out which.
 - [ ] **Step 5: Commit** `add sourced timing for five crops`.
