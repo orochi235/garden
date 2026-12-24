@@ -280,11 +280,14 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
      and set `idealIsMidpoint: true`, unless it falls outside the ranges of two or more sources: then no
      one recommends it, so choose by the most-named rule and don't mark it.
   4. If a source gives calendar dates for one state, convert them only if the same page gives that place's frost date.
+     Convert exact dates for the main spring or fall planting, not spans that cover a whole season, such
+     as UMD's "through May" or a state's table of cities: how late a crop can still go in depends on
+     that place's season, so it doesn't carry over to other climates.
   5. "After danger of frost" with no number supports only a `min` of 0. It never sets `ideal` or `max`,
      because half of years still freeze after the median date. Open-ended wording, such as "2+
      weeks after" or "as early as 0-2 weeks before", endorses the numbers it names but sets no limit
-     beyond them: look for a source that does, and otherwise stop at the last number named. A method with no numbered outdoor
-     timing is left out, and a crop left with no method is a gap.
+     beyond them: look for a source that does, and otherwise stop at the last number named. A method
+     with no numbered outdoor timing is left out, and a crop left with no method is a gap.
   6. `minZone` is the zone a source gives for the crop in general, not for its hardiest cultivars.
   7. Check every page that covers many crops, such as a state planting-date table, for each crop, not
      only the crop it was opened for.
