@@ -6,25 +6,21 @@ Backlog of work that's been considered but not scheduled. Add new items at the b
 
 The canvas kit is now weasel (`@weasel-js/*`, its own repo). File kit work in weasel's `docs/TODO.md`; this list holds only what eric itself must do, including adopting a weasel feature once it ships.
 
-## Text rendering (MSDF unification)
+- **Let the kit apply the view transform to our world-space layers.** The layers in `src/canvas/layers/` and `dragPreviewLayer.ts` say `space: 'screen'` only to opt out of the kit's wrap, then wrap themselves with the local `viewToMat3` in `src/canvas/util/weaselLocal.ts`, which matches the kit's export. Mark them `space: 'world'`, return world coordinates, and delete the local copy. `selection-handles`, `debug-all-handles`, and `system-origin` really are screen space. (from the 2026-06-14 weasel audit)
+- **Cut ignores groups and the nursery.** The `cut` in `App.tsx` removes only the selected ids, so cutting one grouped structure leaves its siblings, and `removeNode` in `src/canvas/adapters/insert.ts` touches only garden arrays, so in the nursery it only clears the selection. Add a test that a group cut is one undo step. (from the 2026-06-14 weasel audit)
 
-Canvas text now renders (weasel `tsup splitting:true` shared the font registry; eric
-registers the Inter atlas at boot in `main.tsx`). Follow-ups:
+## Text rendering (MSDF unification)
 
 - **Deferred (weasel-side workstream):** unify on a single MSDF text renderer and retire
   the 2-D `renderLabel`/`createMarkdownRenderer` path. eric's stake is the cultivar packet
   tiles (`src/components/collection/CultivarIconView.tsx` → `PacketCanvas`), which render
   to a DOM 2-D `<canvas>` using outline/shadow/letter-spacing/markdown effects MSDF
-  doesn't have yet. Full plan + acceptance in weasel's `HANDOFF-msdf-text-unification.md`.
+  doesn't have yet.
   When MSDF gains outline/shadow/letter-spacing + offscreen raster, migrate the tiles.
 
 ## Canvas redesign deferrals (Phase 2)
 
 - `vite.config.ts` keeps `resolve.dedupe: ['react', 'react-dom']`. It was load-bearing while weasel was consumed as a `file:../weasel` link (the linked package's own `node_modules` produced duplicate-React errors). As of 2026-07-31 eric depends on published `@weasel-js/core@^0.7.0`, where React is a peer dep and hoists normally — the dedupe is retained as cheap insurance, not because it is required. Safe to drop if it ever gets in the way.
-
-## Canvas redesign deferrals (Phase 4)
-
-- Gutter handling (drag-spread affordances along tray edges) deliberately omitted from `SeedNode`. A parallel sub-task owns the design decision; once resolved, add a `GutterNode` kind and re-introduce `hitTestDragSpreadAffordance` integration.
 
 ## Phase 5 audit punch list — remaining
 
@@ -44,29 +40,6 @@ Surfaced during the post-migration audit (commits `0ec1cdc`…`02140b0` closed t
 ## Seed-starting multi-tray auto-flow deferrals (v1, 2026-05-04)
 
 - **Bench / shelf parents.** _Priority: medium-low — not needed yet._ Trays should be groupable into a "bench" or "shelf" parent that owns its own world pose, with trays auto-flowing within the parent. Touches the seed-starting model schema, `seedStartingScene` adapter, and persistence. Design questions to settle before starting: (1) is a bench a logical grouping or a visible container with its own footprint? (2) can a tray be parentless or must every tray belong to a bench? (3) how does the user create one (toolbar / palette / automatic)? (4) does FloatingTraySwitcher group entries by bench or stay flat?
-
-## Raised-bed feature
-
-- [ ] Build a real `bands` editor for `banded-rows` arrangements (currently JSON-only).
-- [ ] Build a region-painting UI for `multi` arrangements (currently optimizer-only entrypoint).
-- [ ] Auto-migration of existing `rows`-arrangement raised beds to `multi` when companion blocks are detected.
-
-## Bed-layout optimizer deferrals (Plan 2, 2026-05-04)
-
-- [ ] **Populate cultivar metadata for optimizer fields.** The MILP needs per-cultivar sun requirements, companion/antagonist relationships, and other agronomic data; current `cultivars.ts` only has display + footprint info. Without this, the optimizer's pairwise terms (shading/companions/antagonists) reduce to noise. Plan: extend `Cultivar` with `sun: 'full'|'partial'|'shade'`, `season`, etc.; backfill the existing entries; expand `companions.ts` from the v1 ~30-pair seed to a sourced table.
-- [ ] Extract `src/optimizer/` into a standalone npm package once the API has settled.
-- [ ] Symmetry/aesthetic objective term for the optimizer (deferred — hard to linearize).
-- [ ] Live re-optimization during drag (deferred — UX complexity).
-- [ ] Multi-season / crop rotation optimization.
-- [ ] Optimizer support for non-rectangular beds.
-- [ ] User-facing solver picker (currently fixed to `highs`).
-- [ ] Region-painting UI for `userRegions` input to the optimizer.
-
-## Optimizer auto-clustering follow-ups (2026-05-05)
-
-- [ ] Interior trellis support (`trellis: { kind: 'line', ... }`): UI for placement, allocator for dual-side strip layout. Currently rejected with an error in `proportionalStripAllocator`.
-- [ ] **Bin-packing allocator** for the optimizer adaptive dispatcher. When clusters have wildly different aspect-ratio preferences (e.g. one cluster wants a tall narrow strip, another wants a square block), guillotine still produces axis-aligned recursive cuts that may not fit either preference well. A bin-packing allocator (e.g. shelf-pack or skyline) could pack arbitrary-aspect cluster bounding boxes more flexibly. Slot into `adaptiveAllocator` in `src/optimizer/allocation/adaptive.ts` with a new threshold criterion.
-- [ ] Sub-bed-level parallelism inside `solveClustered` (true per-cluster fan-out across the worker pool, beyond today's per-candidate fan-out)
 
 ## UI consistency & usability review (2026-10-29)
 
