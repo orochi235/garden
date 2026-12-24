@@ -309,7 +309,7 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
      never counts for transplants unless the source says it means transplants.
   14. For a frost-hardy crop, "after last frost" names 0 as a recommendation, because the worry is cold
      making it bolt, not a freeze killing it. If the crop's own page gives that warning, its `ideal` is
-     0, whatever the count, unless that page itself recommends an earlier date. Rule 5 still holds for tender crops.
+     0, whatever the count, unless that page itself recommends an earlier date: then that date is. Rule 5 still holds for tender crops.
   15. Seed companies count for a number only where no extension page gives one. A table row for a
      different crop doesn't count, even if it mentions this one, and neither does a table entry that
      contradicts the same table.
@@ -320,6 +320,7 @@ function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | nul
   18. For a frost-tender crop, a lone source that dates direct sowing before last frost doesn't set that
      method's window when other extension pages say to sow after frost. If it's the only number, leave
      the method out.
+  19. Count votes by institution, not by page: one university's pages count once for each number.
 - [ ] **Step 3: Work out dates by hand** for those five, with last frost 2027-04-20 and first frost 2027-10-14, before running any code. Add them as a test through `planEntry`, one row per step.
 - [ ] **Step 4: Run.** `npx vitest run --project planner src/crops`. Expected: PASS. A mismatch means the arithmetic or the rules are wrong; find out which.
 - [ ] **Step 5: Commit** `add sourced timing for five crops`.
