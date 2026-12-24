@@ -12,8 +12,9 @@ const PEPPER: Omit<CropTiming, 'cropId'> = {
       weeksIndoors: { min: 6, ideal: 8, max: 10 },
     },
     direct: {
-      // min, ideal: USU ('2 weeks before'). max: USU (10 days before).
-      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -10 / 7 } },
+      // min: USU ('2 weeks before'). ideal, max: Illinois 2019 (2 weeks after). ideal is a tie, so
+      // the date safer from frost.
+      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: 2, max: 2 } },
     },
   },
   sources: [
@@ -31,62 +32,40 @@ const PEPPER: Omit<CropTiming, 'cropId'> = {
   ],
 };
 
+// Cherry tomatoes are tomatoes: they share the timing.
+const TOMATO: Omit<CropTiming, 'cropId'> = {
+  defaultMethod: 'indoors',
+  methods: {
+    indoors: {
+      // min: UMN, USU ('after all frost danger'). ideal: USU planting dates, Purdue ('2 weeks').
+      // max: Illinois 2017 (May 10, with frost April 22: 18 days).
+      outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 18 / 7 } },
+      // min, max: UW (4 to 8 weeks). ideal: midpoint.
+      weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
+      // Clemson ('a week before transplanting').
+      hardenOffDays: 7,
+    },
+    direct: {
+      // min, ideal: USU ('two weeks before'). max: USU (10 days before).
+      outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -10 / 7 } },
+    },
+  },
+  sources: [
+    'https://extension.umn.edu/vegetables/growing-tomatoes',
+    'https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden',
+    'https://extension.colostate.edu/resource/vegetable-planting-guide/',
+    'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet',
+    'https://hort.extension.wisc.edu/articles/home-grown-tomatoes-wisconsin/',
+    'https://hgic.clemson.edu/factsheet/tomato/',
+    'https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah',
+    'https://extension.illinois.edu/blogs/rhonda-ferrees-ilriverhort/2017-04-14-vegetable-planting-dates',
+    'https://extension.purdue.edu/foodlink/food.php?food=tomato',
+  ],
+};
+
 export const FRUITS: Record<string, CropTiming> = {
-  tomato: {
-    cropId: 'tomato',
-    defaultMethod: 'indoors',
-    methods: {
-      indoors: {
-        // min: UMN, USU ('after all frost danger'). ideal: USU planting dates, Purdue ('2 weeks').
-        // max: Illinois 2017 (May 10, with frost April 22: 18 days).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 18 / 7 } },
-        // min, max: UW (4 to 8 weeks). ideal: midpoint.
-        weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
-        // Clemson ('a week before transplanting').
-        hardenOffDays: 7,
-      },
-      direct: {
-        // min, ideal: USU ('two weeks before'). max: USU (10 days before).
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -10 / 7 } },
-      },
-    },
-    sources: [
-      'https://extension.umn.edu/vegetables/growing-tomatoes',
-      'https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden',
-      'https://extension.colostate.edu/resource/vegetable-planting-guide/',
-      'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet',
-      'https://hort.extension.wisc.edu/articles/home-grown-tomatoes-wisconsin/',
-      'https://hgic.clemson.edu/factsheet/tomato/',
-      'https://extension.usu.edu/yardandgarden/research/suggested-vegetable-planting-dates-for-utah',
-      'https://extension.illinois.edu/blogs/rhonda-ferrees-ilriverhort/2017-04-14-vegetable-planting-dates',
-      'https://extension.purdue.edu/foodlink/food.php?food=tomato',
-    ],
-  },
-  'cherry-tomato': {
-    cropId: 'cherry-tomato',
-    defaultMethod: 'indoors',
-    methods: {
-      indoors: {
-        // Only tomato pages that name cherry types. min: USU, UW ('after' frost).
-        // ideal, max: Purdue (2 weeks).
-        outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 2 } },
-        // min, max: UW (4 to 8 weeks). ideal: midpoint.
-        weeksIndoors: { min: 4, ideal: 6, max: 8, idealIsMidpoint: true },
-        // Clemson ('a week before transplanting').
-        hardenOffDays: 7,
-      },
-      direct: {
-        // min, ideal: USU ('two weeks before'). max: USU (10 days before).
-        outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -2, max: -10 / 7 } },
-      },
-    },
-    sources: [
-      'https://extension.usu.edu/yardandgarden/research/tomatoes-in-the-garden',
-      'https://hort.extension.wisc.edu/articles/home-grown-tomatoes-wisconsin/',
-      'https://hgic.clemson.edu/factsheet/tomato/',
-      'https://extension.purdue.edu/foodlink/food.php?food=tomato',
-    ],
-  },
+  tomato: { cropId: 'tomato', ...TOMATO },
+  'cherry-tomato': { cropId: 'cherry-tomato', ...TOMATO },
   'pepper-sweet': { cropId: 'pepper-sweet', ...PEPPER },
   'pepper-hot': { cropId: 'pepper-hot', ...PEPPER },
   tomatillo: {
