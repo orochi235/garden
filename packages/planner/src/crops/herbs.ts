@@ -23,14 +23,14 @@ const COLORADO_MOUNTAINS =
 const IOWA_OREGANO =
   'https://yardandgarden.extension.iastate.edu/how-to/all-about-oregano-and-marjoram';
 
-// Where a hardy herb's sources say only to set it out or sow it 'after' the last frost, that names 0
-// and no other date.
+// Where a hardy herb's sources say only to set it out or sow it 'after' (or 'on') the last frost,
+// that names 0 and no other date. Missouri marks each herb using this hardy, except rosemary, whose
+// record says why it counts.
 const AT_LAST_FROST: MethodTiming['outdoor'] = {
   anchor: 'last-frost',
   weeks: { min: 0, ideal: 0, max: 0 },
 };
 
-// Missouri marks thyme, chives, sage, both mints, tarragon, lavender, and oregano hardy.
 const THYME: Omit<CropTiming, 'cropId'> = {
   // Illinois says it is much easier to grow from divisions or cuttings, and Wyoming to buy
   // transplants.
@@ -48,7 +48,7 @@ const THYME: Omit<CropTiming, 'cropId'> = {
       weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
     },
     direct: {
-      // min, ideal, max: Oklahoma ('after' frost).
+      // min, ideal, max: Oklahoma, Missouri ('after' frost).
       outdoor: AT_LAST_FROST,
     },
   },
@@ -79,7 +79,7 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {
-        // min: Minnesota ('after danger of spring frosts'). ideal, max: Oklahoma (one month
+        // min: Minnesota, Missouri ('after danger' of frost). ideal, max: Oklahoma (one month
         // after).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 4, max: 4 } },
       },
@@ -95,6 +95,7 @@ export const HERBS: Record<string, CropTiming> = {
       IOWA_GERMINATION,
       MISSISSIPPI,
       OKLAHOMA,
+      MISSOURI_HERBS,
     ],
   },
   parsley: {
@@ -113,8 +114,8 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 6, ideal: 8, max: 10 },
       },
       direct: {
-        // min: Oklahoma (4 weeks before). ideal, max: CSU, NC State, Minnesota parsley ('after'
-        // frost).
+        // min: Oklahoma (4 weeks before). ideal, max: CSU, NC State, Minnesota parsley, Missouri
+        // ('after' frost).
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
       },
     },
@@ -130,6 +131,7 @@ export const HERBS: Record<string, CropTiming> = {
       'https://plants.ces.ncsu.edu/plants/petroselinum-crispum/',
       'https://extension.umd.edu/resource/care-herbs-and-starting-herbs-seed',
       OKLAHOMA,
+      MISSOURI_HERBS,
     ],
   },
   cilantro: {
@@ -146,8 +148,8 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
       direct: {
-        // min: Oklahoma (4 weeks before). ideal, max: Utah cilantro, Illinois, Washington State
-        // ('after' frost).
+        // min: Oklahoma (4 weeks before). ideal, max: Utah cilantro, Illinois, Washington State,
+        // Missouri ('after' frost).
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
       },
     },
@@ -250,8 +252,8 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 4, ideal: 6, max: 10 },
       },
       direct: {
-        // min: Oklahoma (6 weeks before). ideal: Oklahoma (4). max: NC State ('after' frost).
-        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
+        // min: Oklahoma (6 weeks before). ideal, max: NC State, Missouri ('after' frost).
+        outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: 0, max: 0 } },
       },
     },
     // Montana, Wyoming, Cornell. NC State gives garlic chives zone 3 too, so they have no override.
@@ -289,7 +291,8 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
       },
       direct: {
-        // min, ideal, max: Wisconsin ('on the average date of last frost'), Oklahoma ('after').
+        // min, ideal, max: Wisconsin ('on the average date of last frost'), Oklahoma, Missouri
+        // ('after').
         outdoor: AT_LAST_FROST,
       },
     },
@@ -426,7 +429,7 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 6, ideal: 8, max: 8 },
       },
       direct: {
-        // min, ideal, max: Iowa ('after' frost).
+        // min, ideal, max: Iowa, Missouri ('after' frost).
         outdoor: AT_LAST_FROST,
       },
     },
