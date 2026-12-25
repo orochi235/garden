@@ -13,8 +13,6 @@ export interface AlmanacFilters {
   seasons: Season[];
   /** When set, only seedables whose USDA zone range covers this zone are shown. */
   usdaZone: number | null;
-  /** ISO date string (YYYY-MM-DD). Filters by intended planting / sow window. Null = ignore. */
-  lastFrostDate: string | null;
 }
 
 export type ViewMode = 'select' | 'select-area' | 'pan' | 'zoom' | 'draw';
@@ -293,7 +291,6 @@ function defaultState() {
       cellSizes: [],
       seasons: [],
       usdaZone: null,
-      lastFrostDate: null,
     } as AlmanacFilters,
     collectionEditorOpen: readCollectionParam(),
     planOpen: false,
@@ -364,7 +361,7 @@ export const useUiStore = create<UiStore>((set) => ({
   setAlmanacFilters: (patch) => set((s) => ({ almanacFilters: { ...s.almanacFilters, ...patch } })),
   resetAlmanacFilters: () =>
     set({
-      almanacFilters: { cellSizes: [], seasons: [], usdaZone: null, lastFrostDate: null },
+      almanacFilters: { cellSizes: [], seasons: [], usdaZone: null },
     }),
   setPlanOpen: (open) => set({ planOpen: open }),
   setPlantsModalOpen: (open) => set({ plantsModalOpen: open }),

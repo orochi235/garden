@@ -9,7 +9,6 @@ const emptyFilters: AlmanacFilters = {
   cellSizes: [],
   seasons: [],
   usdaZone: null,
-  lastFrostDate: null,
 };
 
 function makeCultivar(over: Partial<Cultivar> = {}): Cultivar {
@@ -133,56 +132,6 @@ describe('passesAlmanacFilters', () => {
     });
   });
 
-  describe('lastFrostDate', () => {
-    it('passes when today falls within sow window', () => {
-      // weeksBeforeLastFrost: [8, 4] means start 8w before frost, latest 4w before frost.
-      // Set frost 6 weeks out — within [4, 8].
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const frost = new Date(today.getTime() + 6 * 7 * 24 * 60 * 60 * 1000);
-      const iso = `${frost.getFullYear()}-${String(frost.getMonth() + 1).padStart(2, '0')}-${String(frost.getDate()).padStart(2, '0')}`;
-      const c = makeCultivar({
-        seedStarting: { ...DEFAULT_SEED_STARTING_FIELDS, weeksBeforeLastFrost: [8, 4] },
-      });
-      expect(passesAlmanacFilters(c, makeSpecies(), { ...emptyFilters, lastFrostDate: iso })).toBe(
-        true,
-      );
-    });
-
-    it('fails when today is too early (before window opens)', () => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const frost = new Date(today.getTime() + 12 * 7 * 24 * 60 * 60 * 1000);
-      const iso = `${frost.getFullYear()}-${String(frost.getMonth() + 1).padStart(2, '0')}-${String(frost.getDate()).padStart(2, '0')}`;
-      const c = makeCultivar({
-        seedStarting: { ...DEFAULT_SEED_STARTING_FIELDS, weeksBeforeLastFrost: [8, 4] },
-      });
-      expect(passesAlmanacFilters(c, makeSpecies(), { ...emptyFilters, lastFrostDate: iso })).toBe(
-        false,
-      );
-    });
-
-    it('fails when today is past the late end', () => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const frost = new Date(today.getTime() + 2 * 7 * 24 * 60 * 60 * 1000);
-      const iso = `${frost.getFullYear()}-${String(frost.getMonth() + 1).padStart(2, '0')}-${String(frost.getDate()).padStart(2, '0')}`;
-      const c = makeCultivar({
-        seedStarting: { ...DEFAULT_SEED_STARTING_FIELDS, weeksBeforeLastFrost: [8, 4] },
-      });
-      expect(passesAlmanacFilters(c, makeSpecies(), { ...emptyFilters, lastFrostDate: iso })).toBe(
-        false,
-      );
-    });
-
-    it('passes when cultivar has no weeksBeforeLastFrost (missing data passes)', () => {
-      const c = makeCultivar();
-      expect(
-        passesAlmanacFilters(c, makeSpecies(), { ...emptyFilters, lastFrostDate: '2026-05-01' }),
-      ).toBe(true);
-    });
-  });
-
   it('combines criteria with AND', () => {
     const s = makeSpecies({ seasons: ['cool'], usdaZones: { min: 4, max: 8 } });
     const c = makeCultivar({
@@ -193,7 +142,6 @@ describe('passesAlmanacFilters', () => {
         cellSizes: ['small'],
         seasons: ['cool'],
         usdaZone: 6,
-        lastFrostDate: null,
       }),
     ).toBe(true);
     expect(
@@ -201,7 +149,6 @@ describe('passesAlmanacFilters', () => {
         cellSizes: ['small'],
         seasons: ['warm'],
         usdaZone: 6,
-        lastFrostDate: null,
       }),
     ).toBe(false);
   });

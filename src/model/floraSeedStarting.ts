@@ -6,12 +6,6 @@ export interface SeedStartingFields {
   startable: boolean;
   /** Recommended cell size for starting. */
   cellSize: CellSize;
-  /** Min/max germination days — scaffolding for future timeline feature. */
-  daysToGerminate: [number, number] | null;
-  /** Min/max weeks from sow until ready to transplant. */
-  weeksToTransplant: [number, number] | null;
-  /** Min/max weeks before the last frost date to start indoors. Negative = after last frost. */
-  weeksBeforeLastFrost: [number, number] | null;
   /** Sow depth in inches. */
   sowDepthIn: number | null;
   /** Light requirement during germination. */
@@ -25,9 +19,6 @@ export interface SeedStartingFields {
 export const DEFAULT_SEED_STARTING_FIELDS: SeedStartingFields = {
   startable: false,
   cellSize: 'medium',
-  daysToGerminate: null,
-  weeksToTransplant: null,
-  weeksBeforeLastFrost: null,
   sowDepthIn: null,
   lightOnGermination: null,
   bottomHeat: null,

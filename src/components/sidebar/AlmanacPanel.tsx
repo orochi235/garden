@@ -1,9 +1,6 @@
-import { useEffect } from 'react';
-import { useFrostZoneByLocation } from '../../hooks/useFrostZoneByLocation';
 import type { CellSize } from '../../model/nursery';
 import type { Season } from '../../model/species';
 import { useUiStore } from '../../store/uiStore';
-import styles from './AlmanacPanel.module.css';
 import { LayerSection } from './LayerSection';
 import f from './PropertiesPanel.module.css';
 import shared from './sidebarControls.module.css';
@@ -23,27 +20,6 @@ export function AlmanacPanel() {
   const filters = useUiStore((s) => s.almanacFilters);
   const setFilters = useUiStore((s) => s.setAlmanacFilters);
   const reset = useUiStore((s) => s.resetAlmanacFilters);
-  const { status: locStatus, run: runLocate } = useFrostZoneByLocation();
-
-  // When the lookup resolves, push both the USDA half-zone (whole-zone integer
-  // 1..13) and the last-frost date into the filter store.
-  useEffect(() => {
-    if (locStatus.kind !== 'ready') return;
-    const patch: { lastFrostDate?: string; usdaZone?: number | null } = {};
-    if (locStatus.result.lastFrost) {
-      const year = new Date().getFullYear();
-      patch.lastFrostDate = `${year}-${locStatus.result.lastFrost}`;
-    }
-    if (locStatus.result.zone && locStatus.result.zone !== 'unknown') {
-      const m = /^(\d{1,2})/.exec(locStatus.result.zone);
-      if (m) {
-        const z = parseInt(m[1], 10);
-        if (z >= 1 && z <= 13) patch.usdaZone = z;
-      }
-    }
-    if (Object.keys(patch).length > 0) setFilters(patch);
-  }, [locStatus, setFilters]);
-
   function toggleCellSize(size: CellSize) {
     const next = filters.cellSizes.includes(size)
       ? filters.cellSizes.filter((s) => s !== size)
@@ -105,45 +81,6 @@ export function AlmanacPanel() {
             });
           }}
         />
-
-        <span className={f.label}>Last frost</span>
-        <input
-          className={`${f.input} ${f.span12}`}
-          type="date"
-          value={filters.lastFrostDate ?? ''}
-          onChange={(e) => setFilters({ lastFrostDate: e.target.value || null })}
-        />
-
-        <span className={f.label}></span>
-        <button
-          type="button"
-          className={`${f.actionButton} ${f.span12}`}
-          onClick={runLocate}
-          disabled={locStatus.kind === 'loading'}
-        >
-          {locStatus.kind === 'loading' ? 'Locating…' : 'Use my location'}
-        </button>
-
-        {locStatus.kind === 'ready' && (
-          <>
-            <span className={f.label}></span>
-            <span className={`${f.span12} ${f.note}`}>
-              {`${locStatus.result.lat.toFixed(1)}, ${locStatus.result.lon.toFixed(1)} → zone ${locStatus.result.zone}, last frost ${locStatus.result.lastFrost || '?'}`}
-            </span>
-          </>
-        )}
-
-        {locStatus.kind === 'error' && (
-          <>
-            <span className={f.label}></span>
-            <span className={`${f.span12} ${f.note} ${f.error}`}>
-              {locStatus.message}{' '}
-              <button type="button" className={styles.inlineLink} onClick={runLocate}>
-                try again
-              </button>
-            </span>
-          </>
-        )}
 
         <span className={f.label}></span>
         <button type="button" className={`${f.actionButton} ${f.span12}`} onClick={reset}>

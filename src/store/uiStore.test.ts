@@ -228,7 +228,7 @@ describe('uiStore', () => {
     it('defaults to empty filter set', () => {
       useUiStore.getState().reset();
       const f = useUiStore.getState().almanacFilters;
-      expect(f).toEqual({ cellSizes: [], seasons: [], usdaZone: null, lastFrostDate: null });
+      expect(f).toEqual({ cellSizes: [], seasons: [], usdaZone: null });
     });
 
     it('setAlmanacFilters merges partial patches', () => {
@@ -247,14 +247,12 @@ describe('uiStore', () => {
         cellSizes: ['small', 'medium'],
         seasons: ['cool'],
         usdaZone: 6,
-        lastFrostDate: '2026-05-01',
       });
       useUiStore.getState().resetAlmanacFilters();
       expect(useUiStore.getState().almanacFilters).toEqual({
         cellSizes: [],
         seasons: [],
         usdaZone: null,
-        lastFrostDate: null,
       });
     });
 
@@ -265,7 +263,6 @@ describe('uiStore', () => {
         cellSizes: [],
         seasons: [],
         usdaZone: null,
-        lastFrostDate: null,
       });
     });
   });

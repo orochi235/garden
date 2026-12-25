@@ -32,24 +32,7 @@ export function passesAlmanacFilters(
     if (zr && (filters.usdaZone < zr.min || filters.usdaZone > zr.max)) return false;
   }
 
-  if (filters.lastFrostDate) {
-    const w = seedStarting.weeksBeforeLastFrost;
-    if (w) {
-      const frost = parseISODate(filters.lastFrostDate);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const weeksUntilFrost = (frost.getTime() - today.getTime()) / (7 * 24 * 60 * 60 * 1000);
-      // w = [earliest, latest] weeks-before-frost; sow window is weeksUntilFrost in [w[1], w[0]].
-      if (weeksUntilFrost > w[0] || weeksUntilFrost < w[1]) return false;
-    }
-  }
-
   return true;
-}
-
-function parseISODate(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
 }
 
 export function defaultCellSizes(): CellSize[] {

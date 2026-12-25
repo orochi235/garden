@@ -149,10 +149,3 @@
   display: flex;
   gap: 8px;
 }
-.note {
-  font-size: 12px;
-  color: var(--color-text-muted);
-}
-.error {
-  color: var(--color-danger-text);
-}

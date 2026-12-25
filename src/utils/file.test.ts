@@ -144,6 +144,7 @@ describe('deserializeGarden', () => {
       climber: false,
       iconImage: null,
       iconBgColor: null,
+      // Files saved before the Plan screen still carry three timing fields that are gone.
       seedStarting: {
         startable: false,
         cellSize: 'medium' as const,
