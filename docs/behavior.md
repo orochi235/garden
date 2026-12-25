@@ -288,6 +288,16 @@ Running list of intended application behaviors.
 ## Season plan (2026-12-24)
 
 - The 📅 button, or "Plan a season" in the welcome dialog, opens the Plan screen. With no plans, one is created, so deleting the last plan leaves a fresh one.
+- Plans are saved in the browser, apart from the garden file. "Download" saves the current one as a `.plan` file, and "Open" adds a plan from a file and selects it.
+- The toolbar also picks among plans, renames or deletes one (deleting asks first), starts a new one, and copies one to the next year: same climate, crops, and methods, without the dates set by hand.
+- A new plan is for the coming spring: this year through June, and next year from July.
+- Above the tabs are the year, how many weeks ahead to order seeds (3 unless changed, 0 to 26), and a summary of the climate that opens its form.
+- The climate comes from any of three places. "Use my location" takes the nearest NOAA weather station within 50 miles; the coordinates are used for that search and then dropped. Picking a USDA zone, with "My garden is in the US" ticked, estimates frost dates only if none are entered, and shows the usual range; zones whose dates vary too much get no estimate. Or type the dates. Unticking "US" offers the hemisphere.
+- Where it rarely freezes, or can freeze in any month, a station gives no frost dates, so each crop's date is set by hand.
+- "Crops" holds one card per crop. "+ Add crops" searches the built-in cultivars and the garden's collection, stays open, and can add the same one twice.
+- A card shows each step (order, sow, harden off, and transplant or plant) with its date, how it was counted, and its window. The method can be changed where there is more than one. The planting date can be set by hand, which moves the other steps with it, and "Reset to ideal date" undoes that.
+- A card warns when a date is outside its window, the crop won't survive the zone's winter, the garden can freeze in any month, or there is no timing data. A date later than the window for a crop counted from last frost gets a plainer note.
+- "By date" and "Calendar" show every crop's steps together.
 - A year or order lead that couldn't be saved (not a whole number, or out of range) changes nothing; leaving the field shows the saved value again.
 - A planting date that is half typed changes nothing. Clearing it returns to the ideal date.
 - A date outside its usual window draws on the calendar as that one day, not the window.
@@ -298,3 +308,9 @@ Running list of intended application behaviors.
 - Plants those views can't date (no timing data, or no frost date to count from and no date in the plan) are named once each in a "No dates for: …" line.
 - The plant list's next action is the first one dated today or later.
 - In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
+
+### `packages/planner`
+
+- The dating rules, crop timing, plan file format, and frost station lookup live in `packages/planner` (`@eric/planner`). It has no dependencies, and no DOM, storage, network, or clock: the app passes in today's date, the station file's text, and new ids.
+- Each crop's timing, with the pages it came from, is in `packages/planner/src/crops/`. A crop without timing is listed in `TIMING_GAPS` with the reason.
+- `packages/planner/data/frost-stations.txt` holds each NOAA station's position, hardiness zone, and median frost dates (1991–2020 normals, and the 2023 USDA zone map). Rebuild it with `node packages/planner/scripts/build-frost-stations.mjs`, which downloads its sources into `.cache/`.

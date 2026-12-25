@@ -63,3 +63,13 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 - [ ] **Adding to the collection takes three steps:** select a packet, click "Add (1) ›", then Save. Packets now say "double-click to add" and are keyboard-reachable (2026-10-30), but the flow itself is unchanged.
 - [ ] **No spacing, font-size, or shadow tokens.** Colors and radii now go through `global.css`; sizes are still literals.
+
+## Season planner
+
+- **Plan entries aren't linked to beds or trays.** The plan can't say where a crop goes, and a placed plant takes its method and date from the plan's first entry for its cultivar, so two sowings of one cultivar can't be told apart.
+- **The Almanac's season and zone filters hide nothing.** No built-in species has the `seasons` or `usdaZones` they read, and a species without them passes.
+- **Lemongrass gets no dates.** It is the one crop in `TIMING_GAPS`: no source numbers when to set it out.
+- **Schedules for placed plants don't show the plan's flags,** such as a late date or a crop that isn't hardy. Only the Plan screen does.
+- **A tray of one cultivar repeats every step once per plant** in the schedule lists.
+- **The schedule calendar is cramped in the properties panel,** and in the tray popover its day details cover much of the month.
+
