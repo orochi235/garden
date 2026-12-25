@@ -71,3 +71,13 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Plan entries aren't linked to beds or trays.** The plan can't say where a crop goes, and a placed plant takes its method and date from the plan's first entry for its cultivar, so two sowings of one cultivar can't be told apart.
 - **Lemongrass gets no dates.** It is the one crop in `TIMING_GAPS`: no source numbers when to set it out.
 - **Garlic's ideal date may be too late.** It is a week after first frost, though five institutions say about 6 weeks before and three say a week or more after. The sourcing rules as written would pick 6 weeks before.
+
+## Saving and loading
+
+Found in the 2026-12-25 reviews of saving. Each needs rare timing or a hand-made file.
+
+- **A slow "Reset to Default Garden" replaces work done while it fetches.** Drop the default garden if the open one has changed since, as `seedFirstVisit.ts` does. If it arrives while Load's collection question is open, it also swaps that question for its own (`replaceGarden.ts`).
+- **Two tabs share one stored garden, and the last to save wins.**
+- **A custom cultivar with a number for an id disappears on reload.** `hydrateCollection` accepts one from a file, but `loadPersistedCollection` skips it. Use one rule for both (`src/utils/file.ts`).
+- **Another tab's garden, set aside when storage is full, can be an older save than its last one,** and its notice wrongly says it couldn't be read (`autosave` in `src/utils/file.ts`, `SaveNotice.tsx`).
+- **The save messages haven't been tried with a real screen reader.**

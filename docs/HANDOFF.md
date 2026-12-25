@@ -8,15 +8,15 @@ pushed (`git log --oneline origin/main..HEAD`). It was done in two batches, each
 of all the fixes at `d7f33f4` left nothing open and found that data saved by the live version opens intact.
 
 The last five fixes, from the ledger's `last-fix-brief.md`, are in `c66b3d4` and `b040b4f`, and every fleet check
-passed at `b040b4f`. A review of them was sent out on 2026-12-25; the end of the ledger's `progress.md` says how it went.
+passed at `b040b4f`. A review of them found nothing serious and called the work safe to deploy. Its small findings are in
+`docs/TODO.md` under "Saving and loading".
 
 **Next:**
 
-1. If `progress.md` has no result for that review, run it again: the diff is `review-last-fixes.diff`.
-2. Fix what it found, then ask Mike whether to push, which deploys. He approved the last push, not this one. It's worth doing soon:
-   the live site goes blank when browser storage is full, saves the default garden over one it can't read, and
-   can lose a planted custom cultivar's details on reload.
-3. Watch the deploy, then update this file.
+1. Nothing is left to build. Ask Mike whether to push, which deploys: he approved the last push, not this one.
+2. After a push, watch the deploy, then update this file.
+   The live site goes blank when browser storage is full, saves the default garden over one it can't read, and can lose
+   a planted custom cultivar's details on reload, so it's worth doing soon.
 
 **Waiting on Mike:**
 
