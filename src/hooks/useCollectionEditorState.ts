@@ -1,6 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Collection } from '../model/collection';
-import { addToCollection, removeFromCollection, snapshotCultivar } from '../model/collection';
+import {
+  addToCollection,
+  hasCultivar,
+  removeFromCollection,
+  sameCollection,
+  snapshotCultivar,
+} from '../model/collection';
 import type { Cultivar, CultivarCategory } from '../model/cultivars';
 import { getSpecies } from '../model/species';
 
@@ -40,6 +46,15 @@ export function useCollectionEditorState(
   database: Cultivar[],
 ): CollectionEditorState {
   const [pending, setPending] = useState<Collection>(committed);
+  /** The collection that `pending` was made from. */
+  const [base, setBase] = useState<Collection>(committed);
+  // Another tab has changed it since: what was added and removed here goes on top of that.
+  if (base !== committed && !sameCollection(base, committed)) {
+    const removed = base.filter((c) => !hasCultivar(pending, c.id)).map((c) => c.id);
+    const added = pending.filter((c) => !hasCultivar(base, c.id));
+    setBase(committed);
+    setPending(addToCollection(removeFromCollection(committed, removed), added));
+  }
   const [checked, setChecked] = useState<Set<string>>(() => new Set());
   const [search, setSearchState] = useState('');
   const [categories, setCategoriesState] = useState<Set<CultivarCategory>>(

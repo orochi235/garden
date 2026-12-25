@@ -11,7 +11,13 @@ import { keepPlantedCustoms } from '../model/collection';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
-import { autosave, hasAutosave, loadPersistedCollection, welcomeSeen } from '../utils/file';
+import {
+  autosave,
+  carryStored,
+  hasAutosave,
+  loadPersistedCollection,
+  welcomeSeen,
+} from '../utils/file';
 import { followOtherTabs } from '../utils/otherTabs';
 import { seedFirstVisit } from '../utils/seedFirstVisit';
 import styles from './App.module.css';
@@ -119,6 +125,9 @@ export function App() {
       return;
     }
 
+    // Before anything is saved, so that what another tab saved while this one was starting is open.
+    const stopFollowing = followOtherTabs();
+
     // The garden store hydrates synchronously from localStorage during
     // its `create()` call (see initialGarden()), so first render already
     // shows the user's persisted garden — no flash. We only need the
@@ -128,7 +137,9 @@ export function App() {
     // work on a collection, or to open a garden with another.
     const persisted = loadPersistedCollection();
     if (persisted && persisted.length > 0) {
-      setCollection(keepPlantedCustoms(persisted, useGardenStore.getState().garden));
+      const { garden } = useGardenStore.getState();
+      setCollection(keepPlantedCustoms(persisted, garden));
+      carryStored(garden, useGardenStore.getState().garden);
     }
     const seedPromise = firstVisit ? seedFirstVisit().catch(() => {}) : Promise.resolve();
 
@@ -142,12 +153,13 @@ export function App() {
         setShowWelcome(true);
       }
     });
-    return followOtherTabs();
+    return stopFollowing;
   }, [fixtureReady, setCollection]);
 
   useEffect(() => {
-    autosave(garden);
-  }, [garden]);
+    // On the first run, `garden` is from before the effect above, which may have replaced it.
+    if (garden && fixtureReady) autosave(useGardenStore.getState().garden);
+  }, [garden, fixtureReady]);
 
   const insertAdapter = useMemo(() => createInsertAdapter(), []);
   const clipboardOps = useClipboardOps(insertAdapter, {

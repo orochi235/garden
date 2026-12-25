@@ -449,6 +449,94 @@ describe('another tab', () => {
     expect(alertText()).toBe('');
   });
 
+  /** Makes a store read what the browser holds, then has another tab save `text` before the app shows. */
+  async function openLate(text: string) {
+    vi.resetModules();
+    const { App } = await import('./App');
+    const { useGardenStore } = await import('../store/gardenStore');
+    localStorage.setItem(GARDEN, text);
+    await act(async () => {
+      render(<App />);
+    });
+    await listened();
+    return useGardenStore.getState;
+  }
+
+  it.each([
+    ['a saved garden', async () => localStorage.setItem(GARDEN, await gardenText())],
+    ['nothing saved', async () => {}],
+  ])('that saves while this one is starting is not overwritten: %s', async (_, before) => {
+    await before();
+    const text = await gardenText({ name: 'Just changed' });
+    const garden = await openLate(text);
+    expect(garden().garden.name).toBe('Just changed');
+    expect(localStorage.getItem(GARDEN)).toBe(text);
+    expect(alertText()).toBe('');
+  });
+
+  it('hears nothing when this one opens, even if loading a garden changes it', async () => {
+    const [a] = (await import('../model/cultivars')).getAllCultivars();
+    const mine = { ...a, id: 'tomato.mine' };
+    const bed = { id: 'bed', type: 'raised-bed', x: 1, y: 1, width: 4, length: 4, zIndex: 0 };
+    const beds = ['bed', 'bed2'].map((id) => ({
+      ...bed,
+      id,
+      label: 'Raised Bed',
+      rotation: 0,
+      parentId: null,
+      container: true,
+    }));
+    const plant = { id: 'p', parentId: 'bed', cultivarId: mine.id, x: 2, y: 2, label: '' };
+    const text = await gardenText({
+      structures: beds,
+      plantings: [{ ...plant, icon: null }],
+      collection: [mine, { id: a.id }],
+    });
+    localStorage.setItem(GARDEN, text);
+    localStorage.setItem(COLLECTION, JSON.stringify([mine, a]));
+    const { garden } = await open();
+    expect(localStorage.getItem(GARDEN)).toBe(text);
+    await rename(garden, 'Back yard');
+    expect(localStorage.getItem(GARDEN)).toContain('Back yard');
+  });
+
+  it('has its garden kept if this one has a change to save before hearing of it', async () => {
+    const { garden } = await open();
+    const text = await gardenText();
+    localStorage.setItem(GARDEN, text);
+    await rename(garden, 'Back yard');
+    expect(localStorage.getItem(GARDEN)).toContain('Back yard');
+    expect(localStorage.getItem(`${GARDEN}-damaged`)).toBe(text);
+    expect(alertText()).toContain('“Rose bed”, can be read, but');
+  });
+
+  it("is followed though it saved another collection over this one's, which is kept once", async () => {
+    const { garden } = await open();
+    const [a, b, c] = (await import('../model/cultivars')).getAllCultivars();
+    const full = fillStorage((key) => key === COLLECTION);
+    const removal = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('no');
+    });
+    await act(async () => garden().setCollection([a, b]));
+    full.mockRestore();
+    localStorage.setItem(COLLECTION, JSON.stringify([c]));
+    await rename(garden, 'Mine');
+    removal.mockRestore();
+    expect(alertText()).toContain('another tab has saved a different one');
+    const ours = localStorage.getItem(GARDEN);
+    for (const name of ['One', 'Two', 'Three']) {
+      await saveElsewhere(await gardenText({ name, collection: [{ id: c.id }] }));
+      expect(garden().garden.name).toBe(name);
+      await rename(garden, `${name} more`);
+    }
+    await listened();
+    expect(ids(garden)).toEqual([c.id]);
+    expect(localStorage.getItem(`${GARDEN}-damaged`)).toBe(ours);
+    expect(localStorage.getItem(`${GARDEN}-damaged-2`)).toBeNull();
+    expect(alertText()).toContain('“Mine”, can be read, but');
+    expect(alertText()).not.toContain('another tab');
+  });
+
   it('is caught up with when this one is shown again, if nothing was heard', async () => {
     const { garden } = await open();
     localStorage.setItem(GARDEN, await gardenText());
@@ -916,7 +1004,9 @@ describe('a custom cultivar', () => {
     const { garden } = await open();
     expect(ids(garden)).toEqual(['tomato.roma', 'tomato.mine']);
     const saved = JSON.parse(localStorage.getItem(GARDEN) ?? '');
-    expect(saved.collection[1]).toMatchObject({ id: 'tomato.mine', color: '#123456' });
+    expect(saved.collection).toContainEqual(
+      expect.objectContaining({ id: 'tomato.mine', color: '#123456' }),
+    );
   });
 
   it('is kept with its plant when a file is loaded and the current collection kept', async () => {

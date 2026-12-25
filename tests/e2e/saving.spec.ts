@@ -112,7 +112,7 @@ test('names Garden Planner in its messages, and lets a readable kept garden be r
   await page.goto('./');
   await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
   await page.reload();
-  await expect.poll(() => stored(GARDEN)).toContain('"version"');
+  await expect.poll(() => stored(GARDEN)).toContain('"default-garden"');
   // Set aside by an older version, and readable by this one. The other is from a newer one.
   await page.evaluate(
     ([from, to]) => {
@@ -145,7 +145,7 @@ test('asks which collection to keep, and changes nothing when called off', async
   const custom = { speciesId: 'tomato', name: 'Mine', category: 'vegetables', color: '#123456' };
   await page.goto('./');
   await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
-  await expect.poll(() => stored(GARDEN)).toContain('"version"');
+  await expect.poll(() => stored(GARDEN)).toContain('"default-garden"');
   await page.evaluate(
     (mine) => localStorage.setItem('garden-planner-collection', JSON.stringify(mine)),
     [
@@ -154,7 +154,20 @@ test('asks which collection to keep, and changes nothing when called off', async
     ],
   );
   await page.reload();
-  await expect.poll(() => stored(GARDEN)).toContain('tomato.other');
+  // Opening saves nothing, so the page is asked and not its storage.
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        JSON.stringify(
+          (
+            window as unknown as {
+              __gardenStore?: { getState(): { garden: { collection: object[] } } };
+            }
+          ).__gardenStore?.getState().garden.collection,
+        ),
+      ),
+    )
+    .toContain('tomato.other');
   // A file whose plant uses its own version of a custom cultivar.
   const garden = JSON.parse((await stored(GARDEN)) ?? '');
   const { scene: _, ...base } = garden;
@@ -209,9 +222,11 @@ test('asks which collection to keep, and changes nothing when called off', async
 test('keeps the garden when the default one cannot be fetched', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
-  await page.reload();
   const stored = () => page.evaluate((key) => localStorage.getItem(key), GARDEN);
-  await expect.poll(stored).toContain('"version"');
+  // The first visit is over once the default garden is in.
+  await expect.poll(stored).toContain('"default-garden"');
+  await page.reload();
+  await expect(page.getByText('Garden Planner')).toBeVisible();
   const before = await stored();
   const said: string[] = [];
   page.on('dialog', (dialog) => {

@@ -26,6 +26,26 @@ describe('useCollectionEditorState — initial state', () => {
   });
 });
 
+describe('useCollectionEditorState — a collection changed elsewhere', () => {
+  it('takes in the change, and keeps what was added and removed here', () => {
+    const [a, b, c, d, e] = getAllCultivars();
+    const { result, rerender } = renderHook(
+      ({ committed }) => useCollectionEditorState(committed, getAllCultivars()),
+      { initialProps: { committed: [a, b, c] } },
+    );
+    rerender({ committed: [a, b, c, d] });
+    expect(result.current.pending).toEqual([a, b, c, d]);
+    expect(result.current.dirty).toBe(false);
+    act(() => {
+      result.current.addOne(e.id);
+      result.current.removeOne(a.id);
+    });
+    rerender({ committed: [a, c, d] });
+    expect(result.current.pending.map(({ id }) => id)).toEqual([c.id, d.id, e.id]);
+    expect(result.current.computeRemovedIds()).toEqual([a.id]);
+  });
+});
+
 describe('useCollectionEditorState — selection', () => {
   it('toggles individual cultivar checkboxes', () => {
     const cultivars = getAllCultivars().slice(0, 2);

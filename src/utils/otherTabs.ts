@@ -16,6 +16,7 @@ export function followOtherTabs(): () => void {
       if (left.length < selectedIds.length) setSelection(left);
       return garden;
     });
+  follow();
   window.addEventListener('storage', follow);
   // A tab the browser had put to sleep may not have heard.
   window.addEventListener('pageshow', follow);

@@ -415,8 +415,21 @@ function save(what: 'garden' | 'collection', key: string, make: () => string): b
 /** The text this tab last read or wrote under the garden's key. Any other is from another tab. */
 let seen: string | null = null;
 
-/** The open garden, while it is just as another tab saved it. */
-let followed: Garden | null = null;
+/**
+ * Gardens with nothing in them to save: just as the browser held them, but for what loading changes.
+ * Written back, one would go to other tabs as a change, and could take the place of a real one.
+ */
+const asStored = new WeakSet<Garden>();
+
+export function markStored(garden: Garden): void {
+  asStored.add(garden);
+}
+
+/** Marks `next` too if `garden` is as stored, for a change to it that every load makes. */
+export function carryStored(garden: Garden, next: Garden): void {
+  // A collection that couldn't be stored has to be saved with its garden.
+  if (asStored.has(garden) && !unsavedCollection) markStored(next);
+}
 
 /**
  * The text of a stored garden that isn't the open one, while it is only under the garden's own key:
@@ -426,9 +439,14 @@ let unkept: string | null = null;
 
 /** Saves the garden in the browser, and reports whether that worked. Never throws. */
 export function autosave(garden: Garden): void {
-  // Written back, it would go to the other tab as a change of ours, and could come back as one.
-  if (garden === followed) return;
-  followed = null;
+  if (asStored.has(garden)) return;
+  const text = autosaved();
+  // Another tab has saved since, and this one has a change of its own before hearing of it.
+  if (text !== null && text !== seen)
+    setAside(
+      text,
+      stateOf(text, () => {}),
+    );
   if (unkept !== null) {
     const key = keepUnreadable(unkept);
     if (key !== null) {
@@ -517,13 +535,12 @@ export function loadAutosave(open: Check): boolean {
  * Opens the garden another tab has saved since this one last looked, if there is one. `usable` readies
  * a garden or throws, and `open` returns the garden as it is once open.
  *
- * If this tab has something unsaved, or theirs can't be read, the open garden stays. Theirs is
- * reported, and is kept before this tab saves over it.
+ * If this tab's garden is unsaved, or theirs can't be read, the open garden stays. Theirs is reported,
+ * and is kept before this tab saves over it.
  */
 export function followAutosave(usable: (garden: Garden) => Garden, open: typeof usable): void {
   const text = autosaved();
   if (text === null || text === seen) return;
-  seen = text;
   let theirs: Garden | null = null;
   let state: Unreadable['state'] = 'readable';
   try {
@@ -531,15 +548,37 @@ export function followAutosave(usable: (garden: Garden) => Garden, open: typeof 
   } catch (error) {
     state = stateAfter(error);
   }
-  const { unsaved, dismissUnreadable } = useSaveStatusStore.getState();
-  if (theirs && !unsaved.garden && !unsaved.collection) {
+  if (theirs && !useSaveStatusStore.getState().unsaved.garden && keepOurs()) {
+    seen = text;
     unkept = null;
-    dismissUnreadable(AUTOSAVE_KEY);
-    followed = open(theirs);
+    useSaveStatusStore.getState().dismissUnreadable(AUTOSAVE_KEY);
+    markStored(open(theirs));
     return;
   }
+  setAside(text, state);
+}
+
+/** Has another tab's garden kept, once there is something to save over it. */
+function setAside(text: string, state: Unreadable['state']): void {
+  seen = text;
   unkept = text;
   reportUnreadable({ what: 'garden', key: AUTOSAVE_KEY, text, state });
+}
+
+/**
+ * Keeps this tab's last garden under a key of its own, with the collection that another tab saved a
+ * different one over. Says whether nothing here is left unsaved.
+ */
+function keepOurs(): boolean {
+  if (!unsavedCollection) return true;
+  // The garden holds the collection, but only if the garden was saved.
+  if (seen === null || useSaveStatusStore.getState().unsaved.garden) return false;
+  const key = keepUnreadable(seen);
+  if (key === null) return false;
+  reportUnreadable({ what: 'garden', key, text: seen, state: 'readable' });
+  unsavedCollection = null;
+  reportSave('collection', 'saved');
+  return true;
 }
 
 /** Reports the gardens set aside on this and earlier visits, so they can be downloaded or removed. */

@@ -45,7 +45,7 @@ import {
 import { reconcileNurseryScene } from '../scene/reconcileNurseryScene';
 import { reconcileScene } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
-import { loadAutosave, persistCollection, reportKeptGardens } from '../utils/file';
+import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
 import { worldToLocalForParent } from '../utils/plantingPose';
 import { createHistoryStack } from './history';
 import { useUiStore } from './uiStore';
@@ -632,6 +632,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   if (!opened) bootstrap(defaultGarden());
   if (typeof window !== 'undefined') reportKeptGardens(usableGarden);
   subscribeScene();
+  if (opened) markStored(composeGarden());
 
   return {
     garden: composeGarden(),
