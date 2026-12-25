@@ -17,6 +17,7 @@ import {
 } from '@weasel-js/storage';
 import { create } from 'zustand';
 import { generateId } from '../utils/id';
+import { reportSave, reportUnreadable } from './saveStatusStore';
 
 const PREFIX = 'garden-planner-plans/';
 const CURRENT_KEY = 'garden-planner-current-plan';
@@ -34,8 +35,18 @@ function readPlan(name: string, value: unknown): Plan | null {
   }
 }
 
-/** Whether a write has been refused since `flushPlans` last answered. */
-let refused = false;
+/** Plans whose latest change storage hasn't taken. */
+const unsaved = new Set<string>();
+
+function noteSave(name: string, saved: boolean): void {
+  if (saved) unsaved.delete(name);
+  else unsaved.add(name);
+  reportSave('plan', unsaved.size === 0);
+}
+
+/** How many writes have been refused, and how many of those `flushPlans` has answered for. */
+let refusals = 0;
+let answered = 0;
 
 /**
  * `localStorage`, except that it never writes over or deletes a record that
@@ -46,20 +57,36 @@ const planStorage: SyncStorageAdapter = {
   ...localStorageAdapter,
   set: async (key, value) => {
     if (keepOut(key)) return;
-    await localStorageAdapter.set(key, value);
+    await noting(key, () => localStorageAdapter.set(key, value));
   },
   delete: async (key) => {
     if (keepOut(key)) return;
-    await localStorageAdapter.delete(key);
+    await noting(key, () => localStorageAdapter.delete(key));
   },
 };
+
+/** Makes a write, and notes how it went. One that fails stays queued, and is tried again. */
+async function noting(key: string, write: () => Promise<void>): Promise<void> {
+  const name = key.slice(PREFIX.length);
+  try {
+    await write();
+  } catch (error) {
+    noteSave(name, false);
+    throw error;
+  }
+  noteSave(name, true);
+}
 
 function keepOut(key: string): boolean {
   const held = readLocal(key);
   const name = key.slice(PREFIX.length);
   if (held === undefined || readPlan(name, held)) return false;
-  // Refused quietly: a rejected write would stay queued and be tried forever.
-  refused = true;
+  // Not by rejecting: a rejected write would stay queued and be tried forever.
+  refusals++;
+  // The cache goes back to what is stored, so it notices when that changes.
+  records.seed([[name, held]]);
+  noteSave(name, true);
+  reportUnreadable('plan');
   forget(name);
   return true;
 }
@@ -119,7 +146,15 @@ interface PlanStore {
   removeEntry(id: string, entryId: string): void;
 }
 
-const loaded = records.entries().flatMap(([name, value]) => readPlan(name, value) ?? []);
+const stored = records.entries();
+const loaded = stored.flatMap(([name, value]) => readPlan(name, value) ?? []);
+if (loaded.length < stored.length) reportUnreadable('plan');
+
+function save(plan: Plan): void {
+  records.set(plan.id, plan);
+  // Where the browser won't even let the records be read, the write waits.
+  if (!records.writable) noteSave(plan.id, false);
+}
 
 export const usePlanStore = create<PlanStore>((set, get) => {
   const choose = (id: string | null) => {
@@ -131,7 +166,7 @@ export const usePlanStore = create<PlanStore>((set, get) => {
   const add = (plan: Plan): Plan => {
     const valid = validatePlan(plan);
     set({ plans: [...get().plans, valid] });
-    records.set(valid.id, valid);
+    save(valid);
     choose(valid.id);
     return valid;
   };
@@ -142,7 +177,7 @@ export const usePlanStore = create<PlanStore>((set, get) => {
     if (!plan) return;
     const valid = validatePlan(change(plan));
     set({ plans: get().plans.map((p) => (p.id === id ? valid : p)) });
-    records.set(id, valid);
+    save(valid);
   };
 
   return {
@@ -219,6 +254,7 @@ records.subscribe((changes) => {
     if (origin !== 'remote') continue;
     const plan = readPlan(name, value);
     if (!plan) {
+      if (value !== undefined) reportUnreadable('plan');
       forget(name);
       continue;
     }
@@ -239,8 +275,9 @@ export function useCurrentPlan(): Plan | null {
  * including a write refused since the last call.
  */
 export async function flushPlans(): Promise<boolean> {
+  // Taken before waiting, so calls that overlap all answer for the same refusals.
+  const before = answered;
   const written = await records.flush();
-  const saved = written && !refused;
-  refused = false;
-  return saved;
+  answered = refusals;
+  return written && refusals === before;
 }

@@ -264,19 +264,13 @@ function backfillGarden(garden: Garden): Garden {
 /**
  * Synchronous initial garden: prefer the autosaved garden in localStorage
  * so the very first render shows the user's persisted state. Falls back to
- * the seeded default for first-time visitors. Any failure (no window,
- * corrupt JSON) falls back too. App.tsx separately handles the
+ * the seeded default for first-time visitors, and where there is no window
+ * or the saved garden can't be read. App.tsx separately handles the
  * first-time-visit flow of fetching `default.garden` from the server.
  */
 function initialGarden(): Garden {
   if (typeof window === 'undefined') return defaultGarden();
-  try {
-    const saved = loadAutosave();
-    if (saved) return backfillGarden(saved);
-  } catch {
-    // ignore — fall through to default
-  }
-  return defaultGarden();
+  return loadAutosave(backfillGarden) ?? defaultGarden();
 }
 
 function isLocked(layer: LayerId): boolean {

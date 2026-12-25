@@ -6,12 +6,14 @@ const CURRENT = 'garden-planner-current-plan';
 const NEWER = '{"version":2,"id":"future","beds":["kept as written"]}';
 
 let mod: typeof import('./planStore');
+let status: typeof import('./saveStatusStore').useSaveStatusStore;
 let PlanFormatError: typeof import('@eric/planner').PlanFormatError;
 
 /** Imports the store afresh, as a reloaded page would. */
 async function load() {
   vi.resetModules();
   mod = await import('./planStore');
+  status = (await import('./saveStatusStore')).useSaveStatusStore;
   // The reset reloads the package too, so its error class is a new one.
   ({ PlanFormatError } = await import('@eric/planner'));
 }
@@ -228,6 +230,111 @@ describe('records that cannot be loaded', () => {
   });
 });
 
+describe('plans saved before there were rules against them', () => {
+  it('still loads one with repeated entry ids, or a frost-free climate with a frost date', async () => {
+    const tomato = { id: 'e', cultivarId: 'tomato.roma', cropId: 'tomato' };
+    const old = plan('old');
+    const climate = { ...old.climate, frostPattern: 'frost-free', lastFrost: '04-20' };
+    seed('old', JSON.stringify({ ...old, climate, entries: [tomato, tomato] }));
+    await load();
+    expect(state().plans[0].entries.map((e) => e.id)).toEqual(['e', 'e-2']);
+    expect(state().plans[0].climate).toMatchObject({
+      frostPattern: 'seasonal',
+      lastFrost: '04-20',
+    });
+    expect(status.getState().unreadable).toEqual([]);
+  });
+});
+
+describe('what the gardener is told about saving', () => {
+  const unsaved = () => status.getState().unsaved;
+
+  /** Refuses writes of these plans, as a full store does. */
+  function refuse(...ids: string[]) {
+    const setItem = Storage.prototype.setItem;
+    return vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (ids.some((id) => key === PREFIX + id)) throw new DOMException('', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+  }
+
+  beforeEach(() => {
+    // The records cache says once on the console that a write failed.
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('reports a plan the browser refuses until every plan is saved', async () => {
+    const full = refuse('a', 'b');
+    state().addPlan(plan('a'));
+    state().addPlan(plan('b'));
+    state().addPlan(plan('c'));
+    expect(await mod.flushPlans()).toBe(false);
+    expect(unsaved()).toEqual({ plan: 'shown' });
+    full.mockRestore();
+    const one = refuse('b');
+    await mod.flushPlans();
+    expect(stored('a')).not.toBeNull();
+    expect(unsaved()).toEqual({ plan: 'shown' });
+    one.mockRestore();
+    expect(await mod.flushPlans()).toBe(true);
+    expect(unsaved()).toEqual({});
+  });
+
+  it('stops reporting a plan that is deleted', async () => {
+    refuse('a');
+    state().addPlan(plan('a'));
+    await mod.flushPlans();
+    state().deletePlan('a');
+    await mod.flushPlans();
+    expect(unsaved()).toEqual({});
+  });
+
+  it('reports a plan made where the browser allows no storage at all', async () => {
+    const blocked = () => {
+      throw new DOMException('', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'key').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
+    vi.spyOn(Storage.prototype, 'length', 'get').mockImplementation(blocked);
+    await load();
+    state().createPlan();
+    expect(unsaved()).toEqual({ plan: 'shown' });
+  });
+
+  it('reports a stored plan that cannot be read, on loading and from another tab', async () => {
+    seed('future', NEWER);
+    await load();
+    expect(status.getState().unreadable).toEqual(['plan']);
+    localStorage.clear();
+    await load();
+    expect(status.getState().unreadable).toEqual([]);
+    otherTab('future', NEWER);
+    expect(status.getState().unreadable).toEqual(['plan']);
+  });
+
+  it('says nothing about a plan another tab deletes', () => {
+    state().addPlan(plan('a'));
+    otherTab('a', null);
+    expect(status.getState().unreadable).toEqual([]);
+  });
+
+  it('reports a change refused because the record can no longer be read', async () => {
+    state().addPlan(plan('future'));
+    await mod.flushPlans();
+    localStorage.setItem(`${PREFIX}future`, NEWER);
+    state().updatePlan('future', { name: 'mine' });
+    await mod.flushPlans();
+    expect(status.getState().unreadable).toEqual(['plan']);
+    expect(unsaved()).toEqual({});
+  });
+});
+
 describe('another tab', () => {
   it('brings in the plans it adds, edits, and deletes', () => {
     otherTab('a', JSON.stringify(plan('a')));
@@ -294,6 +401,27 @@ describe('another tab', () => {
     await vi.waitFor(() => expect(state().plans).toEqual([]));
     expect(await mod.flushPlans()).toBe(false);
     expect(await mod.flushPlans()).toBe(true);
+  });
+
+  it('reports a refusal to every flush under way at the time', async () => {
+    state().addPlan(plan('future'));
+    await mod.flushPlans();
+    localStorage.setItem(`${PREFIX}future`, NEWER);
+    state().updatePlan('future', { name: 'mine' });
+    expect(await Promise.all([mod.flushPlans(), mod.flushPlans()])).toEqual([false, false]);
+    expect(await mod.flushPlans()).toBe(true);
+  });
+
+  it('shows a refused plan again once its record can be read, even as this tab had it', async () => {
+    state().addPlan(plan('a'));
+    await mod.flushPlans();
+    localStorage.setItem(`${PREFIX}a`, NEWER);
+    state().updatePlan('a', { name: 'mine' });
+    const mine = JSON.stringify(state().plans[0]);
+    expect(await mod.flushPlans()).toBe(false);
+    expect(state().plans).toEqual([]);
+    otherTab('a', mine);
+    await vi.waitFor(() => expect(names()).toEqual(['mine']));
   });
 
   it('keeps a plan it deletes while an edit here is still waiting to be written', async () => {

@@ -71,6 +71,5 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Lemongrass gets no dates.** It is the one crop in `TIMING_GAPS`: no source numbers when to set it out.
 - **Schedules for placed plants don't show the plan's flags,** such as a late date or a crop that isn't hardy. Only the Plan screen does.
 - **A tray of one cultivar repeats every step once per plant** in the schedule lists.
-- **Plan and garden saves fail silently.** A full browser store, or a plan record that can't be read, tells the gardener nothing.
 - **The schedule calendar is cramped in the properties panel,** and in the tray popover its day details cover much of the month.
 

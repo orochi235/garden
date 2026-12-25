@@ -315,6 +315,13 @@ Running list of intended application behaviors.
 - The plant list's next action is the first one dated today or later.
 - In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
 
+### Saving in the browser
+
+- The garden, the collection, and plans are saved in the browser as they change. If the browser refuses one, because its storage is full or turned off, a message over everything names what isn't saved and which button downloads it to a file. The app keeps running.
+- The message goes once saving works again. Dismissed, it stays away until a save has worked and another fails, or until something else fails to save. An unsaved plan is tried again on its own; the garden and the collection are tried again at their next change.
+- If the saved garden can't be read, a message says so, and the default garden opens. The unreadable text is kept in the browser's storage under `garden-planner-autosave-damaged` (then `-damaged-2`, and so on). Until it has been kept, nothing is saved over it.
+- If a saved plan can't be read, or was saved by a newer version, a message says so each time the app opens. The plan isn't shown, and its record is never written over. The same happens when another tab saves such a plan while this one has it open.
+
 ### `packages/planner`
 
 - The dating rules, crop timing, plan file format, and frost station lookup live in `packages/planner` (`@eric/planner`). It has no dependencies, and no DOM, storage, network, or clock: the app passes in today's date, the station file's text, and new ids.

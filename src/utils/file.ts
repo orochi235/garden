@@ -6,6 +6,7 @@ import type { Garden, Structure, Zone } from '../model/types';
 import { getPlantableBounds, PLANTABLE_TYPES } from '../model/types';
 import { gardenToSerializedScene, sceneToGarden, splitBase } from '../scene/gardenConverters';
 import { createGardenScene, type GardenBase, upgradeGardenSave } from '../scene/gardenScene';
+import { reportSave, reportUnreadable } from '../store/saveStatusStore';
 
 /**
  * Project the collection to the on-disk form: builtin cultivars become
@@ -254,6 +255,7 @@ export function openGardenFile(): Promise<Garden> {
 }
 
 const AUTOSAVE_KEY = 'garden-planner-autosave';
+const DAMAGED_KEY = `${AUTOSAVE_KEY}-damaged`;
 const COLLECTION_KEY = 'garden-planner-collection';
 const WELCOME_KEY = 'garden-planner-welcome-seen';
 
@@ -274,33 +276,79 @@ export function markWelcomeSeen(): void {
 }
 
 export function persistCollection(collection: unknown): void {
-  try {
-    localStorage.setItem(COLLECTION_KEY, JSON.stringify(collection));
-  } catch {
-    // ignore
-  }
+  reportSave(
+    'collection',
+    write(COLLECTION_KEY, () => JSON.stringify(collection)),
+  );
 }
 
 export function loadPersistedCollection<T>(): T | null {
-  const raw = localStorage.getItem(COLLECTION_KEY);
-  if (!raw) return null;
   try {
-    return JSON.parse(raw) as T;
+    return JSON.parse(localStorage.getItem(COLLECTION_KEY) ?? 'null') as T | null;
   } catch {
     return null;
   }
 }
 
-export function autosave(garden: Garden): void {
-  localStorage.setItem(AUTOSAVE_KEY, serializeGarden(garden));
+/** Stores what `text` makes, and says whether it did: a browser may be full, or allow no storage. */
+function write(key: string, text: () => string): boolean {
+  try {
+    localStorage.setItem(key, text());
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-export function loadAutosave(): Garden | null {
-  const json = localStorage.getItem(AUTOSAVE_KEY);
+/** A stored garden that couldn't be read, until its text is kept under another key. */
+let damaged: string | null = null;
+
+/** Saves the garden in the browser, and reports whether that worked. Never throws. */
+export function autosave(garden: Garden): void {
+  if (damaged !== null && keepDamaged(damaged)) damaged = null;
+  // While the damaged text has no other copy, nothing is saved over it.
+  const saved = damaged === null && write(AUTOSAVE_KEY, () => serializeGarden(garden));
+  reportSave('garden', saved);
+}
+
+/** Whether `text` is stored under a key of its own, which this gives it if it can. */
+function keepDamaged(text: string): boolean {
+  try {
+    let key = DAMAGED_KEY;
+    for (let n = 2; localStorage.getItem(key) !== null; n++) {
+      if (localStorage.getItem(key) === text) return true;
+      key = `${DAMAGED_KEY}-${n}`;
+    }
+    return write(key, () => text);
+  } catch {
+    return false;
+  }
+}
+
+function autosaved(): string | null {
+  try {
+    return localStorage.getItem(AUTOSAVE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function hasAutosave(): boolean {
+  return autosaved() !== null;
+}
+
+/**
+ * The garden saved in the browser, passed through `prepare`, or null if there is none. One that
+ * can't be read is reported, and its text is kept before another garden is saved over it.
+ */
+export function loadAutosave(prepare = (garden: Garden) => garden): Garden | null {
+  const json = autosaved();
   if (!json) return null;
   try {
-    return deserializeGarden(json);
+    return prepare(deserializeGarden(json));
   } catch {
+    damaged = json;
+    reportUnreadable('garden');
     return null;
   }
 }

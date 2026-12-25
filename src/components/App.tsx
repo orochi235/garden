@@ -11,7 +11,13 @@ import type { Cultivar } from '../model/cultivars';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
-import { autosave, deserializeGarden, loadPersistedCollection, welcomeSeen } from '../utils/file';
+import {
+  autosave,
+  deserializeGarden,
+  hasAutosave,
+  loadPersistedCollection,
+  welcomeSeen,
+} from '../utils/file';
 import styles from './App.module.css';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LayerSelector } from './LayerSelector';
@@ -21,6 +27,7 @@ import { ObjectPalette } from './palette/ObjectPalette';
 import type { PaletteEntry } from './palette/paletteData';
 import { PlanScreen } from './plan/PlanScreen';
 import { PlantsModal } from './plants/PlantsModal';
+import { SaveNotice } from './SaveNotice';
 import { StatusBar } from './StatusBar';
 import { Sidebar } from './sidebar/Sidebar';
 import { ViewToolbar } from './ViewToolbar';
@@ -120,11 +127,7 @@ export function App() {
     // its `create()` call (see initialGarden()), so first render already
     // shows the user's persisted garden — no flash. We only need the
     // network seed for first-time visitors with no autosave.
-    const hasAutosave =
-      typeof window !== 'undefined' &&
-      window.localStorage.getItem('garden-planner-autosave') != null;
-
-    const seedPromise = hasAutosave
+    const seedPromise = hasAutosave()
       ? Promise.resolve()
       : fetch(`${import.meta.env.BASE_URL}default.garden`)
           .then((r) => r.text())
@@ -301,6 +304,7 @@ export function App() {
       {showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
       {planOpen && <PlanScreen />}
       {plantsModalOpen && <PlantsModal />}
+      <SaveNotice />
     </div>
   );
 }
