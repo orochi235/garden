@@ -1,18 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import { keepPlantedCustoms } from '../model/collection';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
 import { downloadGarden, NewerGardenError, openGardenFile } from '../utils/file';
+import { replaceGarden } from '../utils/replaceGarden';
 import { CustomTrayBuilder } from './CustomTrayBuilder';
 import { CollectionEditor } from './collection/CollectionEditor';
 import styles from './MenuBar.module.css';
 import { ModeOnly } from './ModeOnly';
+import { useEscapeLayer } from './modal/Modal';
 import { TraySwitcher } from './TraySwitcher';
 
 export function MenuBar() {
   const garden = useGardenStore((s) => s.garden);
-  const loadGarden = useGardenStore((s) => s.loadGarden);
   const reset = useGardenStore((s) => s.reset);
   const setCollection = useGardenStore((s) => s.setCollection);
   const [builderOpen, setBuilderOpen] = useState(false);
@@ -24,16 +24,10 @@ export function MenuBar() {
     function onPointerDown(e: PointerEvent) {
       if (!devRef.current?.contains(e.target as Node)) setDevOpen(false);
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setDevOpen(false);
-    }
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [devOpen]);
+  useEscapeLayer(() => setDevOpen(false), devOpen);
   const collectionEditorOpen = useUiStore((s) => s.collectionEditorOpen);
   const setCollectionEditorOpen = useUiStore((s) => s.setCollectionEditorOpen);
   const setPlanOpen = useUiStore((s) => s.setPlanOpen);
@@ -48,18 +42,7 @@ export function MenuBar() {
 
   async function handleOpen() {
     try {
-      const loaded = await openGardenFile();
-      const current = garden.collection ?? [];
-      const incoming = loaded.collection ?? [];
-      if (current.length > 0 && incoming.length !== current.length) {
-        const keep = window.confirm(
-          `Keep your current collection (${current.length} cultivars)? OK = keep current, Cancel = use the file's collection (${incoming.length}).`,
-        );
-        if (keep) loaded.collection = keepPlantedCustoms(current, loaded);
-      }
-      loadGarden(loaded);
-      // Saved apart from the garden, too, or a reload would bring back the last garden's.
-      setCollection(loaded.collection);
+      replaceGarden(await openGardenFile(), 'file');
     } catch (error) {
       window.alert(
         error instanceof NewerGardenError

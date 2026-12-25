@@ -7,6 +7,7 @@ import { useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { PlantsListView } from './PlantsListView';
+import { PlantsModal } from './PlantsModal';
 
 function seedGarden() {
   useGardenStore.getState().reset();
@@ -169,6 +170,19 @@ describe('PlantsListView', () => {
     expect(screen.queryByRole('columnheader', { name: /variety/i })).toBeNull();
     const stored = JSON.parse(window.localStorage.getItem('plantsListView.visibleColumns') ?? '[]');
     expect(stored).not.toContain('variety');
+  });
+
+  it('closes the column menu on the first Escape, and the dialog on the next', async () => {
+    seedGarden();
+    useUiStore.getState().setPlantsModalOpen(true);
+    const user = userEvent.setup();
+    render(<PlantsModal />);
+    await user.click(screen.getByRole('button', { name: /columns/i }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('checkbox', { name: /variety/i })).toBeNull();
+    expect(useUiStore.getState().plantsModalOpen).toBe(true);
+    await user.keyboard('{Escape}');
+    expect(useUiStore.getState().plantsModalOpen).toBe(false);
   });
 
   it('honors localStorage visible-columns set on mount', () => {

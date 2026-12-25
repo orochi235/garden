@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { type Cultivar, getBuiltinCultivar, getCultivar } from '../model/cultivars';
 import { createTray } from '../model/nursery';
 import { getSeedlingWarnings } from '../model/seedlingWarnings';
@@ -86,6 +86,26 @@ describe("a garden's custom cultivars", () => {
     expect(store().garden.collection).toEqual([roma, JSON.parse(JSON.stringify(MINE))]);
     expect(store().garden.plantings).toEqual(garden.plantings);
     expect(serializeGarden(store().garden)).toBe(file);
+  });
+
+  it('stay, with the rest of the garden, when another garden fails part way in', () => {
+    store().loadGarden({ ...gardenWith(MINE), name: 'Mine' });
+    store().updateGarden({ name: 'Still mine' });
+    const before = serializeGarden(store().garden);
+    vi.spyOn(store().getScene(), 'loadState').mockImplementationOnce(() => {
+      throw new Error('no');
+    });
+    const yours = { ...MINE, id: 'tomato.yours' };
+    expect(() => store().loadGarden({ ...gardenWith(yours), name: 'Yours' })).toThrow('no');
+    expect(serializeGarden(store().garden)).toBe(before);
+    expect(getCultivar('tomato.yours')).toBeUndefined();
+    expect(getCultivar('tomato.mine')?.name).toBe('Mine');
+    // What the next edit would save, and what undo would bring back.
+    store().updateGarden({ name: 'Edited' });
+    expect(store().garden.collection.map((c) => c.id)).toEqual(['tomato.mine']);
+    store().undo();
+    store().undo();
+    expect(store().garden.name).toBe('Mine');
   });
 
   it('survive undo and redo', () => {

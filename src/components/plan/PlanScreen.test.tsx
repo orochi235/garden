@@ -148,6 +148,20 @@ describe('adding crops', () => {
     expect(screen.getAllByRole('option', { name: TOMATO })).toHaveLength(1);
   });
 
+  it("offers a custom cultivar with no name by its species' name", async () => {
+    const { useGardenStore } = await import('../../store/gardenStore');
+    useGardenStore
+      .getState()
+      .setCollection([{ id: 'tomato.mine', speciesId: 'tomato', color: '#123456' } as never]);
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: '+ Add crops' }));
+    await user.type(screen.getByRole('combobox', { name: 'Search crops' }), 'tomato');
+    // This one, and the built-in tomato.
+    const [mine] = screen.getAllByRole('option', { name: 'Tomato' });
+    await user.click(mine);
+    expect(current().entries.map((e) => e.cultivarId)).toEqual(['tomato.mine']);
+  });
+
   it('names a missing cultivar by its species, or by its id when that is unknown too', async () => {
     const plan = store().createPlan();
     store().updatePlan(plan.id, { climate: FROSTS });

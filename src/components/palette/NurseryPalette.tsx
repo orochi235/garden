@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { passesAlmanacFilters } from '../../model/almanacFilter';
+import { shownCultivars } from '../../model/collection';
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -63,7 +64,7 @@ export function NurseryPalette({ onDragBegin }: Props) {
   const almanacFilters = useUiStore((s) => s.almanacFilters);
 
   const seedables = useMemo(
-    () => buildSeedablePaletteEntries(collection, almanacFilters, showAll),
+    () => buildSeedablePaletteEntries(shownCultivars(collection), almanacFilters, showAll),
     [collection, almanacFilters, showAll],
   );
   const filtered = useMemo(() => {

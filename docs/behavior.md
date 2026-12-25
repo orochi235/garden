@@ -99,7 +99,9 @@ Running list of intended application behaviors.
 - Edits in the editor are staged; Save commits, Cancel discards. Cancel + Esc both close (with a "Discard changes?" confirm if dirty); click-outside is disabled
 - On Save, if any cultivars being removed are still referenced by plantings or seedlings in the garden, a warning lists them — existing plantings/seedlings remain (the underlying flora database still resolves them) but the cultivar is unavailable for new placements until re-added
 - The collection is stored as a self-contained snapshot (`Cultivar[]`) on the garden; loaded saves missing the field default to empty
-- Loading a garden, or starting a new one, asks whether to keep the current collection when it matters. Kept or not, the custom cultivars that the loaded garden's plants use stay in it, and the answer still holds after a reload
+- Loading a garden, or resetting to the default one, asks whether to keep the current collection when the two hold different cultivars, or different data for a custom one. Starting a new garden asks whenever the collection isn't empty. Kept or not, the custom cultivars that the loaded garden's plants use stay in it, and the answer still holds after a reload. If one of them replaces a different cultivar of yours with the same id, the question says so. "Reset Collection" keeps the custom cultivars that plants use
+- A garden that can't be loaded, or a default garden that can't be fetched, leaves the open garden, its collection, and what is saved as they were, and a message says so
+- A garden set aside because it couldn't be read can be downloaded, or removed after asking, even once it can be read. The notice returns at every visit until it is removed
 
 ## Drag & Drop
 
@@ -123,7 +125,7 @@ Running list of intended application behaviors.
 - Seed-starting state (trays and seedlings) is saved alongside the garden in the same file under `seedStarting`
 - Cultivars are listed in the seed-starting palette only when their resolved `seedStarting.startable` is `true`
 - The render-layers panel in seed-starting mode exposes `tray-grid` and `seedling-labels` toggles
-- The sidebar's Almanac filters narrow that palette by cell size, season, and USDA zone. Season and zone come from the season plan's timing data. A crop is cool-season when, grown by its default method, it goes outdoors before last frost or by a date counted from first frost, and warm-season otherwise. A zone hides the perennials that wouldn't survive its winter. A crop without timing passes both, and an annual passes any zone
+- The sidebar's Almanac filters narrow that palette by cell size, season, and USDA zone. Season and zone come from the season plan's timing data. A crop is cool-season when, grown by its default method, it goes outdoors before last frost or by a date counted from first frost, and warm-season otherwise. Parsley, cilantro, bok choy, napa cabbage, celeriac, and fennel bulb are named as cool-season in the code, since they go out at or after last frost all the same. A zone hides the perennials that wouldn't survive its winter, except the ones often grown as annuals (rosemary, artichoke, marjoram, and fennel), which pass any zone, as annuals do. A crop without timing passes both filters
 - Seedlings with warnings (e.g., placed in a tray whose cell size doesn't match the cultivar's preferred size) are highlighted with a goldenrod outline ring around the icon
 - Existing seedlings can be dragged within the tray: dropping on an empty cell moves the seedling, dropping on an occupied cell swaps the two, and dropping outside the tray removes the seedling
 - Clicking a seedling selects it; shift- or cmd-clicking another seedling adds/removes it from the selection (multiselect). Clicking an empty cell or the background clears the selection. Selected seedlings render with a dashed blue ring

@@ -178,7 +178,7 @@ describe('a full browser store', () => {
   });
 });
 
-/** What eric saves for a garden called "Rose bed", with `changes` made to it. */
+/** What the app saves for a garden called "Rose bed", with `changes` made to it. */
 async function gardenText(changes: object = {}) {
   const { serializeGarden } = await import('../utils/file');
   const { blankGarden } = await import('../store/gardenStore');
@@ -234,7 +234,7 @@ describe('something stored that cannot be read', () => {
     localStorage.setItem(GARDEN, text);
     const { garden } = await open();
     expect(garden().garden.name).toBe('My Garden');
-    expect(alertText()).toContain('“Rose bed”, is from a newer version of eric');
+    expect(alertText()).toContain('“Rose bed”, is from a newer version of Garden Planner');
     expect(localStorage.getItem(`${GARDEN}-damaged`)).toBe(text);
   });
 
@@ -318,7 +318,7 @@ describe('a garden that cannot be written out', () => {
     await act(async () => garden().applyGardenPatch({ blueprint: loop as never }));
     await rename(garden, 'Back yard');
     expect(screen.getByText('Garden Planner')).toBeTruthy();
-    expect(alertText()).toContain('Something went wrong in eric');
+    expect(alertText()).toContain('Something went wrong in Garden Planner');
     expect(alertText()).not.toContain('storage');
     expect(log).toHaveBeenCalledTimes(1);
     await user.click(dismiss());
@@ -331,7 +331,11 @@ describe('a garden that cannot be written out', () => {
 
 describe('a file that cannot be opened', () => {
   it.each([
-    ['from a newer version', { version: 2 }, 'This garden was saved by a newer version of eric.'],
+    [
+      'from a newer version',
+      { version: 2 },
+      'This garden was saved by a newer version of Garden Planner.',
+    ],
     [
       'whose nursery cannot be drawn',
       { nursery: { trays: [null], seedlings: [] } },
@@ -456,11 +460,50 @@ describe('the actions for something unreadable', () => {
     expect(localStorage.getItem(KEPT)).toBe(text);
   });
 
-  it('offer a kept garden that can be read by now for download only', async () => {
-    localStorage.setItem(KEPT, await gardenText());
-    await open();
+  it('remove a kept garden that can be read by now, after asking', async () => {
+    const text = await gardenText();
+    localStorage.setItem(KEPT, text);
+    const { user } = await open();
     expect(alertText()).toContain("“Rose bed”, couldn't be read before, but can be now");
     expect(button('Download it')).toBeTruthy();
+    await user.click(button('Remove it'));
+    const asked = screen.getByRole('dialog').textContent;
+    expect(asked).toContain('The garden “Rose bed” can be read now');
+    expect(asked).toContain('may be the only copy');
+    expect(asked).not.toContain('unreadable');
+    await user.click(button('Cancel'));
+    expect(localStorage.getItem(KEPT)).toBe(text);
+    await user.click(button('Remove it'));
+    await user.click(button('Remove'));
+    await listened();
+    expect(localStorage.getItem(KEPT)).toBeNull();
+    await reload();
+    expect(alertText()).toBe('');
+  });
+
+  it('leave a readable kept garden that has changed since it was reported', async () => {
+    localStorage.setItem(KEPT, await gardenText());
+    const { user } = await open();
+    await user.click(button('Remove it'));
+    const other = await gardenText({ name: 'Herb bed' });
+    localStorage.setItem(KEPT, other);
+    await user.click(button('Remove'));
+    await listened();
+    expect(localStorage.getItem(KEPT)).toBe(other);
+    expect(alertText()).toContain('“Herb bed”');
+  });
+
+  it("never remove another tab's garden from the open garden's own place", async () => {
+    localStorage.setItem(GARDEN, HALF);
+    fillStorage((key) => key.startsWith(KEPT));
+    const { user } = await open();
+    await user.click(button('Remove it'));
+    const other = await gardenText();
+    localStorage.setItem(GARDEN, other);
+    await user.click(button('Remove'));
+    await listened();
+    expect(localStorage.getItem(GARDEN)).toBe(other);
+    expect(alertText()).toContain('“Rose bed”');
     expect(screen.queryByRole('button', { name: 'Remove it' })).toBeNull();
   });
 
@@ -469,7 +512,7 @@ describe('the actions for something unreadable', () => {
     localStorage.setItem(`${PLANS}b`, plan('b', { year: 'soon' }));
     localStorage.setItem(`${PLANS}c`, plan('c'));
     const { user } = await open();
-    expect(alertText()).toContain('“Plan a”, is from a newer version of eric');
+    expect(alertText()).toContain('“Plan a”, is from a newer version of Garden Planner');
     expect(alertText()).toContain("“Plan b”, couldn't be read");
     const notice = screen.getByRole('group', { name: /Plan b/ });
     await user.click(within(notice).getByRole('button', { name: 'Remove it' }));
@@ -585,5 +628,83 @@ describe('a custom cultivar', () => {
     await first.user.click(screen.getByRole('button', { name: 'New' }));
     cleanup();
     expect(ids((await open()).garden)).toEqual([]);
+  });
+});
+
+describe("loading a file whose collection isn't the open one", () => {
+  /** Opens the app holding `mine`, loads a file holding `theirs`, and answers every question `keep`. */
+  async function loadOver(mine: object[], theirs: object[], keep: boolean) {
+    const app = await open();
+    await act(async () => app.garden().setCollection(mine as never));
+    const confirm = vi.fn((_: string) => keep);
+    vi.stubGlobal('confirm', confirm);
+    await load(app.user, await gardenText({ collection: theirs }));
+    expect(app.garden().garden.name).toBe('Rose bed');
+    return { ...app, confirm };
+  }
+  const builtins = async () => (await import('../model/cultivars')).getAllCultivars();
+  const custom = { id: 'tomato.mine', speciesId: 'tomato', name: 'Mine', color: '#123456' };
+
+  it.each([true, false])('asks when they are the same size (keep: %s)', async (keep) => {
+    const [a, b, c, d] = await builtins();
+    const app = await loadOver([a, b], [{ id: c.id }, { id: d.id }], keep);
+    expect(app.confirm).toHaveBeenCalledTimes(1);
+    const left = keep ? [a.id, b.id] : [c.id, d.id];
+    expect(ids(app.garden)).toEqual(left);
+    expect(ids((await reload()).garden)).toEqual(left);
+  });
+
+  it("asks when a custom cultivar's data differs under the same id", async () => {
+    const { confirm, garden } = await loadOver([custom], [{ ...custom, color: '#654321' }], true);
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(garden().garden.collection).toEqual([custom]);
+  });
+
+  it('does not ask when they hold the same, in any order', async () => {
+    const [a] = await builtins();
+    const { id, ...rest } = custom;
+    // A stored collection may hold an older copy of a built-in cultivar.
+    const { confirm } = await loadOver(
+      [custom, { ...a, name: 'Old name' }],
+      [{ id: a.id }, { ...rest, id }],
+      false,
+    );
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it("says when the file's plants need its version of a cultivar being kept", async () => {
+    const { createStructure } = await import('../model/types');
+    const bed = createStructure({ type: 'raised-bed', x: 1, y: 1, width: 6, length: 6 });
+    const plant = { id: 'p', parentId: bed.id, cultivarId: custom.id, x: 2, y: 2, label: '' };
+    const { serializeGarden } = await import('../utils/file');
+    const { blankGarden } = await import('../store/gardenStore');
+    const { user, garden } = await open();
+    await act(async () => garden().setCollection([custom as never]));
+    const confirm = vi.fn((_: string) => true);
+    vi.stubGlobal('confirm', confirm);
+    const text = serializeGarden({
+      ...blankGarden(),
+      structures: [bed],
+      plantings: [{ ...plant, icon: null }],
+      collection: [{ ...custom, color: '#654321' } as never],
+    });
+    await load(user, text);
+    expect(confirm.mock.calls[0][0]).toContain('replaces yours either way: Mine.');
+    expect(garden().garden.collection[0].color).toBe('#654321');
+  });
+});
+
+describe('the dev menu', () => {
+  it('takes an Escape for itself, and leaves the nursery open', async () => {
+    const { user } = await open();
+    await user.click(screen.getByRole('button', { name: 'Nursery mode' }));
+    await user.click(screen.getByRole('button', { name: /^dev/ }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    const nursery = () =>
+      screen.getByRole('button', { name: 'Nursery mode' }).getAttribute('aria-pressed');
+    expect(nursery()).toBe('true');
+    await user.keyboard('{Escape}');
+    expect(nursery()).toBe('false');
   });
 });

@@ -103,3 +103,77 @@ test('offers each unreadable plan for download and removal', async ({ page }) =>
     ]),
   ).toEqual([false, true]);
 });
+
+test('names Garden Planner in its messages, and lets a readable kept garden be removed', async ({
+  page,
+}) => {
+  const kept = `${GARDEN}-damaged`;
+  const stored = (key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
+  await page.reload();
+  await expect.poll(() => stored(GARDEN)).toContain('"version"');
+  // Set aside by an older version, and readable by this one. The other is from a newer one.
+  await page.evaluate(
+    ([from, to]) => {
+      const garden = JSON.parse(localStorage.getItem(from) ?? '');
+      localStorage.setItem(to, JSON.stringify({ ...garden, name: 'Rose bed' }));
+      localStorage.setItem(`${to}-2`, JSON.stringify({ ...garden, name: 'Herbs', version: 2 }));
+    },
+    [GARDEN, kept],
+  );
+  await page.reload();
+  const readable = page.getByRole('group', { name: /Rose bed.*can be now/ });
+  await expect(page.getByRole('group', { name: /Herbs/ })).toContainText(
+    'is from a newer version of Garden Planner',
+  );
+  await page.screenshot({ path: 'test-results/deferred-bfix-kept-gardens.png' });
+  await readable.getByRole('button', { name: 'Remove it' }).click();
+  await expect(page.getByRole('dialog', { name: 'Remove garden?' })).toContainText(
+    'can be read now',
+  );
+  await page.screenshot({ path: 'test-results/deferred-bfix-remove-readable.png' });
+  expect(await stored(kept)).toContain('Rose bed');
+  await page.getByRole('button', { name: 'Remove', exact: true }).click();
+  await expect(readable).toHaveCount(0);
+  expect(await stored(kept)).toBeNull();
+  expect(await stored(`${kept}-2`)).toContain('Herbs');
+});
+
+test('keeps the garden when the default one cannot be fetched', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
+  await page.reload();
+  const stored = () => page.evaluate((key) => localStorage.getItem(key), GARDEN);
+  await expect.poll(stored).toContain('"version"');
+  const before = await stored();
+  const said: string[] = [];
+  page.on('dialog', (dialog) => {
+    said.push(dialog.message());
+    return dialog.accept();
+  });
+  await page.route('**/default.garden', (route) => route.abort());
+  await page.getByRole('button', { name: 'Reset to Default Garden' }).click();
+  await expect
+    .poll(() => said[1])
+    .toBe("Couldn't load the default garden. Your garden hasn't changed.");
+  expect(await stored()).toBe(before);
+});
+
+test('says so when the garden cannot be written out', async ({ page }) => {
+  await page.goto('./?fixture=garden-mixed');
+  await expect(page.getByText('Garden Planner')).toBeVisible();
+  await page.evaluate(() => {
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    (
+      window as unknown as {
+        __gardenStore: { getState(): { applyGardenPatch(u: object): void } };
+      }
+    ).__gardenStore
+      .getState()
+      .applyGardenPatch({ blueprint: loop });
+  });
+  await expect(page.getByRole('alert')).toContainText('Something went wrong in Garden Planner');
+  await page.screenshot({ path: 'test-results/deferred-bfix-fault.png' });
+});

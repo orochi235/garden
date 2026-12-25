@@ -413,12 +413,28 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * existing instance is preserved, so a mounted SceneCanvas keeps its ref) and
    * swaps the non-spatial base wholesale, and rebuilds the nursery scene/base
    * IN PLACE (reconcile, not recreate) so a mounted NurseryCanvas keeps its ref.
+   * Undo starts afresh. If any of it throws, the open garden is put back whole.
    */
   function adoptGarden(next: Garden) {
-    setBase(splitBase(next));
-    nurseryBase = splitNurseryBase(next.nursery);
-    scene.loadState(gardenToSerializedScene(next));
-    reconcileNurseryScene(nurseryScene, next.nursery);
+    const open = { ...currentGardenSnapshot(), nursery: composeNursery() };
+    try {
+      setBase(splitBase(next));
+      // After the base, whose custom cultivars size the plants.
+      fillScenes(gardenToSerializedScene(next), next.nursery);
+    } catch (error) {
+      setBase(open.base);
+      fillScenes(open.scene, open.nursery);
+      throw error;
+    }
+    gardenHistory.clear();
+    nurseryHistory.clear();
+  }
+
+  /** Replace what is in the live scenes, beside a base already set. */
+  function fillScenes(spatial: GardenSerializedScene, nursery: NurseryState) {
+    nurseryBase = splitNurseryBase(nursery);
+    scene.loadState(spatial);
+    reconcileNurseryScene(nurseryScene, nursery);
     invalidateComposed();
     invalidateComposedNursery();
     set({ garden: composeGarden() });
@@ -617,17 +633,10 @@ export const useGardenStore = create<GardenStore>((set, get) => {
 
     loadGarden: (garden) => {
       // Before anything is replaced: one that can't be used must leave the open garden whole.
-      const next = usableGarden(garden);
-      gardenHistory.clear();
-      nurseryHistory.clear();
-      adoptGarden(next);
+      adoptGarden(usableGarden(garden));
     },
 
-    reset: () => {
-      gardenHistory.clear();
-      nurseryHistory.clear();
-      adoptGarden(defaultGarden());
-    },
+    reset: () => adoptGarden(defaultGarden()),
 
     updateGarden: (updates) => {
       commitGarden(updates);

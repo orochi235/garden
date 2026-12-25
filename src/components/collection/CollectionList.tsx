@@ -1,5 +1,6 @@
 import { useDropZone } from '@weasel-js/core';
 import { useMemo, useState } from 'react';
+import { shownCultivars } from '../../model/collection';
 import type { Cultivar } from '../../model/cultivars';
 import { getSpecies } from '../../model/species';
 import styles from './CollectionList.module.css';
@@ -16,7 +17,7 @@ export function CollectionList({ collection, onRemove, onDropFromOther }: Props)
 
   const groups = useMemo(() => {
     const bySpecies = new Map<string, Cultivar[]>();
-    for (const c of collection) {
+    for (const c of shownCultivars(collection)) {
       const list = bySpecies.get(c.speciesId) ?? [];
       list.push(c);
       bySpecies.set(c.speciesId, list);

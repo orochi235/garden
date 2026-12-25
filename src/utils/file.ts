@@ -85,7 +85,7 @@ export class NewerGardenError extends Error {}
 export function deserializeGarden(json: string): Garden {
   const data = JSON.parse(json);
   if (typeof data?.version === 'number' && data.version > GARDEN_VERSION) {
-    throw new NewerGardenError('This garden was saved by a newer version of eric.');
+    throw new NewerGardenError('This garden was saved by a newer version of Garden Planner.');
   }
   // Legacy field migrations are array-guarded → no-op on new-format data.
   migrateHeightToLength(data);
@@ -232,6 +232,13 @@ function migrateHeightToLength(data: Record<string, unknown>): void {
       }
     }
   }
+}
+
+/** The garden a first visit starts with. */
+export async function fetchDefaultGarden(): Promise<Garden> {
+  const response = await fetch(`${import.meta.env.BASE_URL}default.garden`);
+  if (!response.ok) throw new Error(`No default garden: ${response.status}`);
+  return deserializeGarden(await response.text());
 }
 
 export function downloadGarden(garden: Garden): void {
@@ -452,8 +459,13 @@ export function reportKeptGardens(check: Check): void {
   }
 }
 
-/** Deletes an unreadable garden, as `removeUnreadable` does. */
+/** Whether a record can be offered for removal: not what is in use, a readable plan or the saved garden. */
+export function canRemove({ what, key, state }: Unreadable): boolean {
+  return state !== 'readable' || (what === 'garden' && key !== AUTOSAVE_KEY);
+}
+
+/** Deletes a garden set aside, as `removeUnreadable` does. */
 export function removeKeptGarden(item: Unreadable, check: Check): void {
-  const removed = removeUnreadable(item, (text) => stateOf(text, check));
+  const removed = canRemove(item) && removeUnreadable(item, (text) => stateOf(text, check));
   if (removed && item.key === AUTOSAVE_KEY) unkept = null;
 }

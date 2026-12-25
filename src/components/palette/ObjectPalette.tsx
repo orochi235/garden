@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { shownCultivars } from '../../model/collection';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import styles from './ObjectPalette.module.css';
@@ -14,10 +15,12 @@ export function ObjectPalette({ onDragBegin }: Props) {
   const [search, setSearch] = useState('');
   const collection = useGardenStore((s) => s.garden.collection);
   const setEditorOpen = useUiStore((s) => s.setCollectionEditorOpen);
-  const items = useMemo(() => buildPaletteItems(collection), [collection]);
-  const filtered = search
-    ? items.filter((item) => item.name.toLowerCase().includes(search.toLowerCase()))
-    : items;
+  const items = useMemo(() => buildPaletteItems(shownCultivars(collection)), [collection]);
+  // Memoized because the tree is built from it, and `usePlantingTree` sets state for each new tree.
+  const filtered = useMemo(() => {
+    const wanted = search.toLowerCase();
+    return items.filter((item) => item.name.toLowerCase().includes(wanted));
+  }, [items, search]);
 
   const plantingEntries = useMemo(
     () => filtered.filter((item) => item.category === 'plantings'),

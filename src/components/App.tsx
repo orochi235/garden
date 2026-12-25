@@ -14,7 +14,7 @@ import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
 import {
   autosave,
-  deserializeGarden,
+  fetchDefaultGarden,
   hasAutosave,
   loadPersistedCollection,
   welcomeSeen,
@@ -130,9 +130,8 @@ export function App() {
     // network seed for first-time visitors with no autosave.
     const seedPromise = hasAutosave()
       ? Promise.resolve()
-      : fetch(`${import.meta.env.BASE_URL}default.garden`)
-          .then((r) => r.text())
-          .then((t) => loadGarden(deserializeGarden(t)))
+      : fetchDefaultGarden()
+          .then(loadGarden)
           .catch(() => {});
 
     seedPromise.finally(() => {

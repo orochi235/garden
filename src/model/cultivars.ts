@@ -151,8 +151,8 @@ export function getBuiltinCultivar(id: string): Cultivar | undefined {
 const completed = new WeakMap<Cultivar, Cultivar>();
 
 /**
- * A custom cultivar with whatever its file left out, or got wrong enough to break the canvas, taken
- * from its species. The original is left as it is, to be saved as it was read.
+ * A custom cultivar with whatever its file left out, or got wrong enough to break a view, taken from
+ * its species. The original is left as it is, to be saved as it was read.
  */
 export function completeCultivar(custom: Cultivar): Cultivar {
   const known = completed.get(custom);
@@ -162,13 +162,17 @@ export function completeCultivar(custom: Cultivar): Cultivar {
     typeof feet === 'number' && Number.isFinite(feet) && feet > 0 ? feet : undefined;
   const color = (text: string | null | undefined) =>
     typeof text === 'string' && tryParseColor(text) ? text : undefined;
+  const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : undefined);
   const footprintFt = size(custom.footprintFt) ?? species?.footprintFt ?? 0.5;
   const result: Cultivar = {
     ...custom,
-    name: custom.name || species?.name || custom.id,
-    category: custom.category ?? species?.category ?? 'vegetables',
-    taxonomicName: custom.taxonomicName ?? species?.taxonomicName ?? '',
-    variety: custom.variety ?? null,
+    speciesId: text(custom.speciesId) ?? custom.id,
+    name: text(custom.name) ?? species?.name ?? custom.id,
+    category: CATEGORY_ORDER.includes(custom.category)
+      ? custom.category
+      : (species?.category ?? 'vegetables'),
+    taxonomicName: text(custom.taxonomicName) ?? species?.taxonomicName ?? '',
+    variety: text(custom.variety) ?? null,
     color: color(custom.color) ?? species?.color ?? '#4A7C59',
     footprintFt,
     spacingFt: size(custom.spacingFt) ?? species?.spacingFt ?? footprintFt,

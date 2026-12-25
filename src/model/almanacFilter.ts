@@ -32,13 +32,28 @@ export function passesAlmanacFilters(
 }
 
 /**
- * Cool when the crop, grown by its default method, goes outdoors before last frost, or by a date
- * counted from first frost. Otherwise warm.
+ * Cool-season crops whose dates look like a warm-season one's, by species. Extension guides set these
+ * out at or after last frost, some because cold makes a young plant bolt, so the date says when frost
+ * is over and not what weather the crop likes. `cabbage` is for napa: other cabbages go out earlier.
+ */
+const COOL_BY_NATURE = new Set([
+  'parsley',
+  'cilantro',
+  'bok-choy',
+  'cabbage',
+  'celeriac',
+  'fennel-bulb',
+]);
+
+/**
+ * Cool when the crop is in `COOL_BY_NATURE`, or, grown by its default method, goes outdoors before
+ * last frost or by a date counted from first frost. Otherwise warm.
  */
 function seasonOf(cultivar: Cultivar): Season | undefined {
   const timing = timingFor(cultivar.speciesId, cultivar.id);
   const outdoor = timing?.methods[timing.defaultMethod]?.outdoor;
   if (!outdoor) return undefined;
+  if (COOL_BY_NATURE.has(cultivar.speciesId)) return 'cool';
   return outdoor.anchor === 'first-frost' || outdoor.weeks.ideal < 0 ? 'cool' : 'warm';
 }
 

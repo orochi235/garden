@@ -4,7 +4,7 @@ import { createPortal } from 'react-dom';
 import { usableGarden, useGardenStore } from '../store/gardenStore';
 import { removeUnreadablePlan, usePlanStore } from '../store/planStore';
 import { type Saved, type Unreadable, useSaveStatusStore } from '../store/saveStatusStore';
-import { autosave, removeKeptGarden } from '../utils/file';
+import { autosave, canRemove, removeKeptGarden } from '../utils/file';
 import { ConfirmDialog, modalStyles, useTopModal } from './modal/Modal';
 import styles from './SaveNotice.module.css';
 
@@ -50,7 +50,7 @@ export function SaveNotice() {
               )}
               {shown('fault') && (
                 <Notice onDismiss={() => dismissUnsaved('fault')}>
-                  Something went wrong in eric, so your latest changes to the{' '}
+                  Something went wrong in Garden Planner, so your latest changes to the{' '}
                   {and.format(WHATS.filter((what) => unsaved[what]?.why === 'fault'))} aren't saved.
                   “Save” at the top may not work either. Undoing your last change may help.
                 </Notice>
@@ -62,7 +62,7 @@ export function SaveNotice() {
                   actions={
                     <>
                       <NoticeButton onClick={() => download(item)}>Download it</NoticeButton>
-                      {item.state !== 'readable' && (
+                      {canRemove(item) && (
                         <NoticeButton onClick={() => setRemoving(item)}>Remove it</NoticeButton>
                       )}
                     </>
@@ -99,8 +99,11 @@ export function SaveNotice() {
             </>
           }
         >
-          {theRecord(removing)} will be deleted from this browser. This can't be undone, so download
-          it first if you may want it.
+          {theRecord(removing)}{' '}
+          {removing.state === 'readable' &&
+            'can be read now, and this may be the only copy of it. It '}
+          will be deleted from this browser. This can't be undone, so download it first if you may
+          want it.
         </ConfirmDialog>
       )}
     </>
@@ -146,7 +149,7 @@ const KINDS = { garden: 'garden', plan: 'season plan' };
 
 function theRecord(item: Unreadable): string {
   const name = nameIn(item);
-  const which = item.state === 'newer' ? '' : 'unreadable ';
+  const which = item.state === 'damaged' ? 'unreadable ' : '';
   return `The ${which}${KINDS[item.what]}${name ? ` “${name}”` : ''}`;
 }
 
@@ -156,11 +159,13 @@ function describe(item: Unreadable): string {
   const record = `A ${KINDS[what]} saved in this browser${name ? `, “${name}”,` : ''}`;
   if (state === 'readable') {
     return what === 'garden'
-      ? `${record} couldn't be read before, but can be now. To open it, download it, then use “Load” at the top.`
+      ? `${record} couldn't be read before, but can be now. To open it, download it, then use “Load” at the top. Once you have the file, you can remove this copy.`
       : `${record} can be read now, so it wasn't removed. Reload the page to see it.`;
   }
   const problem =
-    state === 'newer' ? "is from a newer version of eric, so it can't be read" : "couldn't be read";
+    state === 'newer'
+      ? "is from a newer version of Garden Planner, so it can't be read"
+      : "couldn't be read";
   return what === 'garden'
     ? `${record} ${problem}. It is kept in this browser's storage, apart from the garden that is open.`
     : `${record} ${problem}. It isn't shown, and changes to it aren't saved. It is kept as it was.`;

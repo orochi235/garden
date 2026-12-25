@@ -1,7 +1,9 @@
+import { keepPlantedCustoms } from '../../model/collection';
 import { useGardenStore } from '../../store/gardenStore';
 import type { LabelMode } from '../../store/uiStore';
 import { useUiStore } from '../../store/uiStore';
-import { deserializeGarden } from '../../utils/file';
+import { fetchDefaultGarden } from '../../utils/file';
+import { replaceGarden } from '../../utils/replaceGarden';
 import styles from './DebugThemePanel.module.css';
 import { LayerSection } from './LayerSection';
 import shared from './sidebarControls.module.css';
@@ -21,22 +23,25 @@ export function DebugThemePanel() {
   const setLabelFontSize = useUiStore((s) => s.setLabelFontSize);
   const plantIconScale = useUiStore((s) => s.plantIconScale);
   const setPlantIconScale = useUiStore((s) => s.setPlantIconScale);
-  const loadGarden = useGardenStore((s) => s.loadGarden);
   const setCollection = useGardenStore((s) => s.setCollection);
 
-  function handleResetGarden() {
+  // The stored garden is only replaced when the new one is saved, once it is open.
+  async function handleResetGarden() {
     if (!window.confirm('Replace the current garden with the default garden?')) return;
-    localStorage.removeItem('garden-planner-autosave');
-    fetch(`${import.meta.env.BASE_URL}default.garden`)
-      .then((r) => r.text())
-      .then((t) => loadGarden(deserializeGarden(t)))
-      .catch(() => {});
+    try {
+      replaceGarden(await fetchDefaultGarden(), 'default garden');
+    } catch {
+      window.alert("Couldn't load the default garden. Your garden hasn't changed.");
+    }
   }
 
   function handleResetCollection() {
-    if (!window.confirm('Empty the collection?')) return;
-    localStorage.removeItem('garden-planner-collection');
-    setCollection([]);
+    const kept = keepPlantedCustoms([], useGardenStore.getState().garden);
+    const question =
+      kept.length > 0
+        ? 'Empty the collection? Custom cultivars that your plants use will stay in it.'
+        : 'Empty the collection?';
+    if (window.confirm(question)) setCollection(kept);
   }
 
   return (

@@ -112,7 +112,7 @@ export function parsePlan(json: string): Plan {
 export function validatePlan(value: unknown): Plan {
   const plan = record(value, 'plan');
   if (typeof plan.version === 'number' && plan.version > 1) {
-    throw new NewerPlanError('This plan was saved by a newer version of eric.');
+    throw new NewerPlanError('This plan was saved by a newer version of Garden Planner.');
   }
   if (!Array.isArray(plan.entries)) invalid('entries');
   const valid: Plan = {

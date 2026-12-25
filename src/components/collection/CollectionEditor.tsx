@@ -1,7 +1,7 @@
 import type { DragPayload } from '@weasel-js/core';
 import { useEffect, useMemo, useState } from 'react';
 import { useCollectionEditorState } from '../../hooks/useCollectionEditorState';
-import { findInUseRemovals } from '../../model/collection';
+import { findCultivar, findInUseRemovals } from '../../model/collection';
 import {
   CATEGORY_LABELS,
   CATEGORY_ORDER,
@@ -333,11 +333,9 @@ export function CollectionEditor() {
             no longer appear in palettes:
           </p>
           <ul>
-            {warnRemovals.map((id) => {
-              const c =
-                garden.collection.find((cc) => cc.id === id) ?? database.find((cc) => cc.id === id);
-              return <li key={id}>{c?.name ?? id}</li>;
-            })}
+            {warnRemovals.map((id) => (
+              <li key={id}>{findCultivar(garden.collection, id)?.name ?? id}</li>
+            ))}
           </ul>
           <p>Existing plantings will remain.</p>
           {warnRemovals.some((id) => !getBuiltinCultivar(id)) && (

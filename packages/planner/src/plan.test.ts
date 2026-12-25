@@ -236,7 +236,7 @@ describe('serializePlan and parsePlan', () => {
   it('says when a plan comes from a newer version', () => {
     const newer = parseWith((raw) => (raw.version = 2));
     expect(newer).toThrow(NewerPlanError);
-    expect(newer).toThrow(/newer version/);
+    expect(newer).toThrow('This plan was saved by a newer version of Garden Planner.');
   });
 
   it.each<[string, (raw: Raw) => void]>([

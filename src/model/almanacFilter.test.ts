@@ -103,6 +103,20 @@ describe('passesAlmanacFilters', () => {
       expect(passes(cropId, { seasons: ['cool', 'warm'] })).toBe(true);
     });
 
+    // Their dates wait for last frost, though they like the cold.
+    it.each(['parsley', 'cilantro', 'bok-choy', 'cabbage.napa', 'celeriac', 'fennel-bulb'])(
+      'takes %s, and its cultivars, for a cool-season crop',
+      (id) => {
+        const speciesId = id.split('.')[0];
+        const cultivars = getAllCultivars().filter((c) => c.speciesId === speciesId);
+        expect(cultivars.map((c) => c.id)).toContain(id);
+        for (const c of cultivars) {
+          expect(passes(speciesId, { seasons: ['cool'] }, c.id)).toBe(true);
+          expect(passes(speciesId, { seasons: ['warm'] }, c.id)).toBe(false);
+        }
+      },
+    );
+
     it('goes by the default method', () => {
       const crop = timingFor('tomato', 'tomato');
       if (!crop) throw new Error('no tomato');

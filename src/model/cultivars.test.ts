@@ -152,6 +152,26 @@ describe('custom cultivars', () => {
     expect(Object.keys(partial)).toEqual(['id', 'speciesId', 'color']);
   });
 
+  it('takes text that is no text, and a category that is none, as left out', () => {
+    setCustomCultivars([
+      {
+        id: 'tomato.mine',
+        speciesId: 'tomato',
+        color: '#123456',
+        name: 7,
+        variety: 7,
+        category: 'rocks',
+      } as unknown as Cultivar,
+      { id: 'moon.pie', color: '#123456' } as Cultivar,
+    ]);
+    expect(getCultivar('tomato.mine')).toMatchObject({
+      name: 'Tomato',
+      variety: null,
+      category: getBuiltinCultivar('tomato')!.category,
+    });
+    expect(getCultivar('moon.pie')).toMatchObject({ speciesId: 'moon.pie', name: 'moon.pie' });
+  });
+
   it('can still be drawn when its species is unknown and its size is no size', () => {
     setCustomCultivars([
       { id: 'moon.pie', speciesId: 'moon', color: '#123456', footprintFt: -1 } as Cultivar,

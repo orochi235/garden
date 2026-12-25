@@ -13,7 +13,7 @@ export interface Unreadable {
   key: string;
   /** What was stored there when it was reported. */
   text: string;
-  /** `readable` is one that can be read by now, and so is no longer offered for removal. */
+  /** `readable` is one that can be read by now. */
   state: 'damaged' | 'newer' | 'readable';
 }
 
@@ -76,8 +76,8 @@ export function reportUnreadable(item: Unreadable): void {
 
 /**
  * Deletes a record at the gardener's request, and says whether it is gone. Only the text that was
- * reported is deleted, and only if `stateOf` still can't read it: another tab may have stored
- * something else there since, which is reported instead.
+ * reported is deleted, and one reported as unreadable only if `stateOf` still can't read it: another
+ * tab may have stored something else there since, which is reported instead.
  */
 export function removeUnreadable(
   item: Unreadable,
@@ -87,7 +87,7 @@ export function removeUnreadable(
     const text = localStorage.getItem(item.key);
     if (text !== null) {
       const state = stateOf(text);
-      if (state === 'readable' || text !== item.text) {
+      if (text !== item.text || (state === 'readable' && item.state !== 'readable')) {
         reportUnreadable({ ...item, text, state });
         return false;
       }

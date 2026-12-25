@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { useEscapeLayer } from '../modal/Modal';
 import { ScheduleNotes } from '../schedule/ScheduleNotes';
 import { usePlacedSchedule } from '../schedule/usePlacedSchedule';
 import styles from './PlantsListView.module.css';
@@ -194,16 +195,10 @@ export function PlantsListView() {
     function onPointerDown(e: PointerEvent) {
       if (!colEditorRef.current?.contains(e.target as Node)) setColumnEditorOpen(false);
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key === 'Escape') setColumnEditorOpen(false);
-    }
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [columnEditorOpen]);
+  useEscapeLayer(() => setColumnEditorOpen(false), columnEditorOpen);
 
   function toggleColumn(id: string) {
     setVisibleIds((prev) => {
