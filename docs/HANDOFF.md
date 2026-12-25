@@ -13,9 +13,10 @@
 - On the build plan, 2026-12-23: "approved, go with subagent-driven"
 - 2026-12-24, asked whether to run Task 4's data build here and to merge `origin/main`: "yes to both"
 
-**State:** Tasks 1 to 6 of 12 are built, reviewed, and committed on `main`. Every built-in species now has
-sourced timing except lemongrass, a stated gap because no source numbers when to set it out. The app itself
-hasn't changed yet, and nothing has been pushed. No agents are running.
+**State:** Tasks 1 to 9 of 12 are built, reviewed, and committed on `main`, along with `origin/main`'s cut
+fix. The Plan screen is in the app: the 📅 button, or "Plan a season" in the welcome dialog. Placed plants
+still use the old schedule rules. Nothing has been pushed. Task 10 was dispatched on 2026-12-24: its line
+in the ledger says how far it got.
 
 - Design: `docs/superpowers/specs/2026-12-23-season-planner-design.md`
 - Plan: `docs/superpowers/plans/2026-12-23-season-planner.md`
@@ -23,28 +24,21 @@ hasn't changed yet, and nothing has been pushed. No agents are running.
   holds every ruling with its reason, the deferred minor findings for the final review, and notes to
   carry into later tasks (search it for "Carry"). Read it before dispatching anything.
 
-**Next:** Task 7, saving plans, with `superpowers:subagent-driven-development`. Mike picked that so a second
-agent checks each task. Then Tasks 8 to 12 in order: the climate form, the Plan screen, placed plants,
-removing the old code, and docs. Implementers and reviewers have all run on Sonnet.
+**Next:** Task 10, placed plants on the new rules, with `superpowers:subagent-driven-development`. Mike
+picked that so a second agent checks each task. Then Tasks 11 and 12, and the final review of the whole
+branch, which works through every "minor (deferred)" line in the ledger. Agents have all run on Sonnet;
+they read `implementer-contract.md`, `reviewer-contract.md`, and `re-reviewer-contract.md` in the ledger
+directory.
 
 - The number that moves is plan tasks complete, out of 12:
   `grep -oE '^Task [0-9]+: complete' .superpowers/sdd/2026-12-23-season-planner/progress.md | sort -u | wc -l`
 - Changing a crop number later: the 19 rules are in the plan's Task 5, and the quotes behind each number
   are in the ledger directory's `task-*-evidence.md` files.
 
-**Waiting on Mike:**
+**Waiting on Mike:** nothing blocks the build. He hasn't approved pushing.
 
-- Brussels sprouts: keep the spring dates, or count back from first frost for a fall harvest? Asked on
-  2026-12-24, with fall recommended: USU, Minnesota, Cornell, and Illinois all advise it, and Illinois
-  says to transplant at least 90 to 100 days before first frost. Spring stands until he answers.
-- Dates a gardener sets later than the window: the sources say when to start but rarely when it's too
-  late, so the "outside the usual window" flag would call normal plantings wrong, such as potted thyme a
-  week after last frost, or tomatoes three weeks after. Recommended: keep the warning for dates that are
-  too early, and show a plain note for later ones ("Later than the dates our sources give"). Garlic
-  and rutabaga count from first frost, where late does matter, so they keep the warning both ways. Asked
-  on 2026-12-24. It changes `rules.ts` and Task 9's copy, so settle it before Task 9.
-- Whether to merge `origin/main`, which has a commit this branch lacks (`git log --oneline
-  main..origin/main`). He approved an earlier merge, not this one.
+**Mike decided on 2026-12-24:** Brussels sprouts count back from first frost; dates later than the window
+get a plain note, except for crops counted from first frost; and `origin/main` was merged.
 
 **Mike was told on 2026-12-24** and hasn't objected or confirmed:
 
@@ -55,6 +49,10 @@ removing the old code, and docs. Implementers and reviewers have all run on Sonn
 - Whole-season planting calendars aren't used, so some windows end early.
 - Oklahoma State's herb sheet is used from the university's `pods.okstate.edu` address, after another of
   its sites refused an automated request. Chives, cilantro, parsley, basil, and arugula rest partly on it.
+- While any dialog is open, garden shortcuts do nothing. So Delete and Cmd+Z no longer act on a plant
+  selected from the plant list until the list is closed.
+- The garden-wide schedule dialog is gone, and the calendar is crowded with six crops.
+- "My garden is in the US" isn't saved with a plan for a northern garden elsewhere.
 - The ideal dates that are only midpoints between sources, listed by `grep -rn "idealIsMidpoint: true"
   packages/planner/src/crops`.
 
