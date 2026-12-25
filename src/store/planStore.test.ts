@@ -307,3 +307,44 @@ describe('another tab', () => {
     expect(JSON.parse(stored('a') as string).name).toBe('mine');
   });
 });
+
+describe('the year and the generated name', () => {
+  const current = () => state().plans[0];
+  const hemisphere = (value: 'north' | 'south') =>
+    state().updatePlan(current().id, { climate: { ...current().climate, hemisphere: value } });
+
+  beforeEach(() => vi.setSystemTime(new Date(2026, 7, 1)));
+
+  it('follows a change of hemisphere, and follows it back', () => {
+    state().createPlan();
+    hemisphere('south');
+    expect(current()).toMatchObject({ year: 2026, name: '2026 plan' });
+    hemisphere('north');
+    expect(current()).toMatchObject({ year: 2027, name: '2027 plan' });
+  });
+
+  it('keeps the year and every date once a crop has one of its own', () => {
+    const { id } = state().createPlan();
+    state().addEntries(id, [{ cultivarId: 'carrot', cropId: 'carrot' }]);
+    state().updateEntry(id, current().entries[0].id, { outdoorDate: '2027-04-01' });
+    const entries = current().entries;
+    hemisphere('south');
+    expect(current()).toMatchObject({ year: 2027, name: '2027 plan' });
+    expect(current().entries).toEqual(entries);
+  });
+
+  it('keeps a name the gardener wrote', () => {
+    const { id } = state().createPlan();
+    state().updatePlan(id, { name: '2027 plan, back yard' });
+    hemisphere('south');
+    expect(current()).toMatchObject({ year: 2026, name: '2027 plan, back yard' });
+    state().setYear(id, 2030);
+    expect(current()).toMatchObject({ year: 2030, name: '2027 plan, back yard' });
+  });
+
+  it('renames a generated name when the year is typed', () => {
+    const { id } = state().createPlan();
+    state().setYear(id, 2030);
+    expect(current()).toMatchObject({ year: 2030, name: '2030 plan' });
+  });
+});

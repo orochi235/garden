@@ -28,6 +28,7 @@ export {
   serializePlan,
   setPlanYear,
   validatePlan,
+  yearForHemisphere,
 } from './plan';
 export type {
   EntryFlag,

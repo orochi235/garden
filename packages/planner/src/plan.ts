@@ -44,6 +44,23 @@ export function createPlan({
   };
 }
 
+/**
+ * The year `plan` should move to when its garden changes to `hemisphere`: that hemisphere's default,
+ * if the plan was still on its old one's and no crop has a date of the gardener's own.
+ */
+export function yearForHemisphere(
+  plan: Plan,
+  hemisphere: Climate['hemisphere'],
+  today: string,
+): number {
+  const was = plan.climate.hemisphere;
+  const untouched =
+    hemisphere !== was &&
+    plan.year === defaultPlanYear(today, was) &&
+    !plan.entries.some((entry) => entry.outdoorDate);
+  return untouched ? defaultPlanYear(today, hemisphere) : plan.year;
+}
+
 /** The same plan moved to `year`, with date overrides shifted by as many years. */
 export function setPlanYear(plan: Plan, year: number): Plan {
   const shift = { amount: (year - plan.year) * 12, unit: 'months' } as const;

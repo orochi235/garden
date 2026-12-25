@@ -9,6 +9,7 @@ import {
   serializePlan,
   setPlanYear,
   validatePlan,
+  yearForHemisphere,
 } from './plan';
 import type { Climate, Plan } from './types';
 
@@ -225,5 +226,30 @@ describe('serializePlan and parsePlan', () => {
 
   it.each([null, [], 'plan', 3, undefined])('validatePlan rejects %j', (value) => {
     expect(() => validatePlan(value)).toThrow(PlanFormatError);
+  });
+});
+
+describe('yearForHemisphere', () => {
+  // August: the north plans next spring, the south this one.
+  const TODAY = '2026-08-01';
+  const of = (year: number, hemisphere: Climate['hemisphere'] = 'north') =>
+    createPlan({ id: 'p', name: 'p', year, climate: { ...EMPTY_CLIMATE, hemisphere } });
+  const dated = { id: 'e', cultivarId: 'carrot', cropId: 'carrot', outdoorDate: '2027-04-01' };
+
+  it('moves a default year to the new hemisphere default, and back', () => {
+    expect(yearForHemisphere(of(2027), 'south', TODAY)).toBe(2026);
+    expect(yearForHemisphere(of(2026, 'south'), 'north', TODAY)).toBe(2027);
+  });
+
+  it('keeps a year the gardener chose', () => {
+    expect(yearForHemisphere(of(2029), 'south', TODAY)).toBe(2029);
+  });
+
+  it('keeps the year once a crop has a date', () => {
+    expect(yearForHemisphere({ ...of(2027), entries: [dated] }, 'south', TODAY)).toBe(2027);
+  });
+
+  it('keeps the year while the hemisphere stays', () => {
+    expect(yearForHemisphere(of(2027), 'north', TODAY)).toBe(2027);
   });
 });

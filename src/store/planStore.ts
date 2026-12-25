@@ -6,6 +6,7 @@ import {
   type PlanEntry,
   setPlanYear,
   validatePlan,
+  yearForHemisphere,
 } from '@eric/planner';
 import {
   localStorageAdapter,
@@ -88,6 +89,16 @@ function today(): string {
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+/** The name a new plan is given. */
+const generatedName = (year: number) => `${year} plan`;
+
+/** The plan moved to `year`. A generated name follows it; one the gardener wrote stays. */
+function moveToYear(plan: Plan, year: number): Plan {
+  const moved = setPlanYear(plan, year);
+  if (plan.name !== generatedName(plan.year)) return moved;
+  return { ...moved, name: generatedName(year) };
+}
+
 interface PlanStore {
   plans: Plan[];
   currentPlanId: string | null;
@@ -140,7 +151,7 @@ export const usePlanStore = create<PlanStore>((set, get) => {
 
     createPlan: () => {
       const year = defaultPlanYear(today(), 'north');
-      return add(createPlan({ id: freshId(), name: `${year} plan`, year }));
+      return add(createPlan({ id: freshId(), name: generatedName(year), year }));
     },
 
     selectPlan: (id) => {
@@ -165,9 +176,15 @@ export const usePlanStore = create<PlanStore>((set, get) => {
       if (get().currentPlanId === id) choose(pickCurrent(plans, null));
     },
 
-    updatePlan: (id, patch) => edit(id, (plan) => ({ ...plan, ...patch })),
+    updatePlan: (id, patch) =>
+      edit(id, (plan) => {
+        const next = { ...plan, ...patch };
+        if (!patch.climate) return next;
+        const year = yearForHemisphere(plan, patch.climate.hemisphere, today());
+        return moveToYear(next, year);
+      }),
 
-    setYear: (id, year) => edit(id, (plan) => setPlanYear(plan, year)),
+    setYear: (id, year) => edit(id, (plan) => moveToYear(plan, year)),
 
     addEntries: (id, cultivars) =>
       edit(id, (plan) => ({
