@@ -72,4 +72,4 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Schedules for placed plants don't show the plan's flags,** such as a late date or a crop that isn't hardy. Only the Plan screen does.
 - **A tray of one cultivar repeats every step once per plant** in the schedule lists.
 - **The schedule calendar is cramped in the properties panel,** and in the tray popover its day details cover much of the month.
-
+- **Garlic's ideal date may be too late.** It is a week after first frost, though five institutions say about 6 weeks before and three say a week or more after. The sourcing rules as written would pick 6 weeks before.

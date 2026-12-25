@@ -57,6 +57,7 @@ export const FLOWERS: Record<string, CropTiming> = {
       SOUTH_DAKOTA,
       MISSOURI_SEED,
       UGA_SEED,
+      'https://extension.colostate.edu/resource/growing-annual-plants-from-seed/',
       'https://www.botanicalinterests.com/blogs/learn/marigold-sow-and-grow-guide',
       // Frost class: Penn State lists marigold among its tender annuals.
       'https://extension.psu.edu/how-hardy-are-your-annuals',
@@ -153,6 +154,7 @@ export const FLOWERS: Record<string, CropTiming> = {
       'https://extension.umn.edu/planting-and-growing-guides/starting-seeds-indoors',
       UC_NAPA,
       MISSOURI_SEED,
+      'https://extension.colostate.edu/resource/growing-annual-plants-from-seed/',
       'https://www.botanicalinterests.com/blogs/learn/zinnia-sow-and-grow-guide',
     ],
   },

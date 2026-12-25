@@ -115,7 +115,7 @@ export const HERBS: Record<string, CropTiming> = {
       },
       direct: {
         // min: Oklahoma (4 weeks before). ideal, max: CSU, NC State, Minnesota parsley, Missouri
-        // ('after' frost).
+        // ('after' frost). Also USU planting dates (2 weeks before).
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
       },
     },
@@ -335,7 +335,7 @@ export const HERBS: Record<string, CropTiming> = {
   // Missouri marks rosemary tender, and others call it a tender perennial, which is about winter.
   // NC State tags it frost tolerant, California says it survives 15 F, and Arizona puts its damage
   // under 25 F, so it counts as frost-hardy: 'after' frost below names 0. Colder zones grow it as an
-  // annual, so it has no minZone.
+  // annual (Colorado's mountain guide), so it has no minZone.
   rosemary: {
     cropId: 'rosemary',
     // NC State and Illinois say cuttings do better than seed, which is slow to germinate.

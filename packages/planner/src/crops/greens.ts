@@ -68,7 +68,7 @@ export const GREENS: Record<string, CropTiming> = {
         // weeks after, its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
         // min: UMD (3). max: Clemson (8). ideal: 6, named by USU, UNH, Mississippi, Clemson,
-        // and UConn.
+        // and UConn. UMN names 4.
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {
@@ -104,7 +104,8 @@ export const GREENS: Record<string, CropTiming> = {
       },
       direct: {
         // min: Illinois 2019 (6 weeks before). ideal: USU chard, UNH, Purdue, CSU mountain guide,
-        // Montana, Illinois 2019 (4). max: CSU (on the frost date).
+        // Montana, Illinois 2019 (4). max: CSU (on the frost date). Also Cornell (2 to 3 weeks
+        // before).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 0 } },
       },
     },
@@ -174,7 +175,8 @@ export const GREENS: Record<string, CropTiming> = {
       },
       direct: {
         // min: Colorado vegetable guide (8 weeks before). ideal: USU spinach,
-        // CSU, CSU mountain guide, Purdue, Illinois 2019 (4). max: USU spinach, CSU (2).
+        // CSU, CSU mountain guide, Purdue, Illinois 2019 (4). max: USU spinach, CSU (2). Also
+        // Montana (6 weeks before).
         outdoor: { anchor: 'last-frost', weeks: { min: -8, ideal: -4, max: -2 } },
       },
     },
@@ -200,7 +202,7 @@ export const GREENS: Record<string, CropTiming> = {
         // its latest sowing date).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: 2 } },
         // min: UMD (3). max: Clemson (8). ideal: 6, named by Mississippi, Clemson, UConn, and
-        // Missouri.
+        // Missouri. UMN names 4.
         weeksIndoors: { min: 3, ideal: 6, max: 8 },
       },
       direct: {

@@ -162,6 +162,17 @@ const byHand: [string, Method | undefined, string[][]][] = [
       ['transplant', '2027-07-16', '2027-07-06', '2027-08-05'],
     ],
   ],
+  [
+    'fennel-bulb',
+    'indoors',
+    [
+      ['order', '2027-03-02', '2027-03-02', '2027-03-02'],
+      // 8 weeks before the May 18 transplant, the most any source gives, and as late as 6.
+      ['sow', '2027-03-23', '2027-03-23', '2027-04-06'],
+      ['harden-off', '2027-05-11', '2027-05-11', '2027-05-11'],
+      ['transplant', '2027-05-18', '2027-05-18', '2027-05-18'],
+    ],
+  ],
   // Seedlings have no method, since no source numbers their weeks indoors, so asking for indoors
   // gives crowns.
   [

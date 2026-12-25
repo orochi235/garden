@@ -41,13 +41,15 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
   defaultMethod: 'indoors',
   methods: {
     indoors: {
-      // min: UMN, USU ('after all frost danger'). ideal: USU planting dates, Purdue ('2 weeks').
+      // min: UMN, USU ('after all frost danger'). ideal: USU planting dates, Purdue, CSU, the Illinois
+      // salsa garden sheet ('2 weeks').
       // max: Illinois 2017 (May 10, with frost April 22: 18 days).
       outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 18 / 7 } },
       // min: UW (4). max: Missouri (10, for plants in pots). ideal: 8, named by UW, UNH, USU, North
       // Dakota, Penn State, Oregon, Mississippi, South Dakota, and Missouri.
       weeksIndoors: { min: 4, ideal: 8, max: 10 },
-      // Clemson ('a week before transplanting').
+      // Clemson ('a week before transplanting'). Minnesota says 'the next week or two' and Wisconsin '10
+      // to 14 days', so 7 is the short end of what they give.
       hardenOffDays: 7,
     },
     direct: {
@@ -74,6 +76,7 @@ const TOMATO: Omit<CropTiming, 'cropId'> = {
     MISSISSIPPI,
     'https://extension.sdstate.edu/basics-seed-starting-flowers-and-vegetables',
     MISSOURI,
+    'https://extension.illinois.edu/sites/default/files/salsa_garden.pdf',
   ],
 };
 
@@ -157,8 +160,8 @@ export const FRUITS: Record<string, CropTiming> = {
         // min: USU, Clemson ('after' frost). ideal: UNH, Purdue, Illinois 2019 (2 weeks).
         // max: Illinois 2017 (June 1, with frost April 22: 40 days).
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 2, max: 40 / 7 } },
-        // min: Clemson, CSU (2). max: USU (6). ideal: 3, named by the most; the midpoint, 4, is
-        // outside both Clemson and CSU.
+        // min: Clemson, CSU (2). max: USU (6). ideal: 3, named by the most (Clemson, UNH, CSU, Virginia
+        // Tech); the midpoint, 4, is outside both Clemson and CSU.
         weeksIndoors: { min: 2, ideal: 3, max: 6 },
       },
       direct: {

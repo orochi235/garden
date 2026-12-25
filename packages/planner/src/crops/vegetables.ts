@@ -44,7 +44,8 @@ export const VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'plant',
     methods: {
       plant: {
-        // min: CSU Boulder ('6 to 8 weeks before'). max: UMN ('one or two weeks after'), UW.
+        // min: Rutgers ('three to eight weeks before the first frost'). max: UMN ('one or two weeks
+        // after'), UW.
         // ideal: UMN, UW ('one or two weeks after'). The midpoint, -3, is outside what they give.
         outdoor: {
           anchor: 'first-frost',
@@ -54,7 +55,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
       },
     },
     sources: [
-      'https://boulder.extension.colostate.edu/wp-content/uploads/sites/7/2019/03/2018-September-Newsletter.pdf',
+      'https://extension.rutgers.edu/fs1233',
       'https://extension.umn.edu/vegetables/growing-garlic',
       'https://hort.extension.wisc.edu/articles/garlic-allium-sativum/',
     ],
@@ -232,7 +233,6 @@ export const VEGETABLES: Record<string, CropTiming> = {
       PENN_STATE_SEEDS,
     ],
   },
-  // USU, Minnesota, Cornell, and Illinois recommend a fall crop. This is the spring window others give.
   'brussels-sprouts': {
     cropId: 'brussels-sprouts',
     defaultMethod: 'indoors',
@@ -528,8 +528,9 @@ export const VEGETABLES: Record<string, CropTiming> = {
       indoors: {
         // min, ideal, max: West Coast Seeds (4 weeks after).
         outdoor: { anchor: 'last-frost', weeks: { min: 4, ideal: 4, max: 4 } },
-        // min, max: Mississippi ('6-8 weeks old'). ideal: midpoint.
-        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+        // min, max: Mississippi ('6-8 weeks old'). ideal: 8, which West Coast Seeds' two dates give
+        // (sow 4 weeks before last frost, set out 4 weeks after), so sowing matches Utah and Wisconsin.
+        weeksIndoors: { min: 6, ideal: 8, max: 8 },
       },
       direct: {
         // min: Wisconsin ('after the last frost'). ideal: Botanical Interests, for cool summers
@@ -573,6 +574,7 @@ export const VEGETABLES: Record<string, CropTiming> = {
       MONTANA,
       PENN_STATE_SEEDS,
       OREGON_SCHEDULE,
+      'https://extension.umaine.edu/gardening/manual/propagation/plant-from-spring-to-fall/',
     ],
   },
   okra: {

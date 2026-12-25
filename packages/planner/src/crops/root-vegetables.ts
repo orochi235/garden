@@ -51,7 +51,8 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
         // min: Washington State (8 weeks before). ideal: Cornell, Purdue, Illinois 2019, Montana,
         // Washington State, Oregon (all name 6 weeks before). max: Illinois 2017 (April 25, with
         // frost April 22: 3 days). The daikon cultivar shares this spring window, though most
-        // sources sow it for fall: none found dates that from a frost for a home garden.
+        // sources sow it for fall: none found dates that from a frost for a home garden. Also USU (2 to
+        // 3 weeks before).
         outdoor: { anchor: 'last-frost', weeks: { min: -8, ideal: -6, max: 3 / 7 } },
       },
     },
@@ -93,7 +94,7 @@ export const ROOT_VEGETABLES: Record<string, CropTiming> = {
       direct: {
         // min: Purdue, Montana. ideal: UNH, CSU #720, CSU mountain guide, Purdue, Illinois 2017, Penn
         // State (all name 4 weeks before). max: Illinois 2017 (April 10, with frost April 22: 12 days
-        // before).
+        // before). Also USU (2 to 3 weeks before).
         outdoor: { anchor: 'last-frost', weeks: { min: -6, ideal: -4, max: -12 / 7 } },
       },
     },
