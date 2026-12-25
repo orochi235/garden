@@ -173,6 +173,48 @@ describe('planEntry steps', () => {
   });
 });
 
+describe('planEntry past orders', () => {
+  const order = (planned: PlannedEntry) => planned.steps[0];
+
+  // Seeds ordered for Feb 23 go into a sowing dated Mar 16 that can be as late as Mar 23.
+  it.each([
+    ['2027-02-23', false],
+    ['2027-02-24', true],
+    ['2027-03-23', true],
+    ['2027-03-24', false],
+  ])('on %s says the tomato order is overdue: %s', (today, overdue) => {
+    expect(order(plan('tomato', {}, { today })).overdue).toBe(overdue);
+  });
+
+  // A sowing dated after its window can still be done up to that date.
+  it.each([
+    ['2027-06-01', true],
+    ['2027-06-02', false],
+  ])('on %s says the order for a late carrot is overdue: %s', (today, overdue) => {
+    const planned = plan('carrot', { outdoorDate: '2027-06-01' }, { today });
+    expect(order(planned).overdue).toBe(overdue);
+  });
+
+  it('calls no other step overdue', () => {
+    const planned = plan('tomato', {}, { today: '2027-03-10' });
+    expect(planned.steps.slice(1).map((s) => s.overdue)).toEqual([false, false, false]);
+  });
+});
+
+describe('planEntry ideal date', () => {
+  it('has one where there is a frost date to count from', () => {
+    expect(plan('tomato').hasIdealDate).toBe(true);
+    expect(plan('tomato', { outdoorDate: '2027-06-01' }).hasIdealDate).toBe(true);
+  });
+
+  it('has none without the frost date, or without timing', () => {
+    expect(plan('tomato', {}, { climate: frostFree }).hasIdealDate).toBe(false);
+    const dated = plan('tomato', { outdoorDate: '2027-06-01' }, { climate: frostFree });
+    expect(dated.hasIdealDate).toBe(false);
+    expect(plan('unknown').hasIdealDate).toBe(false);
+  });
+});
+
 describe('planEntry flags', () => {
   it('asks for a date where there is no frost date', () => {
     const planned = plan('tomato', {}, { climate: frostFree });

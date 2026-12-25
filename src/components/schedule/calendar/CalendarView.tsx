@@ -30,9 +30,17 @@ export interface CalendarViewProps {
   className?: string;
   /** Leads each bar with its plant's label, for telling several apart. */
   nameBars?: boolean;
+  /** The plan's year. A date in another year says which. */
+  planYear?: number;
 }
 
-export function CalendarView({ schedule, plantsById, className, nameBars }: CalendarViewProps) {
+export function CalendarView({
+  schedule,
+  plantsById,
+  className,
+  nameBars,
+  planYear,
+}: CalendarViewProps) {
   const barLabel = nameBars
     ? (a: ResolvedAction) => `${plantsById.get(a.plantId)?.label ?? a.cultivarId} · ${a.label}`
     : undefined;
@@ -182,6 +190,7 @@ export function CalendarView({ schedule, plantsById, className, nameBars }: Cale
           <CellPopover
             selection={selection}
             plantsById={plantsById}
+            planYear={planYear}
             onClose={() => setSelection(null)}
           />
         )}

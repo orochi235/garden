@@ -61,24 +61,26 @@ const MONTH_NAMES = [
   'Dec',
 ];
 
-/** Format an ISO date as "Mon D" (year omitted; the schedule UI carries year context). */
-export function formatDate(iso: string): string {
-  const [, m, d] = iso.split('-').map(Number);
-  return `${MONTH_NAMES[m - 1]} ${d}`;
+/** "Mon D", with the year when it differs from `planYear`, the plan's. */
+export function formatDate(iso: string, planYear?: number): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const day = `${MONTH_NAMES[m - 1]} ${d}`;
+  return planYear === undefined || y === planYear ? day : `${day}, ${y}`;
 }
 
 /** "Mon D" when earliest === latest, otherwise "Mon D – Mon D". */
-export function formatWindow(earliest: string, latest: string): string {
-  if (earliest === latest) return formatDate(earliest);
-  return `${formatDate(earliest)} – ${formatDate(latest)}`;
+export function formatWindow(earliest: string, latest: string, planYear?: number): string {
+  if (earliest === latest) return formatDate(earliest, planYear);
+  return `${formatDate(earliest, planYear)} – ${formatDate(latest, planYear)}`;
 }
 
 /** An action's date, with its window beside it, naming neither end of the window twice. */
-export function formatDateAndWindow(action: ResolvedAction): string {
-  const { date } = action;
+export function formatDateAndWindow(action: ResolvedAction, planYear?: number): string {
   const { from, to } = barSpan(action);
-  if (from === to) return formatDate(date);
-  if (date === from) return `${formatDate(date)} (to ${formatDate(to)})`;
-  if (date === to) return `${formatDate(date)} (from ${formatDate(from)})`;
-  return `${formatDate(date)} (${formatWindow(from, to)})`;
+  const show = (iso: string) => formatDate(iso, planYear);
+  const date = show(action.date);
+  if (from === to) return date;
+  if (action.date === from) return `${date} (to ${show(to)})`;
+  if (action.date === to) return `${date} (from ${show(from)})`;
+  return `${date} (${formatWindow(from, to, planYear)})`;
 }

@@ -1,6 +1,12 @@
 import type { ResolvedAction } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
-import { formatDateAndWindow, formatWindow, groupByDate, groupByPlant } from './scheduleViewModel';
+import {
+  formatDate,
+  formatDateAndWindow,
+  formatWindow,
+  groupByDate,
+  groupByPlant,
+} from './scheduleViewModel';
 
 const ACTIONS: ResolvedAction[] = [
   {
@@ -54,6 +60,19 @@ describe('groupByPlant', () => {
     expect(p1.actions).toHaveLength(2);
     const p2 = groups.find((g) => g.plantId === 'p2')!;
     expect(p2.actions).toHaveLength(1);
+  });
+});
+
+describe('formatDate', () => {
+  it("adds the year only where it differs from the plan's", () => {
+    expect(formatDate('2028-04-26', 2027)).toBe('Apr 26, 2028');
+    expect(formatDate('2026-11-02', 2027)).toBe('Nov 2, 2026');
+    expect(formatDate('2027-04-26', 2027)).toBe('Apr 26');
+    expect(formatDate('2028-04-26')).toBe('Apr 26');
+  });
+
+  it('marks each end of a window on its own', () => {
+    expect(formatWindow('2027-12-20', '2028-01-05', 2027)).toBe('Dec 20 – Jan 5, 2028');
   });
 });
 

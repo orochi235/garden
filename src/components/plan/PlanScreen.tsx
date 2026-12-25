@@ -217,6 +217,7 @@ function PlanSettings({ plan }: { plan: Plan }) {
     climate.placeLabel && stationName(climate.placeLabel),
     climate.lastFrost && `Last frost ${formatDate(`${plan.year}-${climate.lastFrost}`)}`,
     climate.firstFrost && `First frost ${formatDate(`${plan.year}-${climate.firstFrost}`)}`,
+    climate.source === 'zone' && 'estimated from zone',
     climate.frostPattern === 'frost-free' && 'Frost-free',
     climate.frostPattern === 'any-month' && 'Frost in any month',
     climate.zone && `Zone ${climate.zone}`,
@@ -360,6 +361,7 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
               planned={p}
               name={plantsById.get(p.entry.id)?.label ?? p.entry.cultivarId}
               zone={plan.climate.zone}
+              planYear={plan.year}
               onChange={(patch) => updateEntry(plan.id, p.entry.id, patch)}
               onRemove={() => removeEntry(plan.id, p.entry.id)}
             />
@@ -374,7 +376,7 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
   }
   return tab === 'By date' ? (
     <div className={styles.byDate}>
-      <ListView schedule={schedule} plantsById={plantsById} mode="by-date" />
+      <ListView schedule={schedule} plantsById={plantsById} mode="by-date" planYear={plan.year} />
     </div>
   ) : (
     <CalendarView
@@ -383,6 +385,7 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
       plantsById={plantsById}
       className={styles.calendar}
       nameBars
+      planYear={plan.year}
     />
   );
 }

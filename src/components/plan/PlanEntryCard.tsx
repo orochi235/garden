@@ -28,13 +28,14 @@ interface Props {
   planned: PlannedEntry;
   name: string;
   zone: string | null;
+  planYear: number;
   onChange: (patch: Partial<Pick<PlanEntry, 'method' | 'outdoorDate'>>) => void;
   onRemove: () => void;
 }
 
-export function PlanEntryCard({ planned, name, zone, onChange, onRemove }: Props) {
+export function PlanEntryCard({ planned, name, zone, planYear, onChange, onRemove }: Props) {
   const titleId = useId();
-  const { entry, method, steps, flags } = planned;
+  const { entry, method, steps, flags, hasIdealDate } = planned;
   const crop = timingFor(entry.cropId, entry.cultivarId);
   const methods = Object.keys(crop?.methods ?? {}) as Method[];
   const outdoor = steps.find((s) => OUTDOOR_STEPS.includes(s.actionId));
@@ -85,7 +86,7 @@ export function PlanEntryCard({ planned, name, zone, onChange, onRemove }: Props
           {steps
             .filter((s) => s !== outdoor)
             .map((step) => (
-              <Step key={step.actionId} step={step} />
+              <Step key={step.actionId} step={step} planYear={planYear} />
             ))}
           {/* Present even with no date yet, so the field survives the first one typed. */}
           <li key="outdoor" className={stepClass(outdoor)}>
@@ -95,14 +96,14 @@ export function PlanEntryCard({ planned, name, zone, onChange, onRemove }: Props
               value={outdoor?.date ?? entry.outdoorDate ?? ''}
               onChange={(outdoorDate) => onChange({ outdoorDate })}
             />
-            {outdoor && <Basis step={outdoor} />}
+            {outdoor && <Basis step={outdoor} planYear={planYear} />}
             {entry.outdoorDate && (
               <button
                 type="button"
                 className={styles.reset}
                 onClick={() => onChange({ outdoorDate: undefined })}
               >
-                Reset to ideal date
+                {hasIdealDate ? 'Reset to ideal date' : 'Clear date'}
               </button>
             )}
           </li>
@@ -112,31 +113,31 @@ export function PlanEntryCard({ planned, name, zone, onChange, onRemove }: Props
   );
 }
 
-/** A past order can still be placed, so it isn't dimmed. */
+/** An order that can still be used isn't dimmed. */
 function stepClass(step: PlannedStep | undefined): string {
-  const past = step?.past && step.actionId !== 'order';
+  const past = step?.past && !step.overdue;
   return `${styles.step}${past ? ` ${styles.past}` : ''}`;
 }
 
-function Step({ step }: { step: PlannedStep }) {
+function Step({ step, planYear }: { step: PlannedStep; planYear: number }) {
   return (
     <li className={stepClass(step)}>
       <span>{step.label}</span>
       <span className={styles.date}>
-        {step.past && step.actionId === 'order' ? 'Order now' : formatDate(step.date)}
+        {step.overdue ? 'Order now' : formatDate(step.date, planYear)}
       </span>
-      <Basis step={step} />
+      <Basis step={step} planYear={planYear} />
     </li>
   );
 }
 
 /** How the date was counted, and the days it could be when there is more than one. */
-function Basis({ step }: { step: PlannedStep }) {
+function Basis({ step, planYear }: { step: PlannedStep; planYear: number }) {
   return (
     <span className={styles.basis}>
       {step.basis}
       {step.earliest !== step.latest &&
-        ` (${formatDate(step.earliest)} to ${formatDate(step.latest)})`}
+        ` (${formatDate(step.earliest, planYear)} to ${formatDate(step.latest, planYear)})`}
     </span>
   );
 }

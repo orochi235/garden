@@ -13,13 +13,15 @@ export interface CellPopoverProps {
   selection: Selection;
   plantsById: Map<string, SchedulePlantInput>;
   onClose: () => void;
+  planYear?: number;
 }
 
-export function CellPopover({ selection, plantsById, onClose }: CellPopoverProps) {
+export function CellPopover({ selection, plantsById, onClose, planYear }: CellPopoverProps) {
   useEscapeLayer(onClose);
 
   const actions = selection.kind === 'day' ? selection.actions : [selection.action];
-  const title = selection.kind === 'day' ? formatDate(selection.date) : `${selection.action.label}`;
+  const title =
+    selection.kind === 'day' ? formatDate(selection.date, planYear) : `${selection.action.label}`;
 
   return (
     <aside className={styles.panel} role="dialog" aria-label="Schedule details">
@@ -37,7 +39,7 @@ export function CellPopover({ selection, plantsById, onClose }: CellPopoverProps
               <div key={`${a.plantId}:${a.actionId}`} className={styles.row}>
                 <span className={styles.action}>{a.label}</span>
                 <span className={styles.plant}>{plantLabel(plantsById, a)}</span>
-                <span className={styles.window}>{formatDateAndWindow(a)}</span>
+                <span className={styles.window}>{formatDateAndWindow(a, planYear)}</span>
                 {a.conflicts.length > 0 && (
                   <span className={styles.conflict}>! {a.conflicts.join(' · ')}</span>
                 )}

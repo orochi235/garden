@@ -82,6 +82,12 @@ describe('opening the screen', () => {
     expect(screen.getByRole('button', { name: 'Use my location' })).toBeDefined();
   });
 
+  it('says in the summary when the frost dates are a zone estimate', () => {
+    setup({ climate: { ...FROSTS, source: 'zone' } });
+    const summary = 'Last frost Apr 20 · First frost Oct 14 · estimated from zone · Zone 6b';
+    expect(screen.getByRole('button', { name: new RegExp(summary) })).toBeDefined();
+  });
+
   it('closes on Escape', async () => {
     const { user } = setup();
     await user.keyboard('{Escape}');
@@ -275,6 +281,52 @@ describe('flags', () => {
     expect(sow.textContent).toContain('Mar 9');
     expect(sow.className).toContain('past');
     expect(harden.className).not.toContain('past');
+  });
+
+  it('shows a past order by its date once it is too late to sow', () => {
+    // The last day the tomato can be sown indoors is Apr 6.
+    vi.setSystemTime(new Date(2027, 3, 7));
+    setup({ crops: ['tomato.roma'] });
+    const [order] = within(card(TOMATO)).getAllByRole('listitem');
+    expect(order.textContent).toBe('Order seedsFeb 163 weeks before sowing');
+    expect(order.className).toContain('past');
+  });
+
+  it('offers to clear a date where there is no ideal one', async () => {
+    const { user } = setup({
+      climate: { ...EMPTY_CLIMATE, frostPattern: 'frost-free' },
+      crops: ['tomato.roma'],
+    });
+    choose(dateInput(TOMATO, 'Planting date'), '2027-03-01');
+    expect(screen.queryByRole('button', { name: 'Reset to ideal date' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Clear date' }));
+    expect(current().entries[0].outdoorDate).toBeUndefined();
+  });
+});
+
+describe('dates outside the plan year', () => {
+  // Garlic goes in around the first frost, which for a southern 2027 is in 2028.
+  const SOUTH: Climate = {
+    ...FROSTS,
+    hemisphere: 'south',
+    lastFrost: '09-20',
+    firstFrost: '05-10',
+  };
+
+  it('carry their year on the cards, by date, and in calendar details', async () => {
+    const { user } = setup({ climate: SOUTH, crops: ['garlic'] });
+    const panelText = () => screen.getByRole('tabpanel').textContent;
+    expect(rows('Garlic')[0]).toContain('Order clovesApr 26, 2028');
+    expect(rows('Garlic')[1]).toMatch(/\([A-Z][a-z]{2} \d+, 2028 to [A-Z][a-z]{2} \d+, 2028\)/);
+    await user.click(screen.getByRole('tab', { name: 'By date' }));
+    expect(panelText()).toContain('Apr 26, 2028');
+    expect(panelText()).toContain('May 17, 2028');
+    await user.click(screen.getByRole('tab', { name: 'Calendar' }));
+    await user.click(screen.getByRole('button', { name: 'Full season' }));
+    await user.click(screen.getAllByTitle('Garlic · Order cloves')[0]);
+    expect(screen.getByRole('dialog', { name: 'Schedule details' }).textContent).toContain(
+      'Apr 26, 2028',
+    );
   });
 });
 

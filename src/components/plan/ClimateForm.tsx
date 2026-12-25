@@ -56,6 +56,13 @@ export function ClimateForm({ climate, onChange }: Props) {
     };
   }, []);
 
+  /** Something was entered: what a running lookup finds is stale, and so is an old error. */
+  function edited() {
+    edits.current++;
+    setZoneError(null);
+    location.dismiss();
+  }
+
   function emit(next: Climate) {
     latest.current = next;
     onChange(next);
@@ -125,15 +132,13 @@ export function ClimateForm({ climate, onChange }: Props) {
   }
 
   function chooseZone(zone: string | null) {
-    edits.current++;
-    setZoneError(null);
+    edited();
     emit({ ...withoutEstimate(latest.current), zone });
     if (zone && inUS) void fillFromZone(zone);
   }
 
   function chooseUS(checked: boolean) {
-    edits.current++;
-    setZoneError(null);
+    edited();
     setUsChecked(checked);
     if (!checked) {
       if (latest.current.source === 'zone') emit(withoutEstimate(latest.current));
@@ -202,7 +207,7 @@ export function ClimateForm({ climate, onChange }: Props) {
             <select
               value={climate.hemisphere}
               onChange={(e) => {
-                edits.current++;
+                edited();
                 emit({ ...latest.current, hemisphere: e.target.value as Climate['hemisphere'] });
               }}
             >
@@ -229,7 +234,9 @@ export function ClimateForm({ climate, onChange }: Props) {
         {inUS && climate.source === 'zone' && found?.estimate && (
           <p>
             Estimate for zone {climate.zone}: last frost is usually between{' '}
-            {shortDate(found.estimate.lastRange[0])} and {shortDate(found.estimate.lastRange[1])}.
+            {shortDate(found.estimate.lastRange[0])} and {shortDate(found.estimate.lastRange[1])},
+            and first frost between {shortDate(found.estimate.firstRange[0])} and{' '}
+            {shortDate(found.estimate.firstRange[1])}.
           </p>
         )}
         {inUS && noDates && climate.frostPattern === 'seasonal' && found && !found.estimate && (
@@ -245,7 +252,7 @@ export function ClimateForm({ climate, onChange }: Props) {
             id={`${id}-${field}`}
             label={field === 'lastFrost' ? 'Last frost' : 'First frost'}
             value={climate[field]}
-            onEdit={() => edits.current++}
+            onEdit={edited}
             onPartly={(is) => {
               partly.current[field] = is;
             }}

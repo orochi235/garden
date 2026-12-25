@@ -231,8 +231,33 @@ describe('typed frost dates', () => {
   });
 });
 
+describe('an old lookup error', () => {
+  const FAILED = "Couldn't load the weather station list. Type your frost dates instead.";
+  const REFUSED = "Couldn't get your location. Type your frost dates instead.";
+
+  it('goes once a date is typed after a failed location', async () => {
+    getCurrentPosition.mockImplementation((_, fail) => fail({ code: 1, PERMISSION_DENIED: 1 }));
+    const { user } = setup();
+    await user.click(useLocation());
+    expect(await screen.findByText(REFUSED)).toBeTruthy();
+    await user.selectOptions(field('Last frost month'), '05');
+    expect(screen.queryByText(REFUSED)).toBeNull();
+  });
+
+  it('goes once a date is typed after a failed zone estimate', async () => {
+    fetchStations.mockRejectedValueOnce(new Error('offline'));
+    const { user } = setup();
+    await user.selectOptions(zoneSelect(), '7');
+    expect(await screen.findByText(FAILED)).toBeTruthy();
+    await user.type(field('First frost day'), '1');
+    expect(screen.queryByText(FAILED)).toBeNull();
+  });
+});
+
 describe('zone', () => {
-  const ESTIMATE = 'Estimate for zone 7: last frost is usually between Apr 2 and Apr 29.';
+  const ESTIMATE =
+    'Estimate for zone 7: last frost is usually between Apr 2 and Apr 29, ' +
+    'and first frost between Oct 25 and Oct 25.';
 
   it('fills an estimate for a US garden with no dates', async () => {
     const { user } = setup();

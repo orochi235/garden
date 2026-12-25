@@ -36,9 +36,9 @@ export function ScheduleView({ plants, defaultTab = 'list' }: ScheduleViewProps)
         <>
           <ScheduleTabs active={tab} onChange={setTab} />
           {tab === 'list' ? (
-            <ListView schedule={schedule} plantsById={plantsById} />
+            <ListView schedule={schedule} plantsById={plantsById} planYear={year} />
           ) : (
-            <CalendarView key={year} schedule={schedule} plantsById={plantsById} />
+            <CalendarView key={year} schedule={schedule} plantsById={plantsById} planYear={year} />
           )}
         </>
       )}

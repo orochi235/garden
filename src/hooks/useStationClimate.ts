@@ -52,7 +52,11 @@ function position(): Promise<GeolocationCoordinates | null> {
  * there is none to report: the lookup failed, or the component has unmounted. The coordinates are
  * used for that one search and then dropped.
  */
-export function useStationClimate(): State & { run(): Promise<Climate | null> } {
+export function useStationClimate(): State & {
+  run(): Promise<Climate | null>;
+  /** Drops the message a failed lookup left. */
+  dismiss(): void;
+} {
   const [state, setState] = useState<State>({ status: 'idle', message: null, place: null });
   const mounted = useRef(true);
 
@@ -85,5 +89,11 @@ export function useStationClimate(): State & { run(): Promise<Climate | null> } 
     return climateFromStation(nearest.station);
   }, []);
 
-  return { ...state, run };
+  const dismiss = useCallback(() => {
+    setState((was) =>
+      was.status === 'error' ? { status: 'idle', message: null, place: null } : was,
+    );
+  }, []);
+
+  return { ...state, run, dismiss };
 }

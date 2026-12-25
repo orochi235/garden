@@ -14,6 +14,8 @@ export interface ListViewProps {
   defaultMode?: ListMode;
   /** Fixes the mode, and leaves out the control that switches it. */
   mode?: ListMode;
+  /** The plan's year. A date in another year says which. */
+  planYear?: number;
 }
 
 export function ListView({
@@ -21,6 +23,7 @@ export function ListView({
   plantsById,
   defaultMode = 'by-date',
   mode: fixedMode,
+  planYear,
 }: ListViewProps) {
   const [chosen, setMode] = useState<ListMode>(defaultMode);
   const mode = fixedMode ?? chosen;
@@ -46,11 +49,11 @@ export function ListView({
       )}
 
       {mode === 'flat' ? (
-        <FlatList schedule={schedule} plantsById={plantsById} />
+        <FlatList schedule={schedule} plantsById={plantsById} planYear={planYear} />
       ) : mode === 'by-date' ? (
-        <ByDateList schedule={schedule} plantsById={plantsById} />
+        <ByDateList schedule={schedule} plantsById={plantsById} planYear={planYear} />
       ) : (
-        <ByPlantList schedule={schedule} plantsById={plantsById} />
+        <ByPlantList schedule={schedule} plantsById={plantsById} planYear={planYear} />
       )}
     </div>
   );
@@ -79,15 +82,17 @@ function ToggleBtn({
 function FlatList({
   schedule,
   plantsById,
+  planYear,
 }: {
   schedule: Schedule;
   plantsById: Map<string, SchedulePlantInput>;
+  planYear?: number;
 }) {
   return (
     <div className={styles.list}>
       {schedule.actions.map((a) => (
         <div key={`${a.plantId}:${a.actionId}`} className={styles.row}>
-          <RowDate action={a} />
+          <RowDate action={a} planYear={planYear} />
           <span className={styles.action}>{a.label}</span>
           <span className={styles.plant}>· {labelFor(plantsById, a)}</span>
           {a.conflicts.length > 0 && (
@@ -104,22 +109,26 @@ function FlatList({
 function ByDateList({
   schedule,
   plantsById,
+  planYear,
 }: {
   schedule: Schedule;
   plantsById: Map<string, SchedulePlantInput>;
+  planYear?: number;
 }) {
   const groups = groupByDate(schedule.actions);
   return (
     <div>
       {groups.map((g) => (
         <div key={g.date} className={styles.section}>
-          <div className={styles.sectionTitle}>{formatDate(g.date)}</div>
+          <div className={styles.sectionTitle}>{formatDate(g.date, planYear)}</div>
           {g.actions.map((a) => (
             <div key={`${a.plantId}:${a.actionId}`} className={styles.row}>
               <span className={styles.action}>{a.label}</span>
               <span className={styles.plant}>· {labelFor(plantsById, a)}</span>
               {barSpan(a).to > a.date && (
-                <span className={styles.plant}>(window ends {formatDate(barSpan(a).to)})</span>
+                <span className={styles.plant}>
+                  (window ends {formatDate(barSpan(a).to, planYear)})
+                </span>
               )}
               {a.conflicts.length > 0 && (
                 <span className={styles.conflict} title={a.conflicts.join('\n')}>
@@ -137,9 +146,11 @@ function ByDateList({
 function ByPlantList({
   schedule,
   plantsById,
+  planYear,
 }: {
   schedule: Schedule;
   plantsById: Map<string, SchedulePlantInput>;
+  planYear?: number;
 }) {
   const groups = groupByPlant(schedule.actions);
   return (
@@ -151,7 +162,7 @@ function ByPlantList({
           </div>
           {g.actions.map((a) => (
             <div key={`${a.plantId}:${a.actionId}`} className={styles.row}>
-              <RowDate action={a} />
+              <RowDate action={a} planYear={planYear} />
               <span className={styles.action}>{a.label}</span>
               {a.conflicts.length > 0 && (
                 <span className={styles.conflict} title={a.conflicts.join('\n')}>
@@ -166,8 +177,8 @@ function ByPlantList({
   );
 }
 
-function RowDate({ action }: { action: ResolvedAction }) {
-  return <span className={styles.date}>{formatDateAndWindow(action)}</span>;
+function RowDate({ action, planYear }: { action: ResolvedAction; planYear?: number }) {
+  return <span className={styles.date}>{formatDateAndWindow(action, planYear)}</span>;
 }
 
 function labelFor(

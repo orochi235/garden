@@ -19,6 +19,7 @@ export type EntryFlag =
 export interface PlannedStep extends ResolvedAction {
   basis: string; // how the date was counted
   past: boolean;
+  overdue: boolean; // only an order: past, but what it brings can still be sown or planted
 }
 
 export interface PlannedEntry {
@@ -26,6 +27,7 @@ export interface PlannedEntry {
   method: Method | null;
   steps: PlannedStep[]; // in date order
   flags: EntryFlag[];
+  hasIdealDate: boolean; // false leaves nothing to return to without an override
 }
 
 export type TimingLookup = (cropId: string, cultivarId: string) => CropTiming | undefined;
@@ -53,7 +55,13 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
     crop && (entry.method && crop.methods[entry.method] ? entry.method : crop.defaultMethod);
   const timing = method && crop?.methods[method];
   if (!crop || !method || !timing || (method === 'indoors' && !timing.weeksIndoors)) {
-    return { entry, method: null, steps: [], flags: [...flags, 'no-timing'] };
+    return {
+      entry,
+      method: null,
+      steps: [],
+      flags: [...flags, 'no-timing'],
+      hasIdealDate: false,
+    };
   }
 
   const { zone } = ctx.climate;
@@ -64,7 +72,7 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
   const frost = resolveFrostDates(ctx.climate, ctx.year);
   const frostDate = timing.outdoor.anchor === 'last-frost' ? frost.lastFrost : frost.firstFrost;
   if (!frostDate && !entry.outdoorDate) {
-    return { entry, method, steps: [], flags: [...flags, 'needs-date'] };
+    return { entry, method, steps: [], flags: [...flags, 'needs-date'], hasIdealDate: false };
   }
 
   const rules = compileRules(method, timing, entry.outdoorDate, frostDate, ctx.orderLeadWeeks);
@@ -86,7 +94,15 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
       ...a,
       basis: rules[sequence.indexOf(a.actionId)].basis,
       past: a.date < ctx.today,
+      overdue: false,
     }));
+
+  // An order comes first, and the step it feeds second.
+  const fed = steps.find((s) => s.actionId === sequence[1]);
+  const order = steps.find((s) => s.actionId === sequence[0]);
+  if (fed && order?.past) {
+    order.overdue = ctx.today <= fed.date || ctx.today <= fed.latest;
+  }
 
   const outdoor = steps.find((s) => s.actionId === sequence[sequence.length - 1]);
   if (outdoor && outdoor.date < outdoor.earliest) {
@@ -96,7 +112,7 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
     flags.push(timing.outdoor.anchor === 'first-frost' ? 'outside-window' : 'after-window');
   }
 
-  return { entry, method, steps, flags };
+  return { entry, method, steps, flags, hasIdealDate: frostDate !== undefined };
 }
 
 export function toSchedule(planned: PlannedEntry[]): Schedule {
