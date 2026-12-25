@@ -20,18 +20,19 @@
 
 import { execFileSync } from 'node:child_process';
 import {
-  createWriteStream,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { get } from 'node:https';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { download } from './download.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..', '..');
@@ -60,38 +61,13 @@ function tempFToZone(tempF) {
   return `${Math.floor(half / 2) + 1}${half % 2 ? 'b' : 'a'}`;
 }
 
-// ---------- Generic download helper ----------
-
-function downloadFollow(url, destPath, depth = 0) {
-  if (depth > 5) throw new Error('too many redirects');
-  return new Promise((resolve, reject) => {
-    const req = get(url, (res) => {
-      if (res.statusCode && res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
-        res.resume();
-        downloadFollow(res.headers.location, destPath, depth + 1).then(resolve, reject);
-        return;
-      }
-      if (res.statusCode !== 200) {
-        reject(new Error(`HTTP ${res.statusCode} for ${url}`));
-        res.resume();
-        return;
-      }
-      const out = createWriteStream(destPath);
-      res.pipe(out);
-      out.on('finish', () => out.close(() => resolve()));
-      out.on('error', reject);
-    });
-    req.on('error', reject);
-  });
-}
-
 // ---------- NOAA ingest ----------
 
 async function ensureNoaaTarball() {
   mkdirSync(CACHE_DIR, { recursive: true });
   if (existsSync(NOAA_TAR_PATH) && statSync(NOAA_TAR_PATH).size > 1_000_000) return;
   console.log(`[noaa] fetch ${NOAA_TAR_URL}`);
-  await downloadFollow(NOAA_TAR_URL, NOAA_TAR_PATH);
+  await download(NOAA_TAR_URL, NOAA_TAR_PATH);
   console.log(
     `[noaa] wrote ${NOAA_TAR_PATH} (${(statSync(NOAA_TAR_PATH).size / 1e6).toFixed(1)} MB)`,
   );
@@ -99,9 +75,13 @@ async function ensureNoaaTarball() {
 
 function ensureNoaaExtracted() {
   if (existsSync(NOAA_EXTRACT_DIR) && readdirSync(NOAA_EXTRACT_DIR).length > 100) return;
-  mkdirSync(NOAA_EXTRACT_DIR, { recursive: true });
   console.log(`[noaa] extract ${NOAA_TAR_PATH} -> ${NOAA_EXTRACT_DIR}`);
-  execFileSync('tar', ['-xzf', NOAA_TAR_PATH, '-C', NOAA_EXTRACT_DIR], { stdio: 'inherit' });
+  // Under another name until it is whole, as an interrupted run's files would be reused.
+  const part = `${NOAA_EXTRACT_DIR}.part`;
+  for (const dir of [part, NOAA_EXTRACT_DIR]) rmSync(dir, { recursive: true, force: true });
+  mkdirSync(part);
+  execFileSync('tar', ['-xzf', NOAA_TAR_PATH, '-C', part], { stdio: 'inherit' });
+  renameSync(part, NOAA_EXTRACT_DIR);
 }
 
 function parseCsvLine(line) {
@@ -208,7 +188,7 @@ async function ensurePhzmRegion(region) {
   if (!existsSync(zipPath) || statSync(zipPath).size < 1000) {
     const url = `${PHZM_BASE}/phzm_${region}_grid_2023.zip`;
     console.log(`[phzm] fetch ${url}`);
-    await downloadFollow(url, zipPath);
+    await download(url, zipPath);
   }
   console.log(`[phzm] unzip ${zipPath}`);
   execFileSync('unzip', ['-o', zipPath, '-d', PHZM_DIR], { stdio: 'inherit' });
