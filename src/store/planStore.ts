@@ -33,6 +33,9 @@ function readPlan(name: string, value: unknown): Plan | null {
   }
 }
 
+/** Whether a write has been refused since `flushPlans` last answered. */
+let refused = false;
+
 /**
  * `localStorage`, except that it never writes over or deletes a record that
  * isn't a plan. The check is made as the write lands, so it covers a write that
@@ -54,6 +57,8 @@ function keepOut(key: string): boolean {
   const held = readLocal(key);
   const name = key.slice(PREFIX.length);
   if (held === undefined || readPlan(name, held)) return false;
+  // Refused quietly: a rejected write would stay queued and be tried forever.
+  refused = true;
   forget(name);
   return true;
 }
@@ -212,7 +217,13 @@ export function useCurrentPlan(): Plan | null {
   return usePlanStore((s) => s.plans.find((p) => p.id === s.currentPlanId) ?? null);
 }
 
-/** Writes anything still waiting. False when some of it couldn't be saved. */
-export function flushPlans(): Promise<boolean> {
-  return records.flush();
+/**
+ * Writes anything still waiting. False when some of it couldn't be saved,
+ * including a write refused since the last call.
+ */
+export async function flushPlans(): Promise<boolean> {
+  const written = await records.flush();
+  const saved = written && !refused;
+  refused = false;
+  return saved;
 }

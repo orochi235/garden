@@ -269,7 +269,7 @@ describe('another tab', () => {
     await mod.flushPlans();
     act();
     otherTab('future', NEWER);
-    await mod.flushPlans();
+    expect(await mod.flushPlans()).toBe(false);
     expect(stored('future')).toBe(NEWER);
     expect(state().plans).toEqual([]);
     expect(state().currentPlanId).toBeNull();
@@ -280,8 +280,30 @@ describe('another tab', () => {
     await mod.flushPlans();
     localStorage.setItem(`${PREFIX}future`, NEWER);
     state().updatePlan('future', { name: 'mine' });
-    await mod.flushPlans();
+    expect(await mod.flushPlans()).toBe(false);
     expect(stored('future')).toBe(NEWER);
     expect(state().plans).toEqual([]);
+  });
+
+  it('reports a write refused before the flush, once', async () => {
+    state().addPlan(plan('future'));
+    await mod.flushPlans();
+    localStorage.setItem(`${PREFIX}future`, NEWER);
+    state().updatePlan('future', { name: 'mine' });
+    // The debounce writes on its own, and the refusal takes the plan away.
+    await vi.waitFor(() => expect(state().plans).toEqual([]));
+    expect(await mod.flushPlans()).toBe(false);
+    expect(await mod.flushPlans()).toBe(true);
+  });
+
+  it('keeps a plan it deletes while an edit here is still waiting to be written', async () => {
+    state().addPlan(plan('a'));
+    await mod.flushPlans();
+    state().updatePlan('a', { name: 'mine' });
+    otherTab('a', null);
+    expect(await mod.flushPlans()).toBe(true);
+    expect(names()).toEqual(['mine']);
+    expect(state().currentPlanId).toBe('a');
+    expect(JSON.parse(stored('a') as string).name).toBe('mine');
   });
 });
