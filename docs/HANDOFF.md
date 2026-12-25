@@ -7,21 +7,16 @@ been deferred". Taken to mean the season planner's deferred work, not the older 
 pushed (`git log --oneline origin/main..HEAD`). It was done in two batches, each reviewed and fixed. A review
 of all the fixes at `d7f33f4` left nothing open and found that data saved by the live version opens intact.
 
-One round is left: the five items in the ledger's `last-fix-brief.md`. An agent (`af048fb955aa29736`) was sent
-to do them from `d7f33f4`, and writes `last-fix-report.md` when it finishes.
+The last five fixes, from the ledger's `last-fix-brief.md`, are in `c66b3d4` and `b040b4f`, and every fleet check
+passed at `b040b4f`. A review of them was sent out on 2026-12-25; the end of the ledger's `progress.md` says how it went.
 
 **Next:**
 
-1. See whether that agent is still running (`ListAgents`), and leave the code alone while it is. If it's
-   gone with no report, check `git status` and `git log`, and finish the brief.
-2. Have its diff reviewed, with `re-reviewer-contract.md` from the ledger. Look hardest at anything that deletes or
-   overwrites saved data.
-3. Ask Mike whether to push, which deploys. He approved the last push, not this one. It's worth doing soon:
+1. If `progress.md` has no result for that review, run it again: the diff is `review-last-fixes.diff`.
+2. Fix what it found, then ask Mike whether to push, which deploys. He approved the last push, not this one. It's worth doing soon:
    the live site goes blank when browser storage is full, saves the default garden over one it can't read, and
    can lose a planted custom cultivar's details on reload.
-4. Watch the deploy, then update this file.
-
-The number that moves is items left in `last-fix-brief.md`, out of 5; its report says which are done.
+3. Watch the deploy, then update this file.
 
 **Waiting on Mike:**
 
@@ -35,7 +30,7 @@ The number that moves is items left in `last-fix-brief.md`, out of 5; its report
 
 - Fennel is sown indoors a week earlier than before.
 - A custom cultivar in a loaded file replaces one of the gardener's with the same id. The app names it first.
-- Escape on the question about keeping a collection will cancel the whole load (not yet told).
+- Escape on the question about keeping a collection cancels the whole load.
 - Sage, thyme, and mint count as warm-season in the Almanac, by their dates (not told).
 - Undo can still revert collection edits. It's in the TODO.
 - Nobody has tried the save messages with a real screen reader.
