@@ -1,5 +1,5 @@
 import type { ResolvedAction, Schedule } from '@eric/planner';
-import { Fragment, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import type { SchedulePlantInput } from '../ScheduleView';
 import type { ColorEncoding } from './barColors';
 import styles from './CalendarView.module.css';
@@ -170,7 +170,7 @@ export function CalendarView({
         </span>
       </div>
 
-      <div className={styles.gridArea}>
+      <div className={`${styles.gridArea} ${selection ? styles.withDetails : ''}`}>
         {monthsToRender.map((shown) => {
           const { year, month } = shown;
           const select = (next: Selection) => {
@@ -178,7 +178,7 @@ export function CalendarView({
             setSelectedMonth(shown);
           };
           return (
-            <Fragment key={`${year}-${month}`}>
+            <div key={`${year}-${month}`} className={styles.monthRow}>
               <MonthGrid
                 year={year}
                 month={month}
@@ -204,7 +204,7 @@ export function CalendarView({
                   onClose={() => setSelection(null)}
                 />
               )}
-            </Fragment>
+            </div>
           );
         })}
       </div>

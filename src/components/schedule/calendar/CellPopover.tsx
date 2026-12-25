@@ -20,7 +20,7 @@ export interface CellPopoverProps {
 export function CellPopover({ selection, plantsById, onClose, planYear }: CellPopoverProps) {
   useEscapeLayer(onClose);
   const pinned = useRef<HTMLDivElement>(null);
-  // Below the month, they can open out of sight.
+  // They can open out of sight, below the month most of all.
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new selection moves or refills them.
   useEffect(() => {
     pinned.current?.scrollIntoView?.({ block: 'nearest' });
@@ -32,7 +32,6 @@ export function CellPopover({ selection, plantsById, onClose, planYear }: CellPo
 
   return (
     <aside className={styles.panel} role="dialog" aria-label="Schedule details">
-      {/* Stays in view when the calendar behind it is scrolled down many months. */}
       <div ref={pinned} className={styles.pinned}>
         <div className={styles.header}>
           <div className={styles.title}>{title}</div>

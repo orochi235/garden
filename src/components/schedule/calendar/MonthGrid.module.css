@@ -30,6 +30,7 @@
 }
 
 .cell {
+  container-type: inline-size;
   background: var(--color-panel);
   padding: 3px 3px 6px;
   min-height: 78px;
@@ -95,6 +96,16 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   cursor: pointer;
+}
+/* Too narrow for words, so the color alone shows. Screen readers still get the text. */
+@container (max-width: 56px) {
+  .barLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 .barOverdue {
   opacity: 0.5;

@@ -188,9 +188,11 @@ function Bar({ placement, today, colorEncoding, onSelect, label }: BarProps) {
         onSelect(action);
       }}
     >
-      {continuationLeft ? '…' : ''}
-      {label}
-      {continuationRight ? '…' : ''}
+      <span className={styles.barLabel}>
+        {continuationLeft ? '…' : ''}
+        {label}
+        {continuationRight ? '…' : ''}
+      </span>
     </div>
   );
 }

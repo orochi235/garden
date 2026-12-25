@@ -1,5 +1,4 @@
 .root {
-  /* A narrow calendar puts a day's details below its month: see CellPopover. */
   container-type: inline-size;
   position: relative;
   display: flex;
@@ -7,8 +6,8 @@
   gap: 8px;
   min-height: 400px;
   /* Lock a stable width so cells are equal across months regardless of
-     bar text. The dialog (min/max 560/800px) will expand to fit. */
-  width: 720px;
+     bar text. */
+  width: 960px;
   max-width: 100%;
 }
 .controls {
@@ -36,6 +35,7 @@
 }
 .nav {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 4px;
   align-items: center;
 }
@@ -79,6 +79,19 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+/* A month, and the details of a day in it: beside it where there is room for both, or below it.
+   While details are open, every month makes room for them, so that all are the same width. */
+.monthRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@container (min-width: 860px) {
+  .withDetails .monthRow {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
 }
 
 .empty {
