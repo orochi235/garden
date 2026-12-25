@@ -12,11 +12,13 @@
   a separate repo"
 - On the build plan, 2026-12-23: "approved, go with subagent-driven"
 - 2026-12-24, asked whether to run Task 4's data build here and to merge `origin/main`: "yes to both"
+- 2026-12-24, on Brussels sprouts, late dates, and the second merge: "the answer to your prior 3 questions
+  is yes"
 
 **State:** Tasks 1 to 9 of 12 are built, reviewed, and committed on `main`, along with `origin/main`'s cut
-fix. The Plan screen is in the app: the 📅 button, or "Plan a season" in the welcome dialog. Placed plants
-still use the old schedule rules. Nothing has been pushed. Task 10 was dispatched on 2026-12-24: its line
-in the ledger says how far it got.
+fix. The Plan screen is in the app: the 📅 button, or "Plan a season" in the welcome dialog. Task 10,
+which moved placed plants onto the plan's rules and deleted the old engine, is committed at `088e924` but
+not reviewed. Nothing has been pushed. No agents are running.
 
 - Design: `docs/superpowers/specs/2026-12-23-season-planner-design.md`
 - Plan: `docs/superpowers/plans/2026-12-23-season-planner.md`
@@ -24,8 +26,9 @@ in the ledger says how far it got.
   holds every ruling with its reason, the deferred minor findings for the final review, and notes to
   carry into later tasks (search it for "Carry"). Read it before dispatching anything.
 
-**Next:** Task 10, placed plants on the new rules, with `superpowers:subagent-driven-development`. Mike
-picked that so a second agent checks each task. Then Tasks 11 and 12, and the final review of the whole
+**Next:** with `superpowers:subagent-driven-development` (Mike picked it so a second agent checks each
+task), finish Task 10: look at its `task-10-*.png` screenshots, rule on the concerns at the end of the
+ledger, and dispatch its review, whose diff file is already written. Then Tasks 11 and 12, and the final review of the whole
 branch, which works through every "minor (deferred)" line in the ledger. Agents have all run on Sonnet;
 they read `implementer-contract.md`, `reviewer-contract.md`, and `re-reviewer-contract.md` in the ledger
 directory.
