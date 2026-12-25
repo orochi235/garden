@@ -141,6 +141,11 @@
 .basis {
   color: var(--color-text-muted);
 }
+.midpoint {
+  grid-column: 3;
+  color: var(--color-text-muted);
+  font-style: italic;
+}
 .past {
   opacity: 0.5;
 }

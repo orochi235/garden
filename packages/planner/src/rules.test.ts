@@ -231,6 +231,44 @@ describe('planEntry ideal date', () => {
   });
 });
 
+describe('planEntry midpoint ideals', () => {
+  const vague: CropTiming = {
+    ...tomato,
+    cropId: 'vague',
+    methods: {
+      indoors: {
+        outdoor: {
+          anchor: 'last-frost',
+          weeks: { min: 0, ideal: 1, max: 2, idealIsMidpoint: true },
+        },
+        weeksIndoors: { min: 6, ideal: 7, max: 8, idealIsMidpoint: true },
+      },
+      direct: { outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 1, max: 1 } } },
+    },
+  };
+  const marked = (entry: Partial<PlanEntry> = {}, ctx: Partial<PlanContext> = {}) =>
+    plan('vague', entry, { timingFor: () => vague, ...ctx })
+      .steps.filter((s) => s.midpoint)
+      .map((s) => s.actionId);
+
+  it('marks the sowing indoors and the outdoor step', () => {
+    expect(marked()).toEqual(['sow', 'transplant']);
+  });
+
+  it('keeps only the sowing marked once the outdoor date is set by hand', () => {
+    expect(marked({ outdoorDate: '2027-06-01' })).toEqual(['sow']);
+    expect(marked({ outdoorDate: '2027-06-01' }, { climate: frostFree })).toEqual(['sow']);
+  });
+
+  it('goes by the method in use', () => {
+    expect(marked({ method: 'direct' })).toEqual([]);
+  });
+
+  it('marks nothing where a source names the ideal', () => {
+    expect(plan('tomato').steps.some((s) => s.midpoint)).toBe(false);
+  });
+});
+
 describe('planEntry flags', () => {
   it('asks for a date where there is no frost date', () => {
     const planned = plan('tomato', {}, { climate: frostFree });

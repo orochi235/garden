@@ -304,6 +304,42 @@ describe('flags', () => {
   });
 });
 
+describe('ideal dates that are the middle of a range', () => {
+  const OUTDOOR = 'Our sources give a range. This date is the middle of it.';
+  const INDOORS = 'Our sources give a range of weeks indoors. This date uses the middle.';
+  const step = (name: string, label: string) => {
+    const found = within(card(name))
+      .getAllByRole('listitem')
+      .find((li) => li.textContent?.startsWith(label));
+    if (!found) throw new Error(`no ${label} step`);
+    return found;
+  };
+
+  // Artichoke is a midpoint both ways, sunflower only outdoors, celeriac only indoors.
+  it('says so beside each such step, and nowhere else', () => {
+    setup({ crops: ['artichoke', 'sunflower', 'celeriac', 'tomato.roma'] });
+    expect(step('Artichoke', 'Transplant outdoors').textContent).toContain(OUTDOOR);
+    expect(step('Artichoke', 'Sow indoors').textContent).toContain(INDOORS);
+    expect(step('Sunflower', 'Sow outdoors').textContent).toContain(OUTDOOR);
+    expect(step('Celeriac', 'Sow indoors').textContent).toContain(INDOORS);
+    expect(card('Sunflower').textContent).not.toContain(INDOORS);
+    expect(card('Celeriac').textContent).not.toContain(OUTDOOR);
+    expect(card(TOMATO).textContent).not.toContain('Our sources give a range');
+  });
+
+  it('drops the outdoor note once the date is set by hand, and keeps the indoor one', () => {
+    setup({ crops: ['artichoke'] });
+    choose(dateInput('Artichoke'), '2027-05-01');
+    expect(card('Artichoke').textContent).not.toContain(OUTDOOR);
+    expect(step('Artichoke', 'Sow indoors').textContent).toContain(INDOORS);
+  });
+
+  it('says nothing on a card with no date', () => {
+    setup({ climate: { ...EMPTY_CLIMATE, frostPattern: 'frost-free' }, crops: ['artichoke'] });
+    expect(card('Artichoke').textContent).not.toContain('Our sources give a range');
+  });
+});
+
 describe('dates outside the plan year', () => {
   // Garlic goes in around the first frost, which for a southern 2027 is in 2028.
   const SOUTH: Climate = {

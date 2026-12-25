@@ -97,6 +97,7 @@ export function PlanEntryCard({ planned, name, zone, planYear, onChange, onRemov
               onChange={(outdoorDate) => onChange({ outdoorDate })}
             />
             {outdoor && <Basis step={outdoor} planYear={planYear} />}
+            {outdoor?.midpoint && <MidpointNote step={outdoor} />}
             {entry.outdoorDate && (
               <button
                 type="button"
@@ -127,7 +128,19 @@ function Step({ step, planYear }: { step: PlannedStep; planYear: number }) {
         {step.overdue ? 'Order now' : formatDate(step.date, planYear)}
       </span>
       <Basis step={step} planYear={planYear} />
+      {step.midpoint && <MidpointNote step={step} />}
     </li>
+  );
+}
+
+/** Says a date is not one any source picked. */
+function MidpointNote({ step }: { step: PlannedStep }) {
+  return (
+    <span className={styles.midpoint}>
+      {step.actionId === 'sow'
+        ? 'Our sources give a range of weeks indoors. This date uses the middle.'
+        : 'Our sources give a range. This date is the middle of it.'}
+    </span>
   );
 }
 

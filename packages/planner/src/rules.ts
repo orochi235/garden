@@ -19,6 +19,7 @@ export type EntryFlag =
 export interface PlannedStep extends ResolvedAction {
   basis: string; // how the date was counted
   past: boolean;
+  midpoint: boolean; // dated from the middle of the sources' range, as none names an ideal
   overdue: boolean; // only an order: past, but what it brings can still be sown or planted
 }
 
@@ -42,6 +43,7 @@ export interface PlanContext {
 
 interface Rule extends ActionDef {
   basis: string;
+  midpoint?: boolean;
 }
 
 const DEFAULT_HARDEN_OFF_DAYS = 7;
@@ -90,12 +92,10 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
       (a, b) =>
         a.date.localeCompare(b.date) || sequence.indexOf(a.actionId) - sequence.indexOf(b.actionId),
     )
-    .map((a) => ({
-      ...a,
-      basis: rules[sequence.indexOf(a.actionId)].basis,
-      past: a.date < ctx.today,
-      overdue: false,
-    }));
+    .map((a) => {
+      const { basis, midpoint = false } = rules[sequence.indexOf(a.actionId)];
+      return { ...a, basis, midpoint, past: a.date < ctx.today, overdue: false };
+    });
 
   // An order comes first, and the step it feeds second.
   const fed = steps.find((s) => s.actionId === sequence[1]);
@@ -155,6 +155,7 @@ function compileRules(
     id: 'sow',
     label: 'Sow indoors',
     basis: relative(-toDays(weeks.ideal), 'transplant'),
+    midpoint: weeks.idealIsMidpoint,
     constraints: [
       fromAction('lower', outdoorId, toDays(weeks.max)),
       fromAction('ideal', outdoorId, toDays(weeks.ideal)),
@@ -175,7 +176,7 @@ function outdoorTiming(
   { anchor, weeks }: MethodTiming['outdoor'],
   override: string | undefined,
   hasFrostDate: boolean,
-): Pick<Rule, 'basis' | 'constraints'> {
+): Pick<Rule, 'basis' | 'midpoint' | 'constraints'> {
   // planEntry stops short when there is neither a frost date nor an override.
   if (!hasFrostDate) {
     const onDate: Constraint['anchor'] = { kind: 'absolute', date: override as string };
@@ -188,6 +189,7 @@ function outdoorTiming(
   });
   return {
     basis: override ? 'your date' : relative(toDays(weeks.ideal), anchor.replace('-', ' ')),
+    midpoint: !override && weeks.idealIsMidpoint,
     constraints: [
       fromFrost('lower', weeks.min),
       override
