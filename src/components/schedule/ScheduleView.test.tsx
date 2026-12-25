@@ -83,4 +83,10 @@ describe('ScheduleView', () => {
     );
     expect(screen.getByText('No dates for: Lemongrass; does-not-exist')).toBeDefined();
   });
+
+  it("calls a skipped plant with a cleared label by its cultivar's name", () => {
+    setPlan(FROSTS);
+    render(<ScheduleView plants={[{ id: 'a', cultivarId: 'lemongrass', label: '' }]} />);
+    expect(screen.getByText('No dates for: Lemongrass')).toBeDefined();
+  });
 });

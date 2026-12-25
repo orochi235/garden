@@ -23,7 +23,7 @@ export function usePlacedSchedule(plants: SchedulePlantInput[]) {
     ...new Set(
       plants
         .filter((p) => skippedIds.has(p.id))
-        .map((p) => p.label ?? getCultivar(p.cultivarId)?.name ?? p.cultivarId),
+        .map((p) => p.label || (getCultivar(p.cultivarId)?.name ?? p.cultivarId)),
     ),
   ];
   const { frostPattern, lastFrost } = (plan ?? NO_PLAN).climate;
