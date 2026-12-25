@@ -1,4 +1,5 @@
 import type { ResolvedAction } from '@eric/planner';
+import { barSpan } from './calendar/calendarLayout';
 
 export interface DateGroup {
   date: string;
@@ -72,9 +73,12 @@ export function formatWindow(earliest: string, latest: string): string {
   return `${formatDate(earliest)} – ${formatDate(latest)}`;
 }
 
-/** Default target transplant date: today + 2 months, ISO yyyy-mm-dd. */
-export function defaultTargetDate(): string {
-  const d = new Date();
-  d.setMonth(d.getMonth() + 2);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** An action's date, with its window beside it, naming neither end of the window twice. */
+export function formatDateAndWindow(action: ResolvedAction): string {
+  const { date } = action;
+  const { from, to } = barSpan(action);
+  if (from === to) return formatDate(date);
+  if (date === from) return `${formatDate(date)} (to ${formatDate(to)})`;
+  if (date === to) return `${formatDate(date)} (from ${formatDate(from)})`;
+  return `${formatDate(date)} (${formatWindow(from, to)})`;
 }

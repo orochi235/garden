@@ -4,7 +4,7 @@ import { getCultivar } from '../../model/cultivars';
 import { barSpan } from './calendar/calendarLayout';
 import type { SchedulePlantInput } from './ScheduleView';
 import styles from './ScheduleView.module.css';
-import { formatDate, formatWindow, groupByDate, groupByPlant } from './scheduleViewModel';
+import { formatDate, formatDateAndWindow, groupByDate, groupByPlant } from './scheduleViewModel';
 
 type ListMode = 'flat' | 'by-date' | 'by-plant';
 
@@ -166,15 +166,8 @@ function ByPlantList({
   );
 }
 
-/** The action's date, with its window beside it when the date is one day of several. */
 function RowDate({ action }: { action: ResolvedAction }) {
-  const { from, to } = barSpan(action);
-  return (
-    <span className={styles.date}>
-      {formatDate(action.date)}
-      {from !== to && ` (${formatWindow(from, to)})`}
-    </span>
-  );
+  return <span className={styles.date}>{formatDateAndWindow(action)}</span>;
 }
 
 function labelFor(

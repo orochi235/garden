@@ -2,9 +2,8 @@ import type { ResolvedAction } from '@eric/planner';
 import { getCultivar } from '../../../model/cultivars';
 import { CloseButton, useEscapeLayer } from '../../modal/Modal';
 import type { SchedulePlantInput } from '../ScheduleView';
-import { formatDate, formatWindow } from '../scheduleViewModel';
+import { formatDate, formatDateAndWindow } from '../scheduleViewModel';
 import styles from './CellPopover.module.css';
-import { barSpan } from './calendarLayout';
 
 export type Selection =
   | { kind: 'day'; date: string; actions: ResolvedAction[] }
@@ -38,7 +37,7 @@ export function CellPopover({ selection, plantsById, onClose }: CellPopoverProps
               <div key={`${a.plantId}:${a.actionId}`} className={styles.row}>
                 <span className={styles.action}>{a.label}</span>
                 <span className={styles.plant}>{plantLabel(plantsById, a)}</span>
-                <span className={styles.window}>{dateAndWindow(a)}</span>
+                <span className={styles.window}>{formatDateAndWindow(a)}</span>
                 {a.conflicts.length > 0 && (
                   <span className={styles.conflict}>! {a.conflicts.join(' · ')}</span>
                 )}
@@ -49,11 +48,6 @@ export function CellPopover({ selection, plantsById, onClose }: CellPopoverProps
       </div>
     </aside>
   );
-}
-
-function dateAndWindow(a: ResolvedAction): string {
-  const { from, to } = barSpan(a);
-  return from === to ? formatDate(a.date) : `${formatDate(a.date)} (${formatWindow(from, to)})`;
 }
 
 function plantLabel(plantsById: Map<string, SchedulePlantInput>, a: ResolvedAction): string {

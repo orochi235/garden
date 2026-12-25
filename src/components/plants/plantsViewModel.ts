@@ -37,14 +37,20 @@ function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): 
   return schedule.actions.filter((a) => a.plantId === plantId);
 }
 
-function nextActionFor(actions: ResolvedAction[]): { name: string; date: string } | null {
-  if (actions.length === 0) return null;
-  // schedule.actions is pre-sorted by date; first match is the next action.
-  const a = actions[0];
-  return { name: a.label, date: a.date };
+function nextActionFor(
+  actions: ResolvedAction[],
+  today: string,
+): { name: string; date: string } | null {
+  // schedule.actions is pre-sorted by date; the first not yet past is the next.
+  const a = actions.find((action) => action.date >= today);
+  return a ? { name: a.label, date: a.date } : null;
 }
 
-export function buildPlantRows(garden: Garden, schedule: Pick<Schedule, 'actions'>): PlantRow[] {
+export function buildPlantRows(
+  garden: Garden,
+  schedule: Pick<Schedule, 'actions'>,
+  today: string,
+): PlantRow[] {
   const rows: PlantRow[] = [];
 
   for (const p of garden.plantings) {
@@ -68,7 +74,7 @@ export function buildPlantRows(garden: Garden, schedule: Pick<Schedule, 'actions
       iconImage: cv?.iconImage ?? null,
       x: p.x,
       y: p.y,
-      nextAction: nextActionFor(actions),
+      nextAction: nextActionFor(actions, today),
       allActions: actions,
     });
   }
@@ -95,7 +101,7 @@ export function buildPlantRows(garden: Garden, schedule: Pick<Schedule, 'actions
       iconImage: cv?.iconImage ?? null,
       x: null,
       y: null,
-      nextAction: nextActionFor(actions),
+      nextAction: nextActionFor(actions, today),
       allActions: actions,
     });
   }

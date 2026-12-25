@@ -14,10 +14,12 @@ function gardenWithOnePlanting() {
   return { garden, bed, planting, cv };
 }
 
+const TODAY = '2026-01-01';
+
 describe('buildPlantRows', () => {
   it('emits a row for each planting with kind="planting"', () => {
     const { garden, planting, bed, cv } = gardenWithOnePlanting();
-    const rows = buildPlantRows(garden, { actions: [] });
+    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
     expect(rows).toHaveLength(1);
     const row = rows[0];
     expect(row.id).toBe(planting.id);
@@ -44,7 +46,7 @@ describe('buildPlantRows', () => {
       label: 'x',
       icon: null,
     });
-    const rows = buildPlantRows(garden, { actions: [] });
+    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
     expect(rows).toHaveLength(1);
     expect(rows[0].name).toBe('does-not-exist');
     expect(rows[0].variety).toBeNull();
@@ -70,7 +72,7 @@ describe('buildPlantRows', () => {
     garden.zones.push(zone);
     const cv = getAllCultivars()[0];
     garden.plantings.push(createPlanting({ parentId: 'z1', x: 0, y: 0, cultivarId: cv.id }));
-    const rows = buildPlantRows(garden, { actions: [] });
+    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
     expect(rows[0].location).toBe('Zone X');
   });
 
@@ -78,7 +80,7 @@ describe('buildPlantRows', () => {
     const garden = createGarden({ name: 't', widthFt: 10, lengthFt: 10 });
     const cv = getAllCultivars()[0];
     garden.plantings.push(createPlanting({ parentId: 'ghost', x: 0, y: 0, cultivarId: cv.id }));
-    const rows = buildPlantRows(garden, { actions: [] });
+    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
     expect(rows[0].location).toBe('—');
   });
 
@@ -109,7 +111,7 @@ describe('buildPlantRows', () => {
       col: 0,
       labelOverride: null,
     });
-    const rows = buildPlantRows(garden, { actions: [] });
+    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
     expect(rows).toHaveLength(1);
     expect(rows[0].kind).toBe('seedling');
     expect(rows[0].id).toBe('s1');
@@ -130,7 +132,7 @@ describe('buildPlantRows', () => {
       col: null,
       labelOverride: null,
     });
-    const rows = buildPlantRows(garden, { actions: [] });
+    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
     expect(rows[0].location).toBe('—');
   });
 
@@ -170,11 +172,30 @@ describe('buildPlantRows', () => {
         },
       ],
     };
-    const rows = buildPlantRows(garden, schedule);
+    const rows = buildPlantRows(garden, schedule, TODAY);
     expect(rows).toHaveLength(1);
     expect(rows[0].nextAction).toEqual({ name: 'Sow', date: '2026-03-15' });
     expect(rows[0].allActions).toHaveLength(2);
     expect(rows[0].allActions[0].label).toBe('Sow');
     expect(rows[0].allActions[1].label).toBe('Transplant');
+  });
+
+  it('takes the next action from today on, keeping past ones in allActions', () => {
+    const { garden, planting } = gardenWithOnePlanting();
+    const step = (label: string, date: string) => ({
+      plantId: planting.id,
+      cultivarId: planting.cultivarId,
+      actionId: label,
+      label,
+      date,
+      earliest: date,
+      latest: date,
+      conflicts: [],
+    });
+    const actions = [step('Sow', '2026-03-15'), step('Transplant', '2026-05-01')];
+    const [row] = buildPlantRows(garden, { actions }, '2026-05-01');
+    expect(row.nextAction).toEqual({ name: 'Transplant', date: '2026-05-01' });
+    expect(row.allActions).toHaveLength(2);
+    expect(buildPlantRows(garden, { actions }, '2026-05-02')[0].nextAction).toBeNull();
   });
 });

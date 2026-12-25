@@ -57,7 +57,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - [ ] **What to call the plants.** The UI says seedables, cultivars, plants, plantings, and varieties in different places ("Search seedables…" in the nursery, "Cultivar ID" in the plant list).
 - [ ] **One segmented-control style.** The collection view toggle (green), Schedule's Flat / By date / By plant (light gray), and its List / Calendar tabs (underlined) each look different. A shared component needs a chosen look.
 - [ ] **Debug controls in the user sidebar.** The Debug section and the menu's "dev" dropdown show in every build. Both resets now ask first (2026-10-30); whether to hide them outside `import.meta.env.DEV` is open.
-- [ ] **The Schedule's default target date is two months out** (`defaultTargetDate` in `scheduleViewModel.ts`), which lands in late December this time of year. A frost-date-based default would need the Almanac's last-frost setting.
 - [ ] **Dates are formatted two ways:** `2026-12-29` in the plant list, "Dec 29" in the Schedule.
 
 ### Larger work

@@ -38,6 +38,14 @@
   color: var(--color-panel);
   border-color: var(--color-text);
 }
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--color-panel-border);
+}
 .tableWrap {
   overflow: auto;
   max-height: 70vh;

@@ -1,6 +1,6 @@
 import type { ResolvedAction } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
-import { formatWindow, groupByDate, groupByPlant } from './scheduleViewModel';
+import { formatDateAndWindow, formatWindow, groupByDate, groupByPlant } from './scheduleViewModel';
 
 const ACTIONS: ResolvedAction[] = [
   {
@@ -63,5 +63,33 @@ describe('formatWindow', () => {
   });
   it('returns a range when they differ', () => {
     expect(formatWindow('2026-03-19', '2026-04-02')).toBe('Mar 19 – Apr 2');
+  });
+});
+
+describe('formatDateAndWindow', () => {
+  const step = (date: string, earliest: string, latest: string) =>
+    formatDateAndWindow({
+      plantId: 'p',
+      cultivarId: 'c',
+      actionId: 'a',
+      label: 'A',
+      date,
+      earliest,
+      latest,
+      conflicts: [],
+    });
+
+  it('shows the window beside a date inside it', () => {
+    expect(step('2026-03-26', '2026-03-19', '2026-04-02')).toBe('Mar 26 (Mar 19 – Apr 2)');
+  });
+
+  it('does not repeat a date that opens or closes its window', () => {
+    expect(step('2026-03-19', '2026-03-19', '2026-04-02')).toBe('Mar 19 (to Apr 2)');
+    expect(step('2026-04-02', '2026-03-19', '2026-04-02')).toBe('Apr 2 (from Mar 19)');
+  });
+
+  it('shows only the date for a one-day window, or a date outside its window', () => {
+    expect(step('2026-03-19', '2026-03-19', '2026-03-19')).toBe('Mar 19');
+    expect(step('2026-05-01', '2026-03-19', '2026-04-02')).toBe('May 1');
   });
 });

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getAllCultivars } from '../../model/cultivars';
 import { createPlanting, createStructure } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
+import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { PlantsListView } from './PlantsListView';
 
@@ -233,5 +234,16 @@ describe('PlantsListView', () => {
     await user.click(row);
     expect(useUiStore.getState().appMode).toBe('garden');
     expect(useUiStore.getState().selectedIds).toEqual([planting.id]);
+  });
+
+  it('links to the Plan screen and names plants with no dates when no climate is set', async () => {
+    usePlanStore.setState({ plans: [], currentPlanId: null });
+    const { cv } = seedGarden();
+    render(<PlantsListView />);
+    expect(screen.getByText(`No dates for: ${cv.name}`)).toBeDefined();
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'Set your frost dates in the season plan' }));
+    expect(useUiStore.getState().planOpen).toBe(true);
   });
 });

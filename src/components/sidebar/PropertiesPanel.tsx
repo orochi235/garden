@@ -299,8 +299,13 @@ export function PropertiesPanel() {
                     <button type="button" onClick={() => setScheduleOpen((v) => !v)}>
                       Schedule
                     </button>
-                    {scheduleOpen && <ScheduleView plants={containerPlants} />}
                   </div>
+                  {/* The label column too: a schedule is too wide to sit beside it. */}
+                  {scheduleOpen && (
+                    <div className={f.wholeRow}>
+                      <ScheduleView plants={containerPlants} />
+                    </div>
+                  )}
                 </>
               ) : null;
             })()}

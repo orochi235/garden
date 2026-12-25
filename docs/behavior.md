@@ -294,3 +294,8 @@ Running list of intended application behaviors.
 - A date outside its usual window draws on the calendar as that one day, not the window.
 - While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
+- The tray schedule, the properties panel's schedule, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan's first entry for its cultivar. They have no date field of their own.
+- With no plan, or a seasonal climate with no last frost, those three show "Set your frost dates in the season plan", which opens the Plan screen over them. The tray schedule closes as it opens.
+- Plants those views can't date (no timing data, or no frost date to count from and no date in the plan) are named once each in a "No dates for: …" line.
+- The plant list's next action is the first one dated today or later.
+- A step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)".

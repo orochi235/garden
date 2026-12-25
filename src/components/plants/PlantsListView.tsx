@@ -1,12 +1,10 @@
-import type { Schedule } from '@eric/planner';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CATEGORY_LABELS_SINGULAR, getCultivar } from '../../model/cultivars';
-import { defaultActionsForCultivar } from '../../model/defaultActions';
-import { buildSchedule } from '../../model/scheduler';
+import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
-import { defaultTargetDate } from '../schedule/scheduleViewModel';
+import { ScheduleNotes } from '../schedule/ScheduleNotes';
+import { usePlacedSchedule } from '../schedule/usePlacedSchedule';
 import styles from './PlantsListView.module.css';
 import { buildPlantRows, type PlantRow } from './plantsViewModel';
 
@@ -168,37 +166,19 @@ export function PlantsListView() {
   const setAppMode = useUiStore((s) => s.setAppMode);
   const setCurrentTrayId = useUiStore((s) => s.setCurrentTrayId);
 
-  const almanacLastFrost = useUiStore((s) => s.almanacFilters?.lastFrostDate ?? null);
-
-  const schedule: Schedule = useMemo(() => {
-    const plants = [
+  const plants = useMemo(
+    () => [
       ...garden.plantings.map((p) => ({ id: p.id, cultivarId: p.cultivarId, label: p.label })),
-      ...garden.nursery.seedlings.map((s) => ({
-        id: s.id,
-        cultivarId: s.cultivarId,
-        label: undefined as string | undefined,
-      })),
-    ]
-      .map((p) => {
-        const cv = getCultivar(p.cultivarId);
-        if (!cv) return null;
-        return {
-          id: p.id,
-          cultivarId: p.cultivarId,
-          label: p.label ?? cv.name,
-          actions: defaultActionsForCultivar(cv),
-        };
-      })
-      .filter((p): p is NonNullable<typeof p> => p !== null);
-    const built = buildSchedule({
-      plants,
-      targetTransplantDate: almanacLastFrost ?? defaultTargetDate(),
-      lastFrostDate: almanacLastFrost ?? undefined,
-    });
-    return { ...built, actions: built.actions.map((a) => ({ ...a, date: a.earliest })) };
-  }, [garden, almanacLastFrost]);
+      ...garden.nursery.seedlings.map((s) => ({ id: s.id, cultivarId: s.cultivarId })),
+    ],
+    [garden],
+  );
+  const { schedule, skipped, needsFrostDates, today } = usePlacedSchedule(plants);
 
-  const rows: PlantRow[] = useMemo(() => buildPlantRows(garden, schedule), [garden, schedule]);
+  const rows: PlantRow[] = useMemo(
+    () => buildPlantRows(garden, schedule, today),
+    [garden, schedule, today],
+  );
 
   const [sortColumn, setSortColumn] = useState<string>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -321,6 +301,11 @@ export function PlantsListView() {
           )}
         </div>
       </div>
+      {(needsFrostDates || skipped.length > 0) && (
+        <div className={styles.notes}>
+          <ScheduleNotes needsFrostDates={needsFrostDates} skipped={skipped} />
+        </div>
+      )}
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <thead>

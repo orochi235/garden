@@ -52,6 +52,13 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
     };
   }, [open]);
 
+  // The popover's "frost dates" button opens the Plan screen. Left open behind
+  // it, the popover would take the screen's first Escape.
+  const planOpen = useUiStore((s) => s.planOpen);
+  useEffect(() => {
+    if (planOpen) setScheduleOpen(false);
+  }, [planOpen]);
+
   // Auto-dismiss the schedule popover after 10s; Esc also closes it.
   useEffect(() => {
     if (!scheduleOpen) return;

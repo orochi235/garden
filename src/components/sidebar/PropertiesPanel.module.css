@@ -59,6 +59,10 @@
 .span12 {
   grid-column: span 12;
 }
+.wholeRow {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
 /* Skip the label column and span all 12 value columns */
 .fullRow {
   grid-column: 2 / -1;
