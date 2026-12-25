@@ -57,7 +57,7 @@ test('leaves the date alone while it is half typed, and resets it when cleared',
   // One segment deleted: nothing changes, and leaving the field shows the date again.
   await typed.focus();
   await page.keyboard.press('Backspace');
-  await expect(page.getByRole('button', { name: 'Reset to ideal date' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Clear date' })).toBeVisible();
   await page.getByRole('heading', { name: TOMATO }).click();
   await expect(typed).toHaveValue('2027-05-07');
 
@@ -68,7 +68,7 @@ test('leaves the date alone while it is half typed, and resets it when cleared',
   }
   await page.getByRole('heading', { name: TOMATO }).click();
   await expect(page.getByLabel('Planting date')).toHaveValue('');
-  await expect(page.getByRole('button', { name: 'Reset to ideal date' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Clear date' })).toHaveCount(0);
 });
 
 test('plans this spring for a southern gardener starting in August', async ({ page }) => {
