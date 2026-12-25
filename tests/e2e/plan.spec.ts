@@ -71,6 +71,25 @@ test('leaves the date alone while it is half typed, and resets it when cleared',
   await expect(page.getByRole('button', { name: 'Reset to ideal date' })).toHaveCount(0);
 });
 
+test('plans this spring for a southern gardener starting in August', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 7, 1));
+  await openPlan(page);
+  const year = page.getByLabel('Year');
+  await expect(year).toHaveValue('2027');
+
+  await page.getByLabel('My garden is in the US').uncheck();
+  await page.getByLabel('Hemisphere').selectOption('south');
+  await expect(year).toHaveValue('2026');
+  const picker = page.getByRole('combobox', { name: 'Plan', exact: true });
+  await expect(picker.getByRole('option', { name: '2026 plan' })).toHaveCount(1);
+
+  await page.getByLabel('Last frost month').selectOption('09');
+  await page.getByLabel('Last frost day').fill('20');
+  await page.getByRole('button', { name: '+ Add crops' }).click();
+  await addCrop(page, TOMATO);
+  await expect(page.getByLabel('Transplant outdoors date')).toHaveValue('2026-10-04');
+});
+
 test('looks up frost dates by location', async ({ page, context }) => {
   await context.grantPermissions(['geolocation']);
   await context.setGeolocation({ latitude: 42.3896, longitude: -71.0106 });

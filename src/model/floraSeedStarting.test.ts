@@ -18,7 +18,7 @@ describe('resolveSeedStarting', () => {
     expect(r.cellSize).toBe('large');
   });
 
-  it('has only the fields that something reads', () => {
+  it('resolves to exactly these fields', () => {
     expect(Object.keys(resolveSeedStarting(undefined, undefined)).sort()).toEqual([
       'bottomHeat',
       'cellSize',

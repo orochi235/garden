@@ -129,6 +129,22 @@ describe('planEntry steps', () => {
     ]);
   });
 
+  it('counts the order back from an override on a direct-sown crop', () => {
+    const planned = plan('carrot', { outdoorDate: '2027-04-15' });
+    expect(rows(planned)).toEqual([
+      day('order', 'Order seeds', '2027-03-25'),
+      ['sow-outdoors', 'Sow outdoors', '2027-04-15', '2027-03-23', '2027-05-04'],
+    ]);
+  });
+
+  it('counts the order back from an override on a planted crop', () => {
+    const planned = plan('garlic', { outdoorDate: '2027-10-28' });
+    expect(rows(planned)).toEqual([
+      day('order', 'Order cloves', '2027-10-07'),
+      ['plant-out', 'Plant cloves', '2027-10-28', '2027-09-30', '2027-11-11'],
+    ]);
+  });
+
   it('names the entry and cultivar on every step', () => {
     for (const s of plan('tomato').steps) {
       expect(s).toMatchObject({ plantId: 'e-tomato', cultivarId: 'tomato-cv', conflicts: [] });

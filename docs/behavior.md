@@ -290,16 +290,20 @@ Running list of intended application behaviors.
 - The 📅 button, or "Plan a season" in the welcome dialog, opens the Plan screen. With no plans, one is created, so deleting the last plan leaves a fresh one.
 - Plans are saved in the browser, apart from the garden file. "Download" saves the current one as a `.plan` file, and "Open" adds a plan from a file and selects it.
 - The toolbar also picks among plans, renames or deletes one (deleting asks first), starts a new one, and copies one to the next year: same climate, crops, and methods, without the dates set by hand.
-- A new plan is for the coming spring: this year through June, and next year from July.
-- Above the tabs are the year, how many weeks ahead to order seeds (3 unless changed, 0 to 26), and a summary of the climate that opens its form.
-- The climate comes from any of three places. "Use my location" takes the nearest NOAA weather station within 50 miles; the coordinates are used for that search and then dropped. Picking a USDA zone, with "My garden is in the US" ticked, estimates frost dates only if none are entered, and shows the usual range; zones whose dates vary too much get no estimate. Or type the dates. Unticking "US" offers the hemisphere.
+- A new plan is for the coming spring: this year through June, and next year from July. In the south it is this year through November, and next year in December.
+- A new plan starts out northern. Changing its hemisphere moves it to that hemisphere's default year, unless the year has been changed or a crop has a date set by hand. Changing it back moves it back.
+- A plan still named "<year> plan" is renamed when its year changes. A name typed by hand stays.
+- Above the tabs are the year, how many weeks ahead to order seeds (3 unless changed, 0 to 26), and a summary of the climate that opens its form. The summary says "estimated from zone" when the frost dates are a zone estimate.
+- The climate comes from any of three places. "Use my location" takes the nearest NOAA weather station within 50 miles; the coordinates are used for that search and then dropped. Picking a USDA zone, with "My garden is in the US" ticked, estimates frost dates only if none are entered, and shows the usual range of each. A zone gets no estimate if its dates vary too much, it has too few stations, or too many of its stations are frost-free or freeze in any month. Or type the dates. Unticking "US" offers the hemisphere. A failed lookup's message goes away at the next edit.
 - Where it rarely freezes, or can freeze in any month, a station gives no frost dates, so each crop's date is set by hand.
-- "Crops" holds one card per crop. "+ Add crops" searches the built-in cultivars and the garden's collection, stays open, and can add the same one twice.
-- A card shows each step (order, sow, harden off, and transplant or plant) with its date, how it was counted, and its window. The method can be changed where there is more than one. The planting date can be set by hand, which moves the other steps with it, and "Reset to ideal date" undoes that.
+- "Crops" holds one card per crop. "+ Add crops" searches the built-in cultivars and the garden's collection, stays open, and can add the same one twice. Every view finds a cultivar the same way: built-in first, then the collection.
+- A card shows each step (order, sow, harden off, and transplant or plant) with its date, how it was counted, and its window (order and harden-off steps are single days, with no window). A past order step reads "Order now" while the sowing or planting it is for can still be done, on or before that step's date or the end of its window; after that it shows its date, dimmed like other past steps. The method can be changed where there is more than one. The planting date can be set by hand, which moves the other steps with it, and "Reset to ideal date" undoes that. Where there is no ideal date, as in a frost-free climate, the button reads "Clear date".
+- A card with no date to count from says "Set a planting date to see this crop's schedule".
 - A card warns when a date is outside its window, the crop won't survive the zone's winter, the garden can freeze in any month, or there is no timing data. A date later than the window for a crop counted from last frost gets a plainer note.
 - "By date" and "Calendar" show every crop's steps together.
+- A step's date in another year than the plan's says which, as in "Apr 26, 2028": on cards, in the lists, and in the calendar's details.
 - A year or order lead that couldn't be saved (not a whole number, or out of range) changes nothing; leaving the field shows the saved value again.
-- A planting date that is half typed changes nothing. Clearing it returns to the ideal date.
+- A planting date that is half typed changes nothing. Clearing it returns to the ideal date, where there is one.
 - A date outside its usual window draws on the calendar as that one day, not the window.
 - While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
