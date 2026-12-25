@@ -38,9 +38,22 @@ export function useEscapeLayer(onClose: () => void) {
   }, [token]);
 }
 
+let openModals = 0;
+
+/** Whether a modal is up, which takes the keyboard away from what is behind it. */
+export function isModalOpen(): boolean {
+  return openModals > 0;
+}
+
 export function Modal({ title, onClose, className, headerExtra, actions, children }: Props) {
   const titleId = useId();
   useEscapeLayer(onClose);
+  useEffect(() => {
+    openModals++;
+    return () => {
+      openModals--;
+    };
+  }, []);
 
   return createPortal(
     <div

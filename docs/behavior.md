@@ -292,4 +292,5 @@ Running list of intended application behaviors.
 - A year or order lead that couldn't be saved (not a whole number, or out of range) changes nothing; leaving the field shows the saved value again.
 - A planting date that is half typed changes nothing. Clearing it returns to the ideal date.
 - A date outside its usual window draws on the calendar as that one day, not the window.
+- While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.

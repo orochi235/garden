@@ -1,5 +1,7 @@
-import { renderHook } from '@testing-library/react';
+import { render, renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Modal, useEscapeLayer } from '../components/modal/Modal';
 import { blankGarden, useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { useKeyboardActionDispatch } from './useKeyboardActionDispatch';
@@ -109,6 +111,55 @@ describe('useKeyboardActionDispatch', () => {
         .join('+');
       expect(prevented, `${label} should not be intercepted`).toBe(false);
     }
+  });
+
+  /** A selected structure, after one change there is to undo. */
+  function selectedStructure() {
+    useGardenStore.getState().addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    useGardenStore.getState().addStructure({ type: 'pot', x: 5, y: 5, width: 2, length: 2 });
+    useUiStore.getState().setActiveLayer('structures');
+    const id = useGardenStore.getState().garden.structures[0].id;
+    useUiStore.getState().select(id);
+    return id;
+  }
+
+  const openModal = () =>
+    // biome-ignore lint/correctness/noChildrenProp: Modal's props require children.
+    render(createElement(Modal, { title: 'Any', onClose: () => {}, children: null }));
+
+  /** Whether the dispatcher left the key to the browser. */
+  const untouched = (init: KeyboardEventInit) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init }));
+
+  it('leaves the garden and the keys alone while any modal is open', () => {
+    const id = selectedStructure();
+    const before = useGardenStore.getState().garden;
+    setup();
+    const outer = openModal();
+    const inner = openModal();
+    const keys = [{ key: 'Delete' }, { key: 'z', metaKey: true }, { key: 'Tab' }];
+    for (const init of keys) expect(untouched(init), init.key).toBe(true);
+    inner.unmount();
+    for (const init of keys) expect(untouched(init), init.key).toBe(true);
+    expect(useGardenStore.getState().garden).toBe(before);
+    expect(useUiStore.getState().selectedIds).toEqual([id]);
+    outer.unmount();
+
+    expect(untouched({ key: 'Tab' })).toBe(false);
+    expect(useUiStore.getState().selectedIds).not.toEqual([id]);
+    expect(untouched({ key: 'z', metaKey: true })).toBe(false);
+    expect(useGardenStore.getState().garden.structures).toHaveLength(1);
+    useUiStore.getState().select(id);
+    expect(untouched({ key: 'Delete' })).toBe(false);
+    expect(useGardenStore.getState().garden.structures).toHaveLength(0);
+  });
+
+  it('keeps working under an Escape layer that is not a modal', () => {
+    selectedStructure();
+    setup();
+    renderHook(() => useEscapeLayer(() => {}));
+    fireKey('Delete');
+    expect(useGardenStore.getState().garden.structures).toHaveLength(1);
   });
 
   it('auto-checkpoints non-transient actions', () => {

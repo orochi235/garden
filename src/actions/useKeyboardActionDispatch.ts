@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { isModalOpen } from '../components/modal/Modal';
 import { useGardenStore } from '../store/gardenStore';
 import { deriveKeyboardTarget, resolveAction } from './dispatch';
 import { allActions } from './registry';
@@ -8,7 +9,8 @@ import type { ActionContext } from './types';
 export function useKeyboardActionDispatch(ctx: ActionContext) {
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
-      if (e.defaultPrevented) return;
+      // Behind a modal, keys belong to it: Tab moves focus, and Cmd+Z undoes typing.
+      if (e.defaultPrevented || isModalOpen()) return;
       const activePath = getActiveScopePath();
       const action = resolveAction(e, activePath, allActions, ctx);
       if (!action) return;
