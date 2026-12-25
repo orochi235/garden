@@ -173,7 +173,7 @@ export function PlantsListView() {
     ],
     [garden],
   );
-  const { schedule, skipped, needsFrostDates, today } = usePlacedSchedule(plants);
+  const { schedule, notes, today } = usePlacedSchedule(plants);
 
   const rows: PlantRow[] = useMemo(
     () => buildPlantRows(garden, schedule, today),
@@ -301,9 +301,9 @@ export function PlantsListView() {
           )}
         </div>
       </div>
-      {(needsFrostDates || skipped.length > 0) && (
+      {(notes.needsFrostDates || notes.flagged.length > 0 || notes.skipped.length > 0) && (
         <div className={styles.notes}>
-          <ScheduleNotes needsFrostDates={needsFrostDates} skipped={skipped} />
+          <ScheduleNotes {...notes} />
         </div>
       )}
       <div className={styles.tableWrap}>

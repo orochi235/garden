@@ -54,12 +54,8 @@
   border-radius: var(--border-radius);
 }
 
-.error,
-.warning {
+.error {
   color: var(--color-danger-text);
-}
-.note {
-  color: var(--color-text-muted);
 }
 .empty {
   color: var(--color-text-muted);

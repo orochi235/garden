@@ -159,12 +159,36 @@ describe('monthsCoveringActions', () => {
     expect(monthsCoveringActions(actions)).toEqual([{ year: 2026, month: 4 }]);
   });
 
-  it('caps to 24 months', () => {
+  it('adds one month for a step in a far-off year', () => {
     const actions = [
-      mkAction({ earliest: '2025-01-01', latest: '2025-01-01' }),
-      mkAction({ earliest: '2028-12-01', latest: '2028-12-01', plantId: 'p2' }),
+      mkAction({ earliest: '2027-02-16' }),
+      mkAction({ earliest: '2027-05-04', plantId: 'p2' }),
+      mkAction({ earliest: '9998-12-31', plantId: 'p3' }),
     ];
-    expect(monthsCoveringActions(actions).length).toBe(24);
+    expect(monthsCoveringActions(actions)).toEqual([
+      { year: 2027, month: 1 },
+      { year: 2027, month: 2 },
+      { year: 2027, month: 3 },
+      { year: 2027, month: 4 },
+      { year: 9998, month: 11 },
+    ]);
+  });
+
+  it('keeps six empty months between steps, and drops seven', () => {
+    const between = (latest: string) =>
+      monthsCoveringActions([
+        mkAction({ earliest: '2027-01-31' }),
+        mkAction({ earliest: latest, plantId: 'p2' }),
+      ]).length;
+    expect(between('2027-08-01')).toBe(8);
+    expect(between('2027-09-01')).toBe(2);
+  });
+
+  it('shows every month of a window, however long the schedule', () => {
+    const actions = [2025, 2026, 2027, 2028].map((year) =>
+      mkAction({ earliest: `${year}-01-10`, latest: `${year}-12-10`, plantId: `p${year}` }),
+    );
+    expect(monthsCoveringActions(actions)).toHaveLength(48);
   });
 
   it('runs to a date outside its window, not to the window', () => {

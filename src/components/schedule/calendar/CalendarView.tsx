@@ -1,5 +1,5 @@
 import type { ResolvedAction, Schedule } from '@eric/planner';
-import { useMemo, useState } from 'react';
+import { Fragment, useId, useMemo, useState } from 'react';
 import type { SchedulePlantInput } from '../ScheduleView';
 import type { ColorEncoding } from './barColors';
 import styles from './CalendarView.module.css';
@@ -58,19 +58,18 @@ export function CalendarView({
   const [focused, setFocused] = useState(initialMonth);
   const [colorEncoding, setColorEncoding] = useState<ColorEncoding>('by-action');
   const [selection, setSelection] = useState<Selection | null>(null);
+  /** The month picked in, which the details follow. */
+  const [selectedMonth, setSelectedMonth] = useState(initialMonth);
+  const colorId = useId();
 
   const today = todayIso();
 
   const monthsToRender = viewScope === 'season' ? seasonMonths : [focused];
 
-  function onSelectDay(date: string) {
-    const actionsOnDay = actionsCoveringDate(schedule.actions, date);
-    setSelection({ kind: 'day', date, actions: actionsOnDay });
-  }
-
-  function onSelectBar(action: ResolvedAction) {
-    setSelection({ kind: 'bar', action });
-  }
+  // After the last month, once the one picked in isn't showing.
+  const detailsAfter =
+    monthsToRender.find((m) => m.year === selectedMonth.year && m.month === selectedMonth.month) ??
+    monthsToRender[monthsToRender.length - 1];
 
   function prevMonth() {
     let { year, month } = focused;
@@ -152,13 +151,13 @@ export function CalendarView({
 
         <span className={styles.encoding}>
           <label
-            htmlFor="calendar-color-encoding"
+            htmlFor={colorId}
             style={{ fontSize: 12, marginRight: 4, color: 'var(--color-text-muted)' }}
           >
             Color:
           </label>
           <select
-            id="calendar-color-encoding"
+            id={colorId}
             className={styles.encodingSelect}
             value={colorEncoding}
             onChange={(e) => setColorEncoding(e.target.value as ColorEncoding)}
@@ -172,28 +171,42 @@ export function CalendarView({
       </div>
 
       <div className={styles.gridArea}>
-        {monthsToRender.map(({ year, month }) => (
-          <MonthGrid
-            key={`${year}-${month}`}
-            year={year}
-            month={month}
-            actions={schedule.actions}
-            today={today}
-            colorEncoding={colorEncoding}
-            collapseWhenEmpty={viewScope === 'season'}
-            onSelectDay={onSelectDay}
-            onSelectBar={onSelectBar}
-            barLabel={barLabel}
-          />
-        ))}
-        {selection && (
-          <CellPopover
-            selection={selection}
-            plantsById={plantsById}
-            planYear={planYear}
-            onClose={() => setSelection(null)}
-          />
-        )}
+        {monthsToRender.map((shown) => {
+          const { year, month } = shown;
+          const select = (next: Selection) => {
+            setSelection(next);
+            setSelectedMonth(shown);
+          };
+          return (
+            <Fragment key={`${year}-${month}`}>
+              <MonthGrid
+                year={year}
+                month={month}
+                actions={schedule.actions}
+                today={today}
+                colorEncoding={colorEncoding}
+                collapseWhenEmpty={viewScope === 'season'}
+                onSelectDay={(date) =>
+                  select({
+                    kind: 'day',
+                    date,
+                    actions: actionsCoveringDate(schedule.actions, date),
+                  })
+                }
+                onSelectBar={(action) => select({ kind: 'bar', action })}
+                barLabel={barLabel}
+              />
+              {selection && shown === detailsAfter && (
+                <CellPopover
+                  selection={selection}
+                  plantsById={plantsById}
+                  planYear={planYear}
+                  onClose={() => setSelection(null)}
+                />
+              )}
+            </Fragment>
+          );
+        })}
       </div>
     </div>
   );

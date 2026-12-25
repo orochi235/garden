@@ -316,6 +316,11 @@ Running list of intended application behaviors.
 - The tray schedule, the properties panel's schedule, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan's first entry for its cultivar. They have no date field of their own.
 - With no plan, or a seasonal climate with no last frost, those three show "Set your frost dates in the season plan", which opens the Plan screen over them. The tray schedule closes as it opens.
 - Plants those views can't date (no timing data, or no frost date to count from and no date in the plan) are named once each in a "No dates for: …" line.
+- Those views also show the plan's warnings, in a card's words, one line each with the plants it covers: "Won't survive a zone 4b winter outdoors: Lavender; Pie patch".
+- In the tray schedule and the properties panel's, plants with the same cultivar and label are one row, and one calendar bar, with a count: "Basil (12)". A plant with its own label keeps its own.
+- "Larger" in either opens the same schedule in a dialog, on the same tab. The tray schedule closes as it opens.
+- Where a calendar is under about 640px wide, a day's details open below its month, and otherwise beside the grid.
+- "Full season" shows every month with a step in it. Up to six empty months between two of them are shown, and a longer run is left out, so a step in a far-off year adds one month.
 - The plant list's next action is the first one dated today or later.
 - In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
 

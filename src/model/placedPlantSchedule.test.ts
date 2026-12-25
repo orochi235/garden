@@ -89,6 +89,20 @@ describe('schedulePlacedPlants', () => {
     expect(dates(result, 'p1')).toEqual(ON_TIME);
   });
 
+  it("collects the plan's flags, each with the plants it covers", () => {
+    const entries = [{ outdoorDate: '2027-06-30' }];
+    const result = schedulePlacedPlants(
+      [placed('p1'), placed('r1', 'asparagus'), placed('p2'), placed('g', 'lemongrass')],
+      plan({ zone: '2b' }, entries),
+      TODAY,
+    );
+    expect([...result.flagged]).toEqual([
+      ['after-window', ['p1', 'p2']],
+      ['not-hardy', ['r1']],
+    ]);
+    expect(schedulePlacedPlants([placed('p1')], plan(), TODAY).flagged.size).toBe(0);
+  });
+
   it.each(['frost-free', 'any-month'] as const)('needs a date in a %s climate', (frostPattern) => {
     const climate = { frostPattern, lastFrost: null, firstFrost: null };
     const none = schedulePlacedPlants([placed('p1')], plan(climate), TODAY);

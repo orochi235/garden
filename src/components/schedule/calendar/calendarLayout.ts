@@ -105,38 +105,30 @@ export function layoutMonth(
   return { year, month, weeks, actionCount };
 }
 
+/** A longer run of months without a bar is left out of the full season. */
+const MAX_EMPTY_MONTHS = 6;
+
 /**
- * Every month from the first bar in the schedule to the last. Used by
+ * Every month with a bar in it, and the short gaps between them. Used by
  * `viewScope === 'season'`.
  */
 export function monthsCoveringActions(
   actions: readonly ResolvedAction[],
 ): Array<{ year: number; month: number }> {
-  if (actions.length === 0) return [];
-  const spans = actions.map(barSpan);
-  let minIso = spans[0].from;
-  let maxIso = spans[0].to;
-  for (const { from, to } of spans) {
-    if (from < minIso) minIso = from;
-    if (to > maxIso) maxIso = to;
+  // Months counted from year 0, so that they can be compared and stepped through.
+  const monthOf = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
+  const covered = new Set<number>();
+  for (const { from, to } of actions.map(barSpan)) {
+    for (let m = monthOf(from); m <= monthOf(to); m++) covered.add(m);
   }
-  const start = parseIso(minIso);
-  const end = parseIso(maxIso);
   const out: Array<{ year: number; month: number }> = [];
-  let y = start.getFullYear();
-  let m = start.getMonth();
-  const endY = end.getFullYear();
-  const endM = end.getMonth();
-  // Capped to keep the DOM bounded. A plan runs from ordering in one winter to
-  // garlic the next fall, so the cap is two years.
-  const MAX_MONTHS = 24;
-  while ((y < endY || (y === endY && m <= endM)) && out.length < MAX_MONTHS) {
-    out.push({ year: y, month: m });
-    m++;
-    if (m > 11) {
-      m = 0;
-      y++;
+  let previous: number | undefined;
+  for (const month of [...covered].sort((a, b) => a - b)) {
+    const gap = previous === undefined ? 0 : month - previous - 1;
+    for (let m = month - (gap <= MAX_EMPTY_MONTHS ? gap : 0); m <= month; m++) {
+      out.push({ year: Math.floor(m / 12), month: m % 12 });
     }
+    previous = month;
   }
   return out;
 }
@@ -156,11 +148,6 @@ function toIso(d: Date): string {
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
-}
-
-function parseIso(iso: string): Date {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
 }
 
 /** Today as a local ISO string. */

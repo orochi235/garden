@@ -6,6 +6,8 @@ import { FILL_COLORS, structureTypeLabel } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { displayToFeet, feetToDisplay, unitLabel } from '../../utils/units';
+import { ScheduleModal } from '../schedule/ScheduleModal';
+import type { ScheduleTab } from '../schedule/ScheduleTabs';
 import { ScheduleView } from '../schedule/ScheduleView';
 import f from './PropertiesPanel.module.css';
 import { SelectionPanel } from './SelectionPanel';
@@ -27,6 +29,8 @@ export function PropertiesPanel() {
   const selectedIds = useUiStore((s) => s.selectedIds);
   const unit = garden.displayUnit;
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  /** The tab the larger schedule opened on, while it is open. */
+  const [enlargedTab, setEnlargedTab] = useState<ScheduleTab | null>(null);
 
   if (selectedIds.length === 0) {
     return (
@@ -303,8 +307,16 @@ export function PropertiesPanel() {
                   {/* The label column too: a schedule is too wide to sit beside it. */}
                   {scheduleOpen && (
                     <div className={f.wholeRow}>
-                      <ScheduleView plants={containerPlants} />
+                      <ScheduleView plants={containerPlants} onEnlarge={setEnlargedTab} />
                     </div>
+                  )}
+                  {enlargedTab && (
+                    <ScheduleModal
+                      name={obj.label}
+                      plants={containerPlants}
+                      tab={enlargedTab}
+                      onClose={() => setEnlargedTab(null)}
+                    />
                   )}
                 </>
               ) : null;

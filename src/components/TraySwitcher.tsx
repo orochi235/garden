@@ -3,7 +3,9 @@ import { zoomToTray } from '../actions/view/resetView';
 import { instantiatePreset, TRAY_CATALOG } from '../model/trayCatalog';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
-import { CloseButton } from './modal/Modal';
+import { CloseButton, useEscapeLayer } from './modal/Modal';
+import { ScheduleModal } from './schedule/ScheduleModal';
+import type { ScheduleTab } from './schedule/ScheduleTabs';
 import { ScheduleView } from './schedule/ScheduleView';
 import styles from './TraySwitcher.module.css';
 
@@ -18,6 +20,8 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
   const setCurrentTrayId = useUiStore((s) => s.setCurrentTrayId);
   const [open, setOpen] = useState(false);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  /** The tab the larger schedule opened on, while it is open. */
+  const [enlargedTab, setEnlargedTab] = useState<ScheduleTab | null>(null);
   const tray = trays.find((t) => t.id === currentTrayId);
   // Subscribe to the seedlings array reference (stable across unrelated
   // updates), then derive the per-tray slice + plants list with useMemo so
@@ -31,6 +35,8 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
       .map((sd) => ({ id: sd.id, cultivarId: sd.cultivarId }));
   }, [allSeedlings, tray]);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  useEscapeLayer(() => setOpen(false), open);
+  useEscapeLayer(() => setScheduleOpen(false), scheduleOpen);
 
   const current = trays.find((t) => t.id === currentTrayId);
 
@@ -39,17 +45,8 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
     function onPointerDown(e: PointerEvent) {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     }
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      setOpen(false);
-    }
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKey);
-    };
+    return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
   // The popover's "frost dates" button opens the Plan screen. Left open behind
@@ -59,20 +56,11 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
     if (planOpen) setScheduleOpen(false);
   }, [planOpen]);
 
-  // Auto-dismiss the schedule popover after 10s; Esc also closes it.
+  // Auto-dismiss the schedule popover after 10s.
   useEffect(() => {
     if (!scheduleOpen) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      setScheduleOpen(false);
-    }
-    document.addEventListener('keydown', onKey);
     const timer = window.setTimeout(() => setScheduleOpen(false), 10_000);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      window.clearTimeout(timer);
-    };
+    return () => window.clearTimeout(timer);
   }, [scheduleOpen]);
 
   function handleNewFromPreset(presetId: string) {
@@ -106,8 +94,22 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
       {scheduleOpen && tray && (
         <div className={styles.schedulePopover}>
           <CloseButton className={styles.scheduleClose} onClick={() => setScheduleOpen(false)} />
-          <ScheduleView plants={trayPlants} />
+          <ScheduleView
+            plants={trayPlants}
+            onEnlarge={(tab) => {
+              setScheduleOpen(false);
+              setEnlargedTab(tab);
+            }}
+          />
         </div>
+      )}
+      {enlargedTab && tray && (
+        <ScheduleModal
+          name={tray.label}
+          plants={trayPlants}
+          tab={enlargedTab}
+          onClose={() => setEnlargedTab(null)}
+        />
       )}
       {open && (
         <div className={styles.menu} role="menu">

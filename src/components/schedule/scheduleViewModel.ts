@@ -46,6 +46,20 @@ export function groupByPlant(actions: ResolvedAction[]): PlantGroup[] {
   return [...byId.values()];
 }
 
+/** One of each plant with the same cultivar and label, the first, with how many there are. */
+export function groupAlikePlants<T extends { cultivarId: string; label?: string }>(
+  plants: readonly T[],
+): (T & { count: number })[] {
+  const groups = new Map<string, T & { count: number }>();
+  for (const plant of plants) {
+    const key = JSON.stringify([plant.cultivarId, plant.label]);
+    const group = groups.get(key);
+    if (group) group.count++;
+    else groups.set(key, { ...plant, count: 1 });
+  }
+  return [...groups.values()];
+}
+
 const MONTH_NAMES = [
   'Jan',
   'Feb',

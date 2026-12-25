@@ -5,6 +5,7 @@ import { schedulePlacedPlants } from '../../model/placedPlantSchedule';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan } from '../../store/planStore';
 import { todayIso } from './calendar/calendarLayout';
+import type { PlacedNotes } from './ScheduleNotes';
 import type { SchedulePlantInput } from './ScheduleView';
 
 // Stands in until there is a plan. With no climate or entries, its year dates nothing.
@@ -15,24 +16,30 @@ export function usePlacedSchedule(plants: SchedulePlantInput[]) {
   const plan = useCurrentPlan();
   const collection = useGardenStore((s) => s.garden.collection);
   const today = todayIso();
-  const { schedule, needsDate, noTiming } = useMemo(
+  const { schedule, needsDate, noTiming, flagged } = useMemo(
     () => schedulePlacedPlants(plants, plan ?? NO_PLAN, today, collection),
     [plants, plan, today, collection],
   );
-  const skippedIds = new Set([...needsDate, ...noTiming]);
-  // By name, once each: a tray can hold dozens of one cultivar.
-  const skipped = [
-    ...new Set(
-      plants
-        .filter((p) => skippedIds.has(p.id))
-        .map((p) => p.label || (findCultivar(collection, p.cultivarId)?.name ?? p.cultivarId)),
-    ),
-  ];
-  const { frostPattern, lastFrost } = (plan ?? NO_PLAN).climate;
+  // Once each: a garden can hold dozens of one cultivar.
+  const namesOf = (ids: string[]) => {
+    const wanted = new Set(ids);
+    return [
+      ...new Set(
+        plants
+          .filter((p) => wanted.has(p.id))
+          .map((p) => p.label || (findCultivar(collection, p.cultivarId)?.name ?? p.cultivarId)),
+      ),
+    ];
+  };
+  const { frostPattern, lastFrost, zone } = (plan ?? NO_PLAN).climate;
   return {
     schedule,
-    skipped,
-    needsFrostDates: frostPattern === 'seasonal' && !lastFrost,
+    notes: {
+      needsFrostDates: frostPattern === 'seasonal' && !lastFrost,
+      flagged: [...flagged].map(([flag, ids]) => ({ flag, names: namesOf(ids) })),
+      zone,
+      skipped: namesOf([...needsDate, ...noTiming]),
+    } satisfies PlacedNotes,
     year: plan?.year,
     today,
   };

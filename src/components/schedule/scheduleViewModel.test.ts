@@ -4,6 +4,7 @@ import {
   formatDate,
   formatDateAndWindow,
   formatWindow,
+  groupAlikePlants,
   groupByDate,
   groupByPlant,
 } from './scheduleViewModel';
@@ -60,6 +61,24 @@ describe('groupByPlant', () => {
     expect(p1.actions).toHaveLength(2);
     const p2 = groups.find((g) => g.plantId === 'p2')!;
     expect(p2.actions).toHaveLength(1);
+  });
+});
+
+describe('groupAlikePlants', () => {
+  it('makes one of the plants with the same cultivar and label, and counts them', () => {
+    const basil = { cultivarId: 'basil', label: 'Basil' };
+    const plants = [
+      { id: 'a', ...basil },
+      { id: 'b', cultivarId: 'tomato', label: 'Basil' },
+      { id: 'c', ...basil },
+      { id: 'd', ...basil, label: 'By the door' },
+      { id: 'e', ...basil },
+    ];
+    expect(groupAlikePlants(plants)).toEqual([
+      { id: 'a', ...basil, count: 3 },
+      { id: 'b', cultivarId: 'tomato', label: 'Basil', count: 1 },
+      { id: 'd', ...basil, label: 'By the door', count: 1 },
+    ]);
   });
 });
 

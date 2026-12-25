@@ -1,5 +1,4 @@
 import {
-  type EntryFlag,
   type Method,
   type PlanEntry,
   type PlannedEntry,
@@ -8,21 +7,11 @@ import {
 } from '@eric/planner';
 import { useEffect, useId, useRef } from 'react';
 import { modalStyles } from '../modal/Modal';
+import { FlagLine } from '../schedule/FlagLine';
 import { formatDate } from '../schedule/scheduleViewModel';
 import styles from './PlanScreen.module.css';
 
 const OUTDOOR_STEPS = ['transplant', 'sow-outdoors', 'plant-out'];
-
-function flagText(flag: EntryFlag, zone: string | null): string {
-  return {
-    'needs-date': "Set a planting date to see this crop's schedule.",
-    'outside-window': 'Outside the usual window for your frost dates.',
-    'after-window': 'Later than the dates our sources give.',
-    'not-hardy': `Won't survive a zone ${zone} winter outdoors.`,
-    'frost-any-month': 'It can freeze in any month here. Be ready to cover this.',
-    'no-timing': 'No timing data for this crop.',
-  }[flag];
-}
 
 interface Props {
   planned: PlannedEntry;
@@ -76,9 +65,7 @@ export function PlanEntryCard({ planned, name, zone, planYear, onChange, onRemov
       </div>
 
       {flags.map((flag) => (
-        <p key={flag} className={flag === 'after-window' ? styles.note : styles.warning}>
-          {flagText(flag, zone)}
-        </p>
+        <FlagLine key={flag} flag={flag} zone={zone} />
       ))}
 
       {method && (

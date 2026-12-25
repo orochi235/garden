@@ -101,4 +101,90 @@ describe('ScheduleView', () => {
     render(<ScheduleView plants={[{ id: 'a', cultivarId: 'lemongrass', label: '' }]} />);
     expect(screen.getByText('No dates for: Lemongrass')).toBeDefined();
   });
+
+  it("shows the plan's flags below the schedule, in a card's words, with their plants", () => {
+    setPlan({ ...FROSTS, zone: '2b' });
+    const plan = usePlanStore.getState().plans[0];
+    usePlanStore.getState().addEntries(plan.id, [{ cultivarId: 'tomato.roma', cropId: 'tomato' }]);
+    const [entry] = usePlanStore.getState().plans[0].entries;
+    usePlanStore.getState().updateEntry(plan.id, entry.id, { outdoorDate: '2027-06-30' });
+    render(
+      <ScheduleView
+        plants={[
+          ROMA,
+          { id: 'a', cultivarId: 'asparagus' },
+          { id: 'b', cultivarId: 'asparagus' },
+          { id: 'c', cultivarId: 'rhubarb', label: 'Pie patch' },
+          { id: 'd', cultivarId: 'lemongrass' },
+        ]}
+      />,
+    );
+    const late = screen.getByText('Later than the dates our sources give: My Roma');
+    const cold = screen.getByText("Won't survive a zone 2b winter outdoors: Asparagus; Pie patch");
+    expect(late.className).not.toBe(cold.className);
+    expect(late.compareDocumentPosition(screen.getByRole('tablist'))).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+    expect(screen.getByText('No dates for: Lemongrass')).toBeDefined();
+    expect(screen.queryByText(/no timing data/i)).toBeNull();
+  });
+
+  const BASILS = Array.from({ length: 12 }, (_, i) => ({ id: `b${i}`, cultivarId: 'basil' }));
+
+  it('gives twelve plants of one cultivar one row for each step, with the count', () => {
+    setPlan(FROSTS);
+    render(
+      <ScheduleView plants={[...BASILS, { ...BASILS[0], id: 'own', label: 'By the door' }]} />,
+    );
+    const steps = screen.getAllByText('· Basil (12)').length;
+    expect(steps).toBe(4);
+    expect(screen.getAllByText('· By the door')).toHaveLength(steps);
+  });
+
+  it('counts plants with an empty label along with those labeled by their cultivar', () => {
+    setPlan(FROSTS);
+    render(
+      <ScheduleView
+        plants={[
+          { id: 'a', cultivarId: 'basil', label: '' },
+          { id: 'b', cultivarId: 'basil', label: 'Basil' },
+        ]}
+      />,
+    );
+    expect(screen.getAllByText('· Basil (2)')).toHaveLength(4);
+  });
+
+  it('draws one calendar bar for them, named with the count', () => {
+    setPlan(FROSTS);
+    render(<ScheduleView plants={BASILS} defaultTab="calendar" />);
+    expect(screen.getAllByTitle('Basil (12) · Order seeds')).toHaveLength(1);
+    expect(screen.queryByText(/more$/)).toBeNull();
+  });
+
+  it('offers a larger view, on the tab that is showing, only where one can be opened', async () => {
+    setPlan(FROSTS);
+    const onEnlarge = vi.fn();
+    const { rerender } = render(<ScheduleView plants={[ROMA]} />);
+    expect(screen.queryByRole('button', { name: 'Larger' })).toBeNull();
+    rerender(<ScheduleView plants={[ROMA]} onEnlarge={onEnlarge} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: 'Calendar' }));
+    await user.click(screen.getByRole('button', { name: 'Larger' }));
+    expect(onEnlarge).toHaveBeenCalledWith('calendar');
+  });
+
+  it('puts the details after the month whose day was picked', async () => {
+    setPlan(FROSTS);
+    render(<ScheduleView plants={BASILS} defaultTab="calendar" />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Full season' }));
+    await user.click(screen.getAllByTitle('Basil (12) · Order seeds')[0]);
+    const details = screen.getByRole('dialog', { name: 'Schedule details' });
+    const follows = (title: string) =>
+      Boolean(
+        details.compareDocumentPosition(screen.getByText(title)) & Node.DOCUMENT_POSITION_PRECEDING,
+      );
+    expect(follows('March 2027')).toBe(true);
+    expect(follows('April 2027')).toBe(false);
+  });
 });

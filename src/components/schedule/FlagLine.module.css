@@ -1,0 +1,6 @@
+.warning {
+  color: var(--color-danger-text);
+}
+.note {
+  color: var(--color-text-muted);
+}

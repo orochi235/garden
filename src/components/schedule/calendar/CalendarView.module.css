@@ -1,4 +1,6 @@
 .root {
+  /* A narrow calendar puts a day's details below its month: see CellPopover. */
+  container-type: inline-size;
   position: relative;
   display: flex;
   flex-direction: column;

@@ -6,6 +6,7 @@ import { ListView } from './ListView';
 import { ScheduleNotes } from './ScheduleNotes';
 import { type ScheduleTab, ScheduleTabs } from './ScheduleTabs';
 import styles from './ScheduleView.module.css';
+import { groupAlikePlants } from './scheduleViewModel';
 import { usePlacedSchedule } from './usePlacedSchedule';
 
 export interface SchedulePlantInput {
@@ -17,22 +18,34 @@ export interface SchedulePlantInput {
 export interface ScheduleViewProps {
   plants: SchedulePlantInput[];
   defaultTab?: ScheduleTab;
+  /** Opens the same schedule somewhere with more room, on the tab now showing. */
+  onEnlarge?: (tab: ScheduleTab) => void;
 }
 
-export function ScheduleView({ plants, defaultTab = 'list' }: ScheduleViewProps) {
+export function ScheduleView({ plants, defaultTab = 'list', onEnlarge }: ScheduleViewProps) {
   const [tab, setTab] = useState<ScheduleTab>(defaultTab);
-  const { schedule, skipped, needsFrostDates, year } = usePlacedSchedule(plants);
   const collection = useGardenStore((s) => s.garden.collection);
-  // Named here, since the lists only know the built-in cultivars.
+  // Named here, so that a plant labeled as its cultivar and one with no label are alike.
+  const groups = useMemo(
+    () =>
+      groupAlikePlants(
+        plants.map((p) => ({
+          ...p,
+          label: p.label || (findCultivar(collection, p.cultivarId)?.name ?? p.cultivarId),
+        })),
+      ),
+    [plants, collection],
+  );
+  const { schedule, notes, year } = usePlacedSchedule(groups);
   const plantsById = useMemo(
     () =>
       new Map(
-        plants.map((p) => [
-          p.id,
-          { ...p, label: p.label || findCultivar(collection, p.cultivarId)?.name },
+        groups.map((g) => [
+          g.id,
+          { ...g, label: g.count > 1 ? `${g.label} (${g.count})` : g.label },
         ]),
       ),
-    [plants, collection],
+    [groups],
   );
 
   if (plants.length === 0) {
@@ -47,15 +60,28 @@ export function ScheduleView({ plants, defaultTab = 'list' }: ScheduleViewProps)
     <div className={styles.root}>
       {schedule.actions.length > 0 && (
         <>
-          <ScheduleTabs active={tab} onChange={setTab} />
+          <div className={styles.head}>
+            <ScheduleTabs active={tab} onChange={setTab} />
+            {onEnlarge && (
+              <button type="button" className={styles.enlarge} onClick={() => onEnlarge(tab)}>
+                Larger
+              </button>
+            )}
+          </div>
           {tab === 'list' ? (
             <ListView schedule={schedule} plantsById={plantsById} planYear={year} />
           ) : (
-            <CalendarView key={year} schedule={schedule} plantsById={plantsById} planYear={year} />
+            <CalendarView
+              key={year}
+              schedule={schedule}
+              plantsById={plantsById}
+              planYear={year}
+              nameBars
+            />
           )}
         </>
       )}
-      <ScheduleNotes needsFrostDates={needsFrostDates} skipped={skipped} />
+      <ScheduleNotes {...notes} />
     </div>
   );
 }

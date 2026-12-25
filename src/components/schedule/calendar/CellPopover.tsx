@@ -1,4 +1,5 @@
 import type { ResolvedAction } from '@eric/planner';
+import { useEffect, useRef } from 'react';
 import { getCultivar } from '../../../model/cultivars';
 import { CloseButton, useEscapeLayer } from '../../modal/Modal';
 import type { SchedulePlantInput } from '../ScheduleView';
@@ -18,6 +19,12 @@ export interface CellPopoverProps {
 
 export function CellPopover({ selection, plantsById, onClose, planYear }: CellPopoverProps) {
   useEscapeLayer(onClose);
+  const pinned = useRef<HTMLDivElement>(null);
+  // Below the month, they can open out of sight.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each new selection moves or refills them.
+  useEffect(() => {
+    pinned.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selection]);
 
   const actions = selection.kind === 'day' ? selection.actions : [selection.action];
   const title =
@@ -26,7 +33,7 @@ export function CellPopover({ selection, plantsById, onClose, planYear }: CellPo
   return (
     <aside className={styles.panel} role="dialog" aria-label="Schedule details">
       {/* Stays in view when the calendar behind it is scrolled down many months. */}
-      <div className={styles.pinned}>
+      <div ref={pinned} className={styles.pinned}>
         <div className={styles.header}>
           <div className={styles.title}>{title}</div>
           <CloseButton onClick={onClose} />
