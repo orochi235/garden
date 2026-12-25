@@ -112,11 +112,17 @@ export function CloseButton({ onClick, className }: { onClick: () => void; class
 export function ConfirmDialog({
   title,
   onClose,
+  className,
   actions,
   children,
-}: Pick<Props, 'title' | 'onClose' | 'actions' | 'children'>) {
+}: Omit<Props, 'headerExtra'>) {
   return (
-    <Modal title={title} onClose={onClose} className={styles.confirm} actions={actions}>
+    <Modal
+      title={title}
+      onClose={onClose}
+      className={className ?? styles.confirm}
+      actions={actions}
+    >
       <div className={styles.message}>{children}</div>
     </Modal>
   );

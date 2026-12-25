@@ -140,6 +140,72 @@ test('names Garden Planner in its messages, and lets a readable kept garden be r
   expect(await stored(`${kept}-2`)).toContain('Herbs');
 });
 
+test('asks which collection to keep, and changes nothing when called off', async ({ page }) => {
+  const stored = (key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+  const custom = { speciesId: 'tomato', name: 'Mine', category: 'vegetables', color: '#123456' };
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
+  await expect.poll(() => stored(GARDEN)).toContain('"version"');
+  await page.evaluate(
+    (mine) => localStorage.setItem('garden-planner-collection', JSON.stringify(mine)),
+    [
+      { ...custom, id: 'tomato.mine' },
+      { ...custom, id: 'tomato.other' },
+    ],
+  );
+  await page.reload();
+  await expect.poll(() => stored(GARDEN)).toContain('tomato.other');
+  // A file whose plant uses its own version of a custom cultivar.
+  const garden = JSON.parse((await stored(GARDEN)) ?? '');
+  const { scene: _, ...base } = garden;
+  const bed = { id: 'bed', type: 'raised-bed', x: 1, y: 1, width: 4, length: 4, zIndex: 0 };
+  const plant = { id: 'p', parentId: 'bed', cultivarId: 'tomato.mine', x: 2, y: 2, label: '' };
+  const text = JSON.stringify({
+    ...base,
+    name: 'Rose bed',
+    structures: [{ ...bed, label: 'Bed', rotation: 0, parentId: null, container: true }],
+    zones: [],
+    plantings: [{ ...plant, icon: null }],
+    collection: [{ ...custom, id: 'tomato.mine', color: '#654321' }],
+  });
+  const load = async () => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Load' }).click();
+    await (await chooser).setFiles({
+      name: 'rose.garden',
+      mimeType: 'application/json',
+      buffer: Buffer.from(text),
+    });
+  };
+  const dialog = page.getByRole('dialog', { name: 'Keep your current collection?' });
+  const before = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+
+  await load();
+  await expect(dialog).toContainText('Mine');
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.screenshot({ path: 'test-results/last-fix-load.png' });
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before);
+
+  page.on('dialog', (asked) => asked.accept());
+  await page.getByRole('button', { name: 'Reset to Default Garden' }).click();
+  await expect(dialog).toBeVisible();
+  await page.screenshot({ path: 'test-results/last-fix-reset.png' });
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await expect(dialog).toBeVisible();
+  await page.screenshot({ path: 'test-results/last-fix-new.png' });
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before);
+
+  await load();
+  await dialog.getByRole('button', { name: "Use the file's collection" }).click();
+  await expect.poll(() => stored(GARDEN)).toContain('Rose bed');
+  expect(JSON.parse((await stored('garden-planner-collection')) ?? '')).toHaveLength(1);
+});
+
 test('keeps the garden when the default one cannot be fetched', async ({ page }) => {
   await page.goto('./');
   await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));

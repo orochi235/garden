@@ -53,6 +53,13 @@ async function load(user: Awaited<ReturnType<typeof open>>['user'], text: string
   });
 }
 
+/** Clicks the button called `name`. */
+const press = (user: Awaited<ReturnType<typeof open>>['user'], name: string) =>
+  user.click(screen.getByRole('button', { name }));
+const KEEP = 'Keep my collection';
+const USE_FILES = "Use the file's collection";
+const question = () => screen.queryByRole('dialog', { name: 'Keep your current collection?' });
+
 /** Makes the browser refuse writes to keys that `full` picks, until it is restored. */
 function fillStorage(full: (key: string) => boolean = () => true) {
   const setItem = Storage.prototype.setItem;
@@ -79,6 +86,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 const ids = (garden: () => { garden: { collection: { id: string }[] } }) =>
@@ -301,11 +309,190 @@ describe('a collection its own key has no room for', () => {
 
   it("is an opened file's, after a reload", async () => {
     const { user, a, b } = await withOld();
-    vi.stubGlobal('confirm', () => false);
     const full = fillStorage((key) => key === COLLECTION);
     await load(user, await gardenText({ collection: [{ id: a.id }, { id: b.id }] }));
+    await press(user, USE_FILES);
+    expect(alertText()).toBe('');
     full.mockRestore();
     expect(ids((await reload()).garden)).toEqual([a.id, b.id]);
+  });
+
+  /** Has [a] refused, and the garden with it, then has another tab leave `theirs` under the key. */
+  async function withOtherTab(theirs: (a: object, b: object) => string | null) {
+    const app = await withOld();
+    const full = fillStorage();
+    await act(async () => app.garden().setCollection([app.a]));
+    full.mockRestore();
+    const text = theirs(app.a, app.b);
+    if (text === null) localStorage.removeItem(COLLECTION);
+    else localStorage.setItem(COLLECTION, text);
+    return { ...app, text };
+  }
+  const OTHER_TAB =
+    "Your collection here isn't saved, because another tab has saved a different one since.";
+
+  it.each([
+    ['there is room', false],
+    ['there is none', true],
+  ])("leaves another tab's newer one alone when %s, and says so", async (_, refuse) => {
+    const { garden, text } = await withOtherTab((_a, b) => JSON.stringify([b]));
+    if (refuse) fillStorage((key) => key === COLLECTION);
+    await rename(garden, 'Back yard');
+    await rename(garden, 'Front yard');
+    expect(localStorage.getItem(COLLECTION)).toBe(text);
+    expect(localStorage.getItem(GARDEN)).toContain('Front yard');
+    expect(alertText()).toContain(OTHER_TAB);
+    expect(alertText()).not.toContain('storage is full');
+  });
+
+  it("is saved over another tab's once the gardener changes it again", async () => {
+    const { garden, a, b } = await withOtherTab((_a, other) => JSON.stringify([other]));
+    await rename(garden, 'Back yard');
+    await act(async () => garden().setCollection([a, b]));
+    expect(alertText()).toBe('');
+    expect(JSON.parse(localStorage.getItem(COLLECTION) ?? '')).toHaveLength(2);
+  });
+
+  it('counts as saved when another tab has saved the same one', async () => {
+    const { garden, text } = await withOtherTab((a) => JSON.stringify([a]));
+    await rename(garden, 'Back yard');
+    expect(alertText()).toBe('');
+    expect(localStorage.getItem(COLLECTION)).toBe(text);
+  });
+
+  it('counts as saved in its garden when another tab has emptied the key', async () => {
+    const { garden, a } = await withOtherTab(() => null);
+    await rename(garden, 'Back yard');
+    expect(alertText()).toBe('');
+    expect(localStorage.getItem(COLLECTION)).toBeNull();
+    expect(ids((await reload()).garden)).toEqual([a.id]);
+  });
+
+  describe('while the garden it came with is not saved', () => {
+    const BOTH = 'changes to the garden and collection.';
+
+    /** Opens a file holding [a, b] over the saved [old], with no room for its garden. */
+    async function refused() {
+      const app = await withOld();
+      const before = [localStorage.getItem(GARDEN), localStorage.getItem(COLLECTION)];
+      const full = fillStorage((key) => key === GARDEN);
+      await load(app.user, await gardenText({ collection: [{ id: app.a.id }, { id: app.b.id }] }));
+      await press(app.user, USE_FILES);
+      expect(app.garden().garden.name).toBe('Rose bed');
+      return { ...app, before, full };
+    }
+    const stored = () => [localStorage.getItem(GARDEN), localStorage.getItem(COLLECTION)];
+
+    it('leaves the last garden and its collection stored together, and says so', async () => {
+      const { before, full, old } = await refused();
+      expect(alertText()).toContain(BOTH);
+      expect(stored()).toEqual(before);
+      full.mockRestore();
+      const { garden } = await reload();
+      expect(garden().garden.name).toBe('My Garden');
+      expect(ids(garden)).toEqual([old.id]);
+    });
+
+    it('is not stored when it is edited, either', async () => {
+      const { before, garden, a } = await refused();
+      await act(async () => garden().setCollection([a]));
+      expect(alertText()).toContain(BOTH);
+      expect(stored()).toEqual(before);
+    });
+
+    it('is stored along with the garden once there is room', async () => {
+      const { full, garden, a } = await refused();
+      await act(async () => garden().setCollection([a]));
+      full.mockRestore();
+      await rename(garden, 'Back yard');
+      expect(alertText()).toBe('');
+      const again = await reload();
+      expect(again.garden().garden.name).toBe('Back yard');
+      expect(ids(again.garden)).toEqual([a.id]);
+    });
+
+    it('waits for a new garden, too', async () => {
+      const { user, old } = await withOld();
+      const before = stored();
+      vi.stubGlobal('confirm', () => true);
+      const full = fillStorage((key) => key === GARDEN);
+      await press(user, 'New');
+      await press(user, 'Start with an empty collection');
+      expect(alertText()).toContain(BOTH);
+      expect(stored()).toEqual(before);
+      full.mockRestore();
+      expect(ids((await reload()).garden)).toEqual([old.id]);
+    });
+  });
+});
+
+describe('a stored collection that is damaged', () => {
+  it.each(['"half"', '[null]', '{"length":1}'])('leaves the app running: %s', async (text) => {
+    localStorage.setItem(COLLECTION, text);
+    const { garden } = await open();
+    expect(garden().garden.collection).toEqual([]);
+    expect(screen.getByText('Garden Planner')).toBeTruthy();
+    expect(localStorage.getItem(COLLECTION)).toBe(text);
+  });
+});
+
+describe('a first visit whose default garden is slow', () => {
+  /** Opens the app as a deployed build on a first visit. `arrive` delivers the default garden. */
+  async function firstVisit() {
+    vi.stubEnv('PROD', true);
+    const text = await gardenText({ name: 'Default' });
+    let deliver = (_: Response) => {};
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>((done) => (deliver = done))),
+    );
+    const app = await open();
+    const arrive = () =>
+      act(async () => {
+        deliver(new Response(text));
+        await new Promise((done) => setTimeout(done, 20));
+      });
+    return { ...app, arrive };
+  }
+
+  it('opens it when nothing has been touched', async () => {
+    const { garden, arrive } = await firstVisit();
+    await arrive();
+    expect(garden().garden.name).toBe('Default');
+  });
+
+  it('keeps a change made meanwhile', async () => {
+    const { garden, arrive } = await firstVisit();
+    await rename(garden, 'Back yard');
+    await arrive();
+    expect(garden().garden.name).toBe('Back yard');
+    expect(localStorage.getItem(GARDEN)).toContain('Back yard');
+  });
+
+  it('keeps a garden opened meanwhile', async () => {
+    const { user, garden, arrive } = await firstVisit();
+    await load(user, await gardenText());
+    await arrive();
+    expect(garden().garden.name).toBe('Rose bed');
+  });
+
+  it('keeps a collection chosen meanwhile', async () => {
+    const { garden, arrive } = await firstVisit();
+    const [a] = (await import('../model/cultivars')).getAllCultivars();
+    await act(async () => garden().setCollection([a]));
+    await arrive();
+    expect(garden().garden.name).toBe('My Garden');
+    expect(ids(garden)).toEqual([a.id]);
+  });
+
+  it('has the saved collection from the start, and in the default garden', async () => {
+    const [a] = (await import('../model/cultivars')).getAllCultivars();
+    localStorage.setItem(COLLECTION, JSON.stringify([a]));
+    const { garden, arrive } = await firstVisit();
+    expect(ids(garden)).toEqual([a.id]);
+    await arrive();
+    expect(garden().garden.name).toBe('Default');
+    expect(ids(garden)).toEqual([a.id]);
   });
 });
 
@@ -326,6 +513,24 @@ describe('a garden that cannot be written out', () => {
     expect(alertText()).toBe('');
     await act(async () => garden().applyGardenPatch({ blueprint: null }));
     expect(localStorage.getItem(GARDEN)).toContain('Front yard');
+  });
+
+  it("keeps an opened file's collection unsaved too, for the same reason", async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { user, garden } = await open();
+    const { getAllCultivars } = await import('../model/cultivars');
+    const { replaceGarden } = await import('../utils/replaceGarden');
+    const loop: Record<string, unknown> = {};
+    loop.self = loop;
+    const stored = localStorage.getItem(COLLECTION);
+    const next = { ...garden().garden, blueprint: loop as never };
+    await act(async () => {
+      await replaceGarden({ ...next, collection: getAllCultivars().slice(0, 2) }, 'file');
+    });
+    expect(alertText()).toContain('latest changes to the garden and collection');
+    expect(alertText()).not.toContain('storage');
+    expect(localStorage.getItem(COLLECTION)).toBe(stored);
+    await user.click(dismiss());
   });
 });
 
@@ -505,6 +710,26 @@ describe('the actions for something unreadable', () => {
     expect(localStorage.getItem(GARDEN)).toBe(other);
     expect(alertText()).toContain('“Rose bed”');
     expect(screen.queryByRole('button', { name: 'Remove it' })).toBeNull();
+    expect(alertText()).not.toContain('you can remove');
+  });
+
+  it("keep another tab's garden apart, removable, once there is room to save the open one", async () => {
+    localStorage.setItem(GARDEN, HALF);
+    const full = fillStorage((key) => key.startsWith(KEPT));
+    const { user, garden } = await open();
+    await user.click(button('Remove it'));
+    const other = await gardenText();
+    localStorage.setItem(GARDEN, other);
+    await user.click(button('Remove'));
+    await rename(garden, 'Back yard');
+    expect(localStorage.getItem(GARDEN)).toBe(other);
+    full.mockRestore();
+    await rename(garden, 'Front yard');
+    await listened();
+    expect(localStorage.getItem(GARDEN)).toContain('Front yard');
+    expect(localStorage.getItem(KEPT)).toBe(other);
+    expect(alertText()).toContain('you can remove this copy');
+    expect(button('Remove it')).toBeTruthy();
   });
 
   it('remove the plan named, and no other', async () => {
@@ -600,17 +825,17 @@ describe('a custom cultivar', () => {
     const { getAllCultivars } = await import('../model/cultivars');
     const [a, b] = getAllCultivars();
     await act(async () => garden().setCollection([a, b]));
-    vi.stubGlobal('confirm', () => true);
     await load(user, await customGarden());
+    await press(user, KEEP);
     expect(ids(garden)).toEqual([a.id, b.id, 'tomato.mine']);
   });
 
   it("does not come back after a reload into a garden that didn't have it", async () => {
     const first = await open();
-    vi.stubGlobal('confirm', () => false);
     await load(first.user, await customGarden('tomato.first'));
     await act(async () => first.garden().setCollection(first.garden().garden.collection));
     await load(first.user, await customGarden('tomato.second'));
+    await press(first.user, USE_FILES);
     expect(ids(first.garden)).toEqual(['tomato.second']);
     cleanup();
     const again = await open();
@@ -621,42 +846,41 @@ describe('a custom cultivar', () => {
     const first = await open();
     await load(first.user, await customGarden());
     await act(async () => first.garden().setCollection(first.garden().garden.collection));
-    vi.stubGlobal(
-      'confirm',
-      vi.fn((question: string) => question.startsWith('Start a new garden?')),
-    );
-    await first.user.click(screen.getByRole('button', { name: 'New' }));
+    vi.stubGlobal('confirm', () => true);
+    await press(first.user, 'New');
+    await press(first.user, 'Start with an empty collection');
     cleanup();
     expect(ids((await open()).garden)).toEqual([]);
   });
 });
 
 describe("loading a file whose collection isn't the open one", () => {
-  /** Opens the app holding `mine`, loads a file holding `theirs`, and answers every question `keep`. */
-  async function loadOver(mine: object[], theirs: object[], keep: boolean) {
+  /** Opens the app holding `mine`, and loads a file holding `theirs`. */
+  async function loadOver(mine: object[], theirs: object[]) {
     const app = await open();
     await act(async () => app.garden().setCollection(mine as never));
-    const confirm = vi.fn((_: string) => keep);
-    vi.stubGlobal('confirm', confirm);
     await load(app.user, await gardenText({ collection: theirs }));
-    expect(app.garden().garden.name).toBe('Rose bed');
-    return { ...app, confirm };
+    return app;
   }
   const builtins = async () => (await import('../model/cultivars')).getAllCultivars();
   const custom = { id: 'tomato.mine', speciesId: 'tomato', name: 'Mine', color: '#123456' };
 
   it.each([true, false])('asks when they are the same size (keep: %s)', async (keep) => {
     const [a, b, c, d] = await builtins();
-    const app = await loadOver([a, b], [{ id: c.id }, { id: d.id }], keep);
-    expect(app.confirm).toHaveBeenCalledTimes(1);
+    const app = await loadOver([a, b], [{ id: c.id }, { id: d.id }]);
+    expect(app.garden().garden.name).toBe('My Garden');
+    await press(app.user, keep ? KEEP : USE_FILES);
+    expect(question()).toBeNull();
+    expect(app.garden().garden.name).toBe('Rose bed');
     const left = keep ? [a.id, b.id] : [c.id, d.id];
     expect(ids(app.garden)).toEqual(left);
     expect(ids((await reload()).garden)).toEqual(left);
   });
 
   it("asks when a custom cultivar's data differs under the same id", async () => {
-    const { confirm, garden } = await loadOver([custom], [{ ...custom, color: '#654321' }], true);
-    expect(confirm).toHaveBeenCalledTimes(1);
+    const { user, garden } = await loadOver([custom], [{ ...custom, color: '#654321' }]);
+    await press(user, KEEP);
+    expect(garden().garden.name).toBe('Rose bed');
     expect(garden().garden.collection).toEqual([custom]);
   });
 
@@ -664,12 +888,59 @@ describe("loading a file whose collection isn't the open one", () => {
     const [a] = await builtins();
     const { id, ...rest } = custom;
     // A stored collection may hold an older copy of a built-in cultivar.
-    const { confirm } = await loadOver(
+    const { garden } = await loadOver(
       [custom, { ...a, name: 'Old name' }],
       [{ id: a.id }, { ...rest, id }],
-      false,
     );
-    expect(confirm).not.toHaveBeenCalled();
+    expect(question()).toBeNull();
+    expect(garden().garden.name).toBe('Rose bed');
+  });
+
+  const ways: [string, (user: Awaited<ReturnType<typeof open>>['user']) => Promise<void>][] = [
+    ['Escape', (user) => user.keyboard('{Escape}')],
+    ['the close button', (user) => press(user, 'Close')],
+    ['Cancel', (user) => press(user, 'Cancel')],
+    ['Enter, pressed at once', (user) => user.keyboard('{Enter}')],
+  ];
+
+  it.each(ways)('calls off the load on %s', async (_, callOff) => {
+    const [a, b] = await builtins();
+    const { user, garden } = await loadOver([a], [{ id: b.id }]);
+    const before = garden().garden;
+    const stored = JSON.stringify({ ...localStorage });
+    expect(before.name).toBe('My Garden');
+    await callOff(user);
+    expect(question()).toBeNull();
+    expect(garden().garden).toBe(before);
+    expect(JSON.stringify({ ...localStorage })).toBe(stored);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Load' }));
+  });
+
+  it.each(ways)('calls off a new garden on %s', async (_, callOff) => {
+    const [a] = await builtins();
+    const { user, garden } = await open();
+    await act(async () => garden().setCollection([a]));
+    const before = garden().garden;
+    const stored = JSON.stringify({ ...localStorage });
+    vi.stubGlobal('confirm', () => true);
+    await press(user, 'New');
+    expect(question()?.textContent).toContain('1 cultivar.');
+    await callOff(user);
+    expect(question()).toBeNull();
+    expect(garden().garden).toBe(before);
+    expect(JSON.stringify({ ...localStorage })).toBe(stored);
+  });
+
+  it('keeps the whole collection in a new garden when asked to', async () => {
+    const { user, garden } = await open();
+    await act(async () => garden().setCollection([custom as never]));
+    vi.stubGlobal('confirm', () => true);
+    const before = garden().garden.id;
+    await press(user, 'New');
+    await press(user, KEEP);
+    expect(garden().garden.id).not.toBe(before);
+    expect(garden().garden.collection).toEqual([custom]);
+    expect((await reload()).garden().garden.collection).toEqual([custom]);
   });
 
   it("says when the file's plants need its version of a cultivar being kept", async () => {
@@ -680,8 +951,6 @@ describe("loading a file whose collection isn't the open one", () => {
     const { blankGarden } = await import('../store/gardenStore');
     const { user, garden } = await open();
     await act(async () => garden().setCollection([custom as never]));
-    const confirm = vi.fn((_: string) => true);
-    vi.stubGlobal('confirm', confirm);
     const text = serializeGarden({
       ...blankGarden(),
       structures: [bed],
@@ -689,7 +958,8 @@ describe("loading a file whose collection isn't the open one", () => {
       collection: [{ ...custom, color: '#654321' } as never],
     });
     await load(user, text);
-    expect(confirm.mock.calls[0][0]).toContain('replaces yours either way: Mine.');
+    expect(question()?.textContent).toContain('even if you keep your collection: Mine.');
+    await press(user, KEEP);
     expect(garden().garden.collection[0].color).toBe('#654321');
   });
 });

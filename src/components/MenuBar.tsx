@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useGardenStore } from '../store/gardenStore';
+import { defaultGarden, useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
 import { downloadGarden, NewerGardenError, openGardenFile } from '../utils/file';
@@ -13,8 +13,6 @@ import { TraySwitcher } from './TraySwitcher';
 
 export function MenuBar() {
   const garden = useGardenStore((s) => s.garden);
-  const reset = useGardenStore((s) => s.reset);
-  const setCollection = useGardenStore((s) => s.setCollection);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const devRef = useRef<HTMLDivElement | null>(null);
@@ -42,7 +40,7 @@ export function MenuBar() {
 
   async function handleOpen() {
     try {
-      replaceGarden(await openGardenFile(), 'file');
+      await replaceGarden(await openGardenFile(), 'file');
     } catch (error) {
       window.alert(
         error instanceof NewerGardenError
@@ -62,14 +60,7 @@ export function MenuBar() {
     ) {
       return;
     }
-    const current = garden.collection ?? [];
-    const keep =
-      current.length > 0 &&
-      window.confirm(
-        `Keep your current collection (${current.length} cultivars)? OK = keep it, Cancel = start with an empty collection.`,
-      );
-    reset();
-    setCollection(keep ? current : []);
+    replaceGarden(defaultGarden(), 'new garden');
   }
 
   return (

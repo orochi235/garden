@@ -296,34 +296,90 @@ export function markWelcomeSeen(): void {
   }
 }
 
-/** A collection its own key hasn't taken, while no stored garden holds it either. */
-let unsavedCollection: Cultivar[] | null = null;
+/** A collection that isn't saved yet. */
+interface UnsavedCollection {
+  collection: Cultivar[];
+  /** What its key held when it was refused, or undefined if that couldn't be read. */
+  over: string | null | undefined;
+  /**
+   * Whether the garden it came with isn't saved either. Until that one is, the last garden is what a
+   * reload opens, and its own collection has to stay with it.
+   */
+  awaitsGarden: boolean;
+}
+let unsavedCollection: UnsavedCollection | null = null;
 
+function storedCollection(): string | null | undefined {
+  try {
+    return localStorage.getItem(COLLECTION_KEY);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Saves a change to the open garden's collection, unless its garden has to be saved first. */
 export function persistCollection(collection: Cultivar[]): void {
+  if (unsavedCollection?.awaitsGarden) {
+    unsavedCollection = { ...unsavedCollection, collection };
+    return;
+  }
+  const over = storedCollection();
   const saved = save('collection', COLLECTION_KEY, () => JSON.stringify(collection));
-  unsavedCollection = saved ? null : collection;
+  unsavedCollection = saved ? null : { collection, over, awaitsGarden: false };
+}
+
+/** Saves a garden that has replaced the open one, and its collection only once the garden is saved. */
+export function saveReplacement(garden: Garden): void {
+  unsavedCollection = {
+    collection: garden.collection,
+    over: storedCollection(),
+    awaitsGarden: true,
+  };
+  autosave(garden);
 }
 
 /**
- * Tries again to save a collection that was refused. A garden just stored with that collection in it
- * keeps it too, but only once the older one is gone from the key, which a reload would prefer.
+ * Tries again to save a collection that isn't saved, now that saving `garden` has been tried. A garden
+ * just stored with that collection in it keeps it too, but only once the older one is gone from the
+ * key, which a reload would prefer. What another tab has stored there since is left alone.
  */
 function retryCollection(garden: Garden, gardenSaved: boolean): void {
   if (!unsavedCollection) return;
-  persistCollection(unsavedCollection);
-  if (!unsavedCollection || !gardenSaved || garden.collection !== unsavedCollection) return;
-  try {
-    localStorage.removeItem(COLLECTION_KEY);
-  } catch {
+  if (unsavedCollection.awaitsGarden && !gardenSaved) {
+    reportSave('collection', useSaveStatusStore.getState().unsaved.garden?.why ?? 'refused');
     return;
   }
+  unsavedCollection.awaitsGarden = false;
+  const { collection, over } = unsavedCollection;
+  const inGarden = gardenSaved && garden.collection === collection;
+  const stored = storedCollection();
+  if (stored !== over) {
+    // With nothing under the key, a reload takes the garden's.
+    if (stored === null ? inGarden : stored === JSON.stringify(collection)) {
+      unsavedCollection = null;
+      reportSave('collection', 'saved');
+    } else if (stored !== null) {
+      reportSave('collection', 'superseded');
+    }
+    return;
+  }
+  if (!save('collection', COLLECTION_KEY, () => JSON.stringify(collection))) {
+    if (!inGarden) return;
+    try {
+      localStorage.removeItem(COLLECTION_KEY);
+    } catch {
+      return;
+    }
+    reportSave('collection', 'saved');
+  }
   unsavedCollection = null;
-  reportSave('collection', 'saved');
 }
 
-export function loadPersistedCollection<T>(): T | null {
+/** The collection saved in the browser, without any entry that can't be used, or null if there is none. */
+export function loadPersistedCollection(): Cultivar[] | null {
   try {
-    return JSON.parse(localStorage.getItem(COLLECTION_KEY) ?? 'null') as T | null;
+    const stored = JSON.parse(localStorage.getItem(COLLECTION_KEY) ?? 'null');
+    return Array.isArray(stored) ? stored.filter((c) => typeof c?.id === 'string') : null;
   } catch {
     return null;
   }
@@ -467,5 +523,6 @@ export function canRemove({ what, key, state }: Unreadable): boolean {
 /** Deletes a garden set aside, as `removeUnreadable` does. */
 export function removeKeptGarden(item: Unreadable, check: Check): void {
   const removed = canRemove(item) && removeUnreadable(item, (text) => stateOf(text, check));
-  if (removed && item.key === AUTOSAVE_KEY) unkept = null;
+  // If not, another tab may have saved a garden there, which is now the one to keep a copy of.
+  if (item.key === AUTOSAVE_KEY) unkept = removed ? null : (autosaved() ?? unkept);
 }

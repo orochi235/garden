@@ -174,7 +174,8 @@ interface GardenStore {
   canRedo: () => boolean;
 }
 
-function defaultGarden(): Garden {
+/** The garden to start from: a few beds and paths, and an empty collection. */
+export function defaultGarden(): Garden {
   const garden = createGarden({ name: 'My Garden', widthFt: 20, lengthFt: 20 });
   const pathGroupId = generateId();
   garden.structures = [

@@ -5,6 +5,7 @@ import { type Cultivar, getAllCultivars } from '../../model/cultivars';
 import { createStructure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { autosave, serializeGarden } from '../../utils/file';
+import { KeepCollectionDialog } from '../collection/KeepCollectionDialog';
 import { DebugThemePanel } from './DebugThemePanel';
 
 const GARDEN = 'garden-planner-autosave';
@@ -21,10 +22,17 @@ const alert = vi.fn();
 const confirm = vi.fn((_: string) => true);
 const fetched = vi.fn();
 
+const press = (name: string) => userEvent.setup().click(screen.getByRole('button', { name }));
+
 /** Clicks a reset, and waits for what it fetches. */
 async function click(name: string) {
-  render(<DebugThemePanel />);
-  await userEvent.setup().click(screen.getByRole('button', { name }));
+  render(
+    <>
+      <DebugThemePanel />
+      <KeepCollectionDialog />
+    </>,
+  );
+  await press(name);
   await act(() => new Promise((done) => setTimeout(done, 20)));
 }
 
@@ -75,8 +83,8 @@ describe('Reset to Default Garden', () => {
 
   it("saves the default garden's collection, when the current one isn't kept", async () => {
     fetched.mockImplementation(async () => new Response(defaultFile()));
-    confirm.mockImplementation((question) => !question.startsWith('Keep'));
     await click(RESET);
+    await press("Use the default garden's collection");
     expect(garden().name).toBe('Default');
     expect(ids()).toEqual([]);
     expect(savedIds()).toEqual([]);
@@ -86,10 +94,50 @@ describe('Reset to Default Garden', () => {
   it('asks whether to keep the current collection, and saves it if so', async () => {
     fetched.mockImplementation(async () => new Response(defaultFile()));
     await click(RESET);
-    expect(confirm.mock.calls[1][0]).toContain('Keep your current collection (3 cultivars)?');
+    expect(screen.getByRole('dialog').textContent).toContain('3 cultivars');
+    expect(garden().name).toBe('Rose bed');
+    await press('Keep my collection');
     expect(garden().name).toBe('Default');
     expect(ids()).toEqual([builtin.id, 'planted', 'unused']);
     expect(savedIds()).toEqual([builtin.id, 'planted', 'unused']);
+  });
+
+  it.each([
+    ['Escape', () => userEvent.setup().keyboard('{Escape}')],
+    ['the close button', () => press('Close')],
+    ['Cancel', () => press('Cancel')],
+  ])('is called off by %s', async (_, callOff) => {
+    fetched.mockImplementation(async () => new Response(defaultFile()));
+    const before = garden();
+    const stored = JSON.stringify({ ...localStorage });
+    await click(RESET);
+    await callOff();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(garden()).toBe(before);
+    expect(JSON.stringify({ ...localStorage })).toBe(stored);
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('keeps the stored garden and collection together when the default one is refused', async () => {
+    fetched.mockImplementation(async () => new Response(defaultFile()));
+    const stored = JSON.stringify({ ...localStorage });
+    await click(RESET);
+    const setItem = Storage.prototype.setItem;
+    const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (key === GARDEN) throw new DOMException('full', 'QuotaExceededError');
+      setItem.call(this, key, value);
+    });
+    await press("Use the default garden's collection");
+    full.mockRestore();
+    expect(garden().name).toBe('Default');
+    expect(JSON.stringify({ ...localStorage })).toBe(stored);
+    // Room again, so that nothing is left waiting for the next test.
+    autosave(garden());
+    expect(savedIds()).toEqual([]);
   });
 
   it('does nothing unless confirmed', async () => {

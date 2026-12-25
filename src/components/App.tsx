@@ -8,18 +8,13 @@ import { GardenCanvas } from '../canvas/GardenCanvas';
 import { loadFixtureFromUrl } from '../dev/fixtureLoader';
 import { useActiveTheme } from '../hooks/useActiveTheme';
 import { keepPlantedCustoms } from '../model/collection';
-import type { Cultivar } from '../model/cultivars';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
-import {
-  autosave,
-  fetchDefaultGarden,
-  hasAutosave,
-  loadPersistedCollection,
-  welcomeSeen,
-} from '../utils/file';
+import { autosave, hasAutosave, loadPersistedCollection, welcomeSeen } from '../utils/file';
+import { seedFirstVisit } from '../utils/seedFirstVisit';
 import styles from './App.module.css';
+import { KeepCollectionDialog } from './collection/KeepCollectionDialog';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LayerSelector } from './LayerSelector';
 import { MenuBar } from './MenuBar';
@@ -45,7 +40,6 @@ const INITIAL_MODE_PARAM = INITIAL_PARAMS.get('mode');
 
 export function App() {
   const garden = useGardenStore((s) => s.garden);
-  const loadGarden = useGardenStore((s) => s.loadGarden);
   const setCollection = useGardenStore((s) => s.setCollection);
   const appMode = useUiStore((s) => s.appMode);
   const setAppMode = useUiStore((s) => s.setAppMode);
@@ -128,18 +122,18 @@ export function App() {
     // its `create()` call (see initialGarden()), so first render already
     // shows the user's persisted garden — no flash. We only need the
     // network seed for first-time visitors with no autosave.
-    const seedPromise = hasAutosave()
-      ? Promise.resolve()
-      : fetchDefaultGarden()
-          .then(loadGarden)
-          .catch(() => {});
+    const firstVisit = !hasAutosave();
+    // Before the seed, which may take long enough for the gardener to start
+    // work on a collection, or to open a garden with another.
+    const persisted = loadPersistedCollection();
+    if (persisted && persisted.length > 0) {
+      setCollection(keepPlantedCustoms(persisted, useGardenStore.getState().garden));
+    }
+    const seedPromise = firstVisit ? seedFirstVisit().catch(() => {}) : Promise.resolve();
 
     seedPromise.finally(() => {
       if (INITIAL_MODE_PARAM === 'nursery') enterNursery();
-      const persisted = loadPersistedCollection<Cultivar[]>();
-      if (persisted && persisted.length > 0) {
-        setCollection(keepPlantedCustoms(persisted, useGardenStore.getState().garden));
-      } else if (
+      if (
         (useGardenStore.getState().garden.collection ?? []).length === 0 &&
         INITIAL_PARAMS.toString() === '' &&
         !welcomeSeen()
@@ -147,7 +141,7 @@ export function App() {
         setShowWelcome(true);
       }
     });
-  }, [fixtureReady, loadGarden, setCollection]);
+  }, [fixtureReady, setCollection]);
 
   useEffect(() => {
     autosave(garden);
@@ -304,6 +298,7 @@ export function App() {
       {showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
       {planOpen && <PlanScreen />}
       {plantsModalOpen && <PlantsModal />}
+      <KeepCollectionDialog />
       <SaveNotice />
     </div>
   );

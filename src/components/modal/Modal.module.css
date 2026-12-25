@@ -72,6 +72,9 @@
 .confirm {
   width: 420px;
 }
+.wide {
+  width: 580px;
+}
 .message {
   padding: 16px;
   line-height: 1.4;

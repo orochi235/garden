@@ -3,7 +3,12 @@ import { type ReactNode, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usableGarden, useGardenStore } from '../store/gardenStore';
 import { removeUnreadablePlan, usePlanStore } from '../store/planStore';
-import { type Saved, type Unreadable, useSaveStatusStore } from '../store/saveStatusStore';
+import {
+  type Saved,
+  type Unreadable,
+  type Unsaved,
+  useSaveStatusStore,
+} from '../store/saveStatusStore';
 import { autosave, canRemove, removeKeptGarden } from '../utils/file';
 import { ConfirmDialog, modalStyles, useTopModal } from './modal/Modal';
 import styles from './SaveNotice.module.css';
@@ -26,7 +31,7 @@ export function SaveNotice() {
   }, [container]);
   /** The record the gardener is being asked about. */
   const [removing, setRemoving] = useState<Unreadable | null>(null);
-  const shown = (why: 'refused' | 'fault') =>
+  const shown = (why: Unsaved) =>
     Object.values(unsaved).some((is) => is.why === why && !is.dismissed);
 
   function remove(item: Unreadable) {
@@ -53,6 +58,13 @@ export function SaveNotice() {
                   Something went wrong in Garden Planner, so your latest changes to the{' '}
                   {and.format(WHATS.filter((what) => unsaved[what]?.why === 'fault'))} aren't saved.
                   “Save” at the top may not work either. Undoing your last change may help.
+                </Notice>
+              )}
+              {shown('superseded') && (
+                <Notice onDismiss={() => dismissUnsaved('superseded')}>
+                  Your collection here isn't saved, because another tab has saved a different one
+                  since. To keep yours, download a file: “Save” at the top for the garden and its
+                  collection.
                 </Notice>
               )}
               {unreadable.map((item) => (
@@ -158,9 +170,13 @@ function describe(item: Unreadable): string {
   const name = nameIn(item);
   const record = `A ${KINDS[what]} saved in this browser${name ? `, “${name}”,` : ''}`;
   if (state === 'readable') {
-    return what === 'garden'
-      ? `${record} couldn't be read before, but can be now. To open it, download it, then use “Load” at the top. Once you have the file, you can remove this copy.`
-      : `${record} can be read now, so it wasn't removed. Reload the page to see it.`;
+    if (what === 'plan') {
+      return `${record} can be read now, so it wasn't removed. Reload the page to see it.`;
+    }
+    const toOpen = 'To open it, download it, then use “Load” at the top.';
+    return canRemove(item)
+      ? `${record} couldn't be read before, but can be now. ${toOpen} Once you have the file, you can remove this copy.`
+      : `${record} can be read now, so it wasn't removed. ${toOpen}`;
   }
   const problem =
     state === 'newer'

@@ -29,7 +29,7 @@ export function DebugThemePanel() {
   async function handleResetGarden() {
     if (!window.confirm('Replace the current garden with the default garden?')) return;
     try {
-      replaceGarden(await fetchDefaultGarden(), 'default garden');
+      await replaceGarden(await fetchDefaultGarden(), 'default garden');
     } catch {
       window.alert("Couldn't load the default garden. Your garden hasn't changed.");
     }

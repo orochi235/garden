@@ -3,8 +3,11 @@ import { create } from 'zustand';
 /** What the browser keeps without being asked. */
 export type Saved = 'garden' | 'collection' | 'plan';
 
-/** Why something isn't saved: the browser refused it, or it couldn't be turned into text. */
-export type Unsaved = 'refused' | 'fault';
+/**
+ * Why something isn't saved: the browser refused it, it couldn't be turned into text, or another tab
+ * has saved its own since this one was refused.
+ */
+export type Unsaved = 'refused' | 'fault' | 'superseded';
 
 /** A stored garden or plan that couldn't be read. */
 export interface Unreadable {
