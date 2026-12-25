@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
+import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
 import type { Layout } from '../model/layout';
@@ -279,9 +280,9 @@ function isLocked(layer: LayerId): boolean {
 
 /**
  * Filter a list of selected ids down to those that still exist in the given
- * garden. Used after undo/redo so selection never references deleted objects.
+ * garden. Used where one replaces another, as in undo/redo, so selection never references deleted objects.
  */
-function scrubSelection(ids: string[], garden: Garden): string[] {
+export function scrubSelection(ids: string[], garden: Garden): string[] {
   if (ids.length === 0) return ids;
   const live = new Set<string>();
   for (const s of garden.structures) live.add(s.id);
@@ -451,11 +452,18 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * the serialized scene into the existing instance via loadState. Base is set
    * before loadState so the subscription's recompose sees the new base. The
    * nursery is NOT touched here — it is backed by its own scene with its own
-   * undo stack, so a garden undo never reverts nursery edits.
+   * undo stack, so a garden undo never reverts nursery edits. Nor does it revert
+   * the collection, except for bringing back a custom cultivar that a restored
+   * plant uses.
    */
   function restoreSnapshot(snap: GardenSnapshot) {
-    setBase(snap.base);
+    const { collection } = base;
+    const theirs = snap.base.collection;
+    // Before the scene, whose plants they size.
+    setBase({ ...snap.base, collection: addToCollection(collection, theirs) });
     scene.loadState(snap.scene);
+    const planted = keepPlantedCustoms([], { ...composeGarden(), collection: theirs });
+    setBase({ ...snap.base, collection: addToCollection(collection, planted) });
     set({ garden: composeGarden() });
   }
 

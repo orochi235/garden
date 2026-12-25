@@ -28,15 +28,13 @@ function projectCollectionForExport(
   return (collection ?? []).map((c) => (getBuiltinCultivar(c.id) ? { id: c.id } : c));
 }
 
+/** The collection a file or the browser holds, without any entry that can't be used. */
 function hydrateCollection(raw: unknown): Cultivar[] {
   if (!Array.isArray(raw)) return [];
   const out: Cultivar[] = [];
   for (const entry of raw) {
-    const id =
-      (entry as { id?: string } | string | null)?.constructor === String
-        ? (entry as unknown as string)
-        : (entry as { id?: string } | null)?.id;
-    if (!id) continue;
+    const id: unknown = typeof entry === 'string' ? entry : entry?.id;
+    if (typeof id !== 'string' || !id) continue;
     const builtin = getBuiltinCultivar(id);
     if (builtin) {
       out.push(builtin);
@@ -375,11 +373,11 @@ function retryCollection(garden: Garden, gardenSaved: boolean): void {
   unsavedCollection = null;
 }
 
-/** The collection saved in the browser, without any entry that can't be used, or null if there is none. */
+/** The collection saved in the browser, or null if there is none. */
 export function loadPersistedCollection(): Cultivar[] | null {
   try {
     const stored = JSON.parse(localStorage.getItem(COLLECTION_KEY) ?? 'null');
-    return Array.isArray(stored) ? stored.filter((c) => typeof c?.id === 'string') : null;
+    return Array.isArray(stored) ? hydrateCollection(stored) : null;
   } catch {
     return null;
   }
@@ -389,6 +387,7 @@ export function loadPersistedCollection(): Cultivar[] | null {
 function write(key: string, text: string): boolean {
   try {
     localStorage.setItem(key, text);
+    if (key === AUTOSAVE_KEY) seen = text;
     return true;
   } catch {
     return false;
@@ -413,11 +412,23 @@ function save(what: 'garden' | 'collection', key: string, make: () => string): b
   return saved;
 }
 
-/** The text of a stored garden that couldn't be read, while it is only under the garden's own key. */
+/** The text this tab last read or wrote under the garden's key. Any other is from another tab. */
+let seen: string | null = null;
+
+/** The open garden, while it is just as another tab saved it. */
+let followed: Garden | null = null;
+
+/**
+ * The text of a stored garden that isn't the open one, while it is only under the garden's own key:
+ * one that couldn't be read, or another tab's.
+ */
 let unkept: string | null = null;
 
 /** Saves the garden in the browser, and reports whether that worked. Never throws. */
 export function autosave(garden: Garden): void {
+  // Written back, it would go to the other tab as a change of ours, and could come back as one.
+  if (garden === followed) return;
+  followed = null;
   if (unkept !== null) {
     const key = keepUnreadable(unkept);
     if (key !== null) {
@@ -428,7 +439,7 @@ export function autosave(garden: Garden): void {
     }
   }
   let saved = false;
-  // While the unreadable text has no other copy, nothing is saved over it.
+  // While that text has no other copy, nothing is saved over it.
   if (unkept !== null) reportSave('garden', 'refused');
   else saved = save('garden', AUTOSAVE_KEY, () => serializeGarden(garden));
   retryCollection(garden, saved);
@@ -490,6 +501,7 @@ function stateOf(text: string, check: Check): Unreadable['state'] {
 export function loadAutosave(open: Check): boolean {
   const text = autosaved();
   if (!text) return false;
+  seen = text;
   try {
     open(deserializeGarden(text));
     return true;
@@ -499,6 +511,35 @@ export function loadAutosave(open: Check): boolean {
     reportUnreadable({ what: 'garden', key: key ?? AUTOSAVE_KEY, text, state: stateAfter(error) });
     return false;
   }
+}
+
+/**
+ * Opens the garden another tab has saved since this one last looked, if there is one. `usable` readies
+ * a garden or throws, and `open` returns the garden as it is once open.
+ *
+ * If this tab has something unsaved, or theirs can't be read, the open garden stays. Theirs is
+ * reported, and is kept before this tab saves over it.
+ */
+export function followAutosave(usable: (garden: Garden) => Garden, open: typeof usable): void {
+  const text = autosaved();
+  if (text === null || text === seen) return;
+  seen = text;
+  let theirs: Garden | null = null;
+  let state: Unreadable['state'] = 'readable';
+  try {
+    theirs = usable(deserializeGarden(text));
+  } catch (error) {
+    state = stateAfter(error);
+  }
+  const { unsaved, dismissUnreadable } = useSaveStatusStore.getState();
+  if (theirs && !unsaved.garden && !unsaved.collection) {
+    unkept = null;
+    dismissUnreadable(AUTOSAVE_KEY);
+    followed = open(theirs);
+    return;
+  }
+  unkept = text;
+  reportUnreadable({ what: 'garden', key: AUTOSAVE_KEY, text, state });
 }
 
 /** Reports the gardens set aside on this and earlier visits, so they can be downloaded or removed. */

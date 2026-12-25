@@ -123,14 +123,14 @@ test('names Garden Planner in its messages, and lets a readable kept garden be r
     [GARDEN, kept],
   );
   await page.reload();
-  const readable = page.getByRole('group', { name: /Rose bed.*can be now/ });
+  const readable = page.getByRole('group', { name: /Rose bed.*can be read, but/ });
   await expect(page.getByRole('group', { name: /Herbs/ })).toContainText(
     'is from a newer version of Garden Planner',
   );
   await page.screenshot({ path: 'test-results/deferred-bfix-kept-gardens.png' });
   await readable.getByRole('button', { name: 'Remove it' }).click();
   await expect(page.getByRole('dialog', { name: 'Remove garden?' })).toContainText(
-    'can be read now',
+    'can be read, and this may be the only copy',
   );
   await page.screenshot({ path: 'test-results/deferred-bfix-remove-readable.png' });
   expect(await stored(kept)).toContain('Rose bed');
@@ -242,4 +242,53 @@ test('says so when the garden cannot be written out', async ({ page }) => {
   });
   await expect(page.getByRole('alert')).toContainText('Something went wrong in Garden Planner');
   await page.screenshot({ path: 'test-results/deferred-bfix-fault.png' });
+});
+
+test("two tabs keep to one garden, and lose neither one's work", async ({ page, context }) => {
+  type Store = {
+    getState(): { garden: { name: string; widthFt: number }; updateGarden(u: object): void };
+  };
+  const store = (tab: Page) => ({
+    update: (u: object) =>
+      tab.evaluate(
+        (updates) =>
+          (window as unknown as { __gardenStore: Store }).__gardenStore
+            .getState()
+            .updateGarden(updates),
+        u,
+      ),
+    has: () =>
+      tab.evaluate(() => {
+        const { garden } = (window as unknown as { __gardenStore: Store }).__gardenStore.getState();
+        return [garden.name, garden.widthFt];
+      }),
+  });
+  await page.goto('./');
+  await page.evaluate(() => localStorage.setItem('garden-planner-welcome-seen', '1'));
+  await page.reload();
+  await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), GARDEN)).toBeTruthy();
+  const other = await context.newPage();
+  await other.goto('./');
+  await expect(other.getByText('Garden Planner')).toBeVisible();
+  const [here, there] = [store(page), store(other)];
+
+  await here.update({ name: 'Back yard' });
+  await expect.poll(async () => (await there.has())[0]).toBe('Back yard');
+  await there.update({ widthFt: 33 });
+  await expect.poll(here.has).toEqual(['Back yard', 33]);
+
+  // Neither answers the other's save with one of its own.
+  const count = (tab: Page) =>
+    tab.evaluate(
+      () =>
+        new Promise<number>((done) => {
+          let heard = 0;
+          window.addEventListener('storage', () => heard++);
+          setTimeout(() => done(heard), 1000);
+        }),
+    );
+  const heard = Promise.all([count(page), count(other)]);
+  await here.update({ name: 'Front yard' });
+  expect((await heard).every((n) => n <= 1)).toBe(true);
+  await expect.poll(there.has).toEqual(['Front yard', 33]);
 });

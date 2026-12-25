@@ -99,7 +99,7 @@ Running list of intended application behaviors.
 - Edits in the editor are staged; Save commits, Cancel discards. Cancel + Esc both close (with a "Discard changes?" confirm if dirty); click-outside is disabled
 - On Save, if any cultivars being removed are still referenced by plantings or seedlings in the garden, a warning lists them — existing plantings/seedlings remain (the underlying flora database still resolves them) but the cultivar is unavailable for new placements until re-added
 - The collection is stored as a self-contained snapshot (`Cultivar[]`) on the garden; loaded saves missing the field default to empty
-- Loading a garden, or resetting to the default one, asks whether to keep the current collection when the two hold different cultivars, or different data for a custom one. Starting a new garden asks whenever the collection isn't empty. The choices are to keep yours, use the other one (or start empty), and cancel. Cancel, Escape, and the close button call off the whole load, reset, or new garden, and nothing changes. The dialog opens with the focus on Cancel. Kept or not, the custom cultivars that the loaded garden's plants use stay in it, and the answer still holds after a reload. If one of them replaces a different cultivar of yours with the same id, the question says so. "Reset Collection" keeps the custom cultivars that plants use
+- Loading a garden, or resetting to the default one, asks whether to keep the current collection when the two hold different cultivars, or different data for a custom one. Starting a new garden asks whenever the collection isn't empty. The choices are to keep yours, use the other one (or start empty), and cancel. Cancel, Escape, and the close button call off the whole load, reset, or new garden, and nothing changes. The dialog opens with the focus on Cancel. If anything changes while the default garden is still loading, the reset is dropped, and a message says so. Kept or not, the custom cultivars that the loaded garden's plants use stay in it, and the answer still holds after a reload. If one of them replaces a different cultivar of yours with the same id, the question says so. "Reset Collection" keeps the custom cultivars that plants use
 - When a garden is opened in place of another, its collection is stored only once the garden is. Until then, the last garden and its collection stay stored together, and a message says that neither the new garden nor its collection is saved
 - A collection the browser refused to store is tried again when the garden is next saved. If another tab has changed the stored collection since, it is left alone, and unless that keeps yours too, a message says yours isn't saved. Changing your collection again saves it over the other tab's
 - On a first visit, the default garden opens when it arrives, unless the gardener has opened or changed anything by then
@@ -159,6 +159,7 @@ Running list of intended application behaviors.
   that was active immediately before the change. Marquee select remains
   transient: it does not push history, so undo after a marquee returns to
   whatever selection existed before the marquee started.
+- Undo and redo leave the collection as it is, except that a custom cultivar removed since comes back with a plant that uses it.
 - After undo or redo, any selected ids that no longer exist in the restored garden are scrubbed; selection never references deleted objects.
 
 ## Clone (Phase 4 canvas-kit migration, 2026-05-01)
@@ -325,7 +326,8 @@ Running list of intended application behaviors.
 - In the tray schedule and the properties panel's, plants with the same cultivar and label are one row, and one calendar bar, with a count: "Basil (12)". A plant with its own label keeps its own.
 - "Larger" in either opens the same schedule in a dialog, on the same tab. The tray schedule closes as it opens.
 - A day's details never cover the calendar. They open beside its month where the calendar is at least 860px wide, as in the Plan screen and the "Larger" dialog on a wide window, and below it otherwise.
-- A calendar bar too narrow for words, as in the properties panel, shows only its color. Its tooltip and what a screen reader hears still have the full text.
+- On the calendar, a window is one bar across each week it is in, with its text once a week. A week grows to fit its bars, up to eight one above another. A day with more than that says how many: "+2 more".
+- A calendar bar too narrow for words, as a single day is in the properties panel, shows only its color. Its tooltip still has the full text, and a screen reader hears everything on a day from the day itself.
 - "Full season" shows every month with a step in it. Up to six empty months between two of them are shown, and a longer run is left out, so a step in a far-off year adds one month.
 - The plant list's next action is the first one dated today or later.
 - In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
@@ -335,9 +337,10 @@ Running list of intended application behaviors.
 - The garden, the collection, and plans are saved in the browser as they change. If the browser refuses one, because its storage is full or turned off, a message over everything names what isn't saved, each plan by name, and which button downloads it to a file. The app keeps running. If the fault is eric's own and not the storage's, the message says that instead.
 - The message goes once saving works again. Dismissed, it stays away until a save has worked and another fails, or until something else fails to save. An unsaved plan is tried again on its own, the garden at its next change, and the collection whenever the garden is saved.
 - The collection is saved apart from the garden, and in it. If there is no room for the separate copy but the garden was saved, the older separate copy is deleted, so that a reload takes the garden's.
+- Tabs of the same browser keep to one garden: a change saved in one opens in the others at once, and undo there starts afresh. If a tab has something it couldn't save, its garden stays open, and the other tab's is set aside before this one is saved over it.
 - If the saved garden can't be read, can't be drawn, or was saved by a newer version, the default garden opens. The unreadable text is kept in the browser's storage under `garden-planner-autosave-damaged` (then `-damaged-2`, and so on). Until it has been kept, nothing is saved over it.
 - If a saved plan can't be read, or was saved by a newer version, it isn't shown, and its record is never written over. The same happens when another tab saves such a plan while this one has it open.
-- Each kept garden and unreadable plan has a message every time the app opens. "Download it" gives its text as a file. "Remove it" asks first, then deletes that one record, unless it has changed or can be read by then. A kept garden that has become readable, as after an update, can be downloaded and then opened with "Load".
+- Each kept garden and unreadable plan has a message every time the app opens. "Download it" gives its text as a file. "Remove it" asks first, then deletes that one record, unless it has changed or can be read by then. A kept garden that can be read, as after an update or from another tab, can be downloaded and then opened with "Load".
 - "Load" refuses a garden file that is damaged or from a newer version, says which, and leaves the open garden as it was.
 - While a dialog is open, the messages are inside it, where a screen reader can reach them.
 

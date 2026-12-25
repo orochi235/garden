@@ -1,6 +1,6 @@
 import type { ResolvedAction } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
-import { barSpan, layoutMonth, MAX_VISIBLE_BARS, monthsCoveringActions } from './calendarLayout';
+import { barSpan, layoutMonth, MAX_LANES, monthsCoveringActions } from './calendarLayout';
 
 function mkAction(partial: Partial<ResolvedAction>): ResolvedAction {
   return {
@@ -19,78 +19,71 @@ describe('layoutMonth', () => {
   it('always returns 6 weeks of 7 days', () => {
     const m = layoutMonth(2026, 4, [], '2026-05-15'); // May 2026 (28-day February-less month)
     expect(m.weeks.length).toBe(6);
-    for (const row of m.weeks) expect(row.length).toBe(7);
+    for (const row of m.weeks) expect(row.days.length).toBe(7);
   });
 
   it('flags inMonth correctly for padding days', () => {
     const m = layoutMonth(2026, 4, [], '2026-05-15');
     // May 1 2026 is a Friday; Sun→Thu before it are April pad days
-    expect(m.weeks[0][0].inMonth).toBe(false); // Apr 26 Sun
-    expect(m.weeks[0][5].inMonth).toBe(true); // May 1 Fri
-    expect(m.weeks[0][5].date).toBe('2026-05-01');
+    expect(m.weeks[0].days[0].inMonth).toBe(false); // Apr 26 Sun
+    expect(m.weeks[0].days[5].inMonth).toBe(true); // May 1 Fri
+    expect(m.weeks[0].days[5].date).toBe('2026-05-01');
   });
 
-  it('places a single-day action in the right cell', () => {
-    const a = mkAction({ earliest: '2026-05-12', latest: '2026-05-12' });
+  /** Each part drawn, as [week, first weekday, last weekday, lane, goes on left, goes on right]. */
+  const parts = (m: ReturnType<typeof layoutMonth>, action?: ResolvedAction) =>
+    m.weeks.flatMap(({ segments }, week) =>
+      segments
+        .filter((s) => !action || s.action === action)
+        .map((s) => [week, s.first, s.last, s.lane, s.continuationLeft, s.continuationRight]),
+    );
+
+  it('draws a single day in its own column', () => {
+    const a = mkAction({ earliest: '2026-05-12' }); // a Tuesday
     const m = layoutMonth(2026, 4, [a], '2026-05-01');
-    const cell = findCell(m, '2026-05-12');
-    expect(cell.visible.length).toBe(1);
-    expect(cell.visible[0].action).toBe(a);
-    expect(cell.visible[0].continuationLeft).toBe(false);
-    expect(cell.visible[0].continuationRight).toBe(false);
+    expect(parts(m)).toEqual([[2, 2, 2, 0, false, false]]);
+    expect(findCell(m, '2026-05-12').actions).toEqual([a]);
+    expect(findCell(m, '2026-05-13').actions).toEqual([]);
   });
 
-  it('places a multi-day action across all covered cells with correct continuation flags', () => {
-    const a = mkAction({ earliest: '2026-05-11', latest: '2026-05-15' });
-    const m = layoutMonth(2026, 4, [a], '2026-05-01');
-    const monday = findCell(m, '2026-05-11');
-    const tue = findCell(m, '2026-05-12');
-    const fri = findCell(m, '2026-05-15');
-    expect(monday.visible[0].continuationLeft).toBe(false);
-    expect(monday.visible[0].continuationRight).toBe(true);
-    expect(tue.visible[0].continuationLeft).toBe(true);
-    expect(tue.visible[0].continuationRight).toBe(true);
-    expect(fri.visible[0].continuationLeft).toBe(true);
-    expect(fri.visible[0].continuationRight).toBe(false);
-    // Day before window starts: empty
-    expect(findCell(m, '2026-05-10').visible.length).toBe(0);
-    // Day after window ends: empty
-    expect(findCell(m, '2026-05-16').visible.length).toBe(0);
+  it('draws a window as one part for each week it is in', () => {
+    const a = mkAction({ earliest: '2026-05-07', latest: '2026-05-19' });
+    expect(parts(layoutMonth(2026, 4, [a], '2026-05-01'))).toEqual([
+      [1, 4, 6, 0, false, true],
+      [2, 0, 6, 0, true, true],
+      [3, 0, 2, 0, true, false],
+    ]);
   });
 
-  it('treats a month-boundary-straddling window independently per month', () => {
+  it('cuts a window at the ends of the month', () => {
     const a = mkAction({ earliest: '2026-04-28', latest: '2026-05-03' });
-    const may = layoutMonth(2026, 4, [a], '2026-05-01');
-    const apr = layoutMonth(2026, 3, [a], '2026-04-01');
-    // April side: window starts inside the month, ends after → right continuation
-    const apr28 = findCell(apr, '2026-04-28');
-    expect(apr28.visible[0].continuationLeft).toBe(false);
-    expect(apr28.visible[0].continuationRight).toBe(true);
-    // May side: window starts before the month, ends inside → left continuation
-    const may1 = findCell(may, '2026-05-01');
-    expect(may1.visible[0].continuationLeft).toBe(true);
-    expect(may1.visible[0].continuationRight).toBe(true);
-    const may3 = findCell(may, '2026-05-03');
-    expect(may3.visible[0].continuationLeft).toBe(true);
-    expect(may3.visible[0].continuationRight).toBe(false);
+    expect(parts(layoutMonth(2026, 3, [a], '2026-04-01'))).toEqual([[4, 2, 4, 0, false, true]]);
+    expect(parts(layoutMonth(2026, 4, [a], '2026-05-01'))).toEqual([
+      [0, 5, 6, 0, true, true],
+      [1, 0, 0, 0, true, false],
+    ]);
   });
 
-  it('caps visible bars and records hiddenCount', () => {
-    const actions: ResolvedAction[] = [];
-    for (let i = 0; i < MAX_VISIBLE_BARS + 2; i++) {
-      actions.push(
-        mkAction({
-          plantId: `p${i}`,
-          actionId: `a${i}`,
-          earliest: '2026-05-13',
-          latest: '2026-05-13',
-        }),
-      );
-    }
+  it('draws bars that share a day in lanes of their own, and reuses a lane once it is free', () => {
+    const early = mkAction({ earliest: '2026-05-10', latest: '2026-05-12' });
+    const long = mkAction({ earliest: '2026-05-11', latest: '2026-05-20', plantId: 'p2' });
+    const late = mkAction({ earliest: '2026-05-13', latest: '2026-05-14', plantId: 'p3' });
+    const m = layoutMonth(2026, 4, [late, long, early], '2026-05-01');
+    expect(parts(m, early)).toEqual([[2, 0, 2, 0, false, false]]);
+    expect(parts(m, long)[0]).toEqual([2, 1, 6, 1, false, true]);
+    expect(parts(m, late)).toEqual([[2, 3, 4, 0, false, false]]);
+    expect(m.weeks.map((w) => w.lanes)).toEqual([0, 0, 2, 1, 0, 0]);
+  });
+
+  it('draws as many as there are lanes, and counts the rest on each day', () => {
+    const actions = Array.from({ length: MAX_LANES + 2 }, (_, i) =>
+      mkAction({ plantId: `p${i}`, earliest: '2026-05-13', latest: '2026-05-14' }),
+    );
     const m = layoutMonth(2026, 4, actions, '2026-05-01');
-    const cell = findCell(m, '2026-05-13');
-    expect(cell.visible.length).toBe(MAX_VISIBLE_BARS);
-    expect(cell.hiddenCount).toBe(2);
+    expect(m.weeks[2].lanes).toBe(MAX_LANES);
+    expect(m.weeks[2].segments).toHaveLength(MAX_LANES);
+    expect(m.weeks[2].days.map((d) => d.hiddenCount)).toEqual([0, 0, 0, 2, 2, 0, 0]);
+    expect(findCell(m, '2026-05-13').actions).toHaveLength(MAX_LANES + 2);
   });
 
   it('hasConflict is true iff at least one action has conflicts', () => {
@@ -125,8 +118,8 @@ describe('layoutMonth', () => {
     // A plan produces this when its bounds conflict.
     const a = mkAction({ earliest: '2026-05-12', latest: '2026-05-10' });
     const m = layoutMonth(2026, 4, [a], '2026-05-01');
-    expect(findCell(m, '2026-05-12').visible.length).toBe(1);
-    expect(findCell(m, '2026-05-11').visible.length).toBe(0);
+    expect(findCell(m, '2026-05-12').actions.length).toBe(1);
+    expect(findCell(m, '2026-05-11').actions.length).toBe(0);
   });
 
   it('actionCount reflects per-day intersections (multi-day window counts per covered day)', () => {
@@ -230,12 +223,12 @@ describe('barSpan', () => {
 
   it('puts a late date in its own day cell and none of the window', () => {
     const m = layoutMonth(2026, 4, [mkAction({ ...window, date: '2026-05-20' })], '2026-05-01');
-    expect(findCell(m, '2026-05-20').visible.length).toBe(1);
-    expect(findCell(m, '2026-05-10').visible.length).toBe(0);
+    expect(findCell(m, '2026-05-20').actions.length).toBe(1);
+    expect(findCell(m, '2026-05-10').actions.length).toBe(0);
   });
 });
 
 function findCell(m: ReturnType<typeof layoutMonth>, date: string) {
-  for (const row of m.weeks) for (const cell of row) if (cell.date === date) return cell;
+  for (const row of m.weeks) for (const cell of row.days) if (cell.date === date) return cell;
   throw new Error(`cell ${date} not in month ${m.year}-${m.month}`);
 }

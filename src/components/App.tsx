@@ -12,6 +12,7 @@ import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
 import { autosave, hasAutosave, loadPersistedCollection, welcomeSeen } from '../utils/file';
+import { followOtherTabs } from '../utils/otherTabs';
 import { seedFirstVisit } from '../utils/seedFirstVisit';
 import styles from './App.module.css';
 import { KeepCollectionDialog } from './collection/KeepCollectionDialog';
@@ -141,6 +142,7 @@ export function App() {
         setShowWelcome(true);
       }
     });
+    return followOtherTabs();
   }, [fixtureReady, setCollection]);
 
   useEffect(() => {

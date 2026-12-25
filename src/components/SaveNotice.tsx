@@ -112,8 +112,7 @@ export function SaveNotice() {
           }
         >
           {theRecord(removing)}{' '}
-          {removing.state === 'readable' &&
-            'can be read now, and this may be the only copy of it. It '}
+          {removing.state === 'readable' && 'can be read, and this may be the only copy of it. It '}
           will be deleted from this browser. This can't be undone, so download it first if you may
           want it.
         </ConfirmDialog>
@@ -174,9 +173,8 @@ function describe(item: Unreadable): string {
       return `${record} can be read now, so it wasn't removed. Reload the page to see it.`;
     }
     const toOpen = 'To open it, download it, then use “Load” at the top.';
-    return canRemove(item)
-      ? `${record} couldn't be read before, but can be now. ${toOpen} Once you have the file, you can remove this copy.`
-      : `${record} can be read now, so it wasn't removed. ${toOpen}`;
+    const toRemove = canRemove(item) ? ' Once you have the file, you can remove this copy.' : '';
+    return `${record} can be read, but isn't the one open here. ${toOpen}${toRemove}`;
   }
   const problem =
     state === 'newer'

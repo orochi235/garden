@@ -2,12 +2,15 @@ import { expect, type Locator, type Page, test } from '@playwright/test';
 
 /** Where the calendar puts a day's details, its controls, and its bars, at each size it has. */
 
-const LETTUCE = { cultivarId: 'lettuce', cropId: 'lettuce' };
+const TWO_CROPS = [
+  { id: 'a', cultivarId: 'lettuce', cropId: 'lettuce' },
+  { id: 'b', cultivarId: 'tomato.roma', cropId: 'tomato' },
+];
 
-/** Opens a fixture with a season plan that has frost dates and two crops. */
-async function open(page: Page, query: string) {
+/** Opens a fixture with a season plan that has frost dates and `entries`. */
+async function open(page: Page, query: string, entries: object[] = TWO_CROPS) {
   await page.clock.setFixedTime(new Date(2027, 0, 1));
-  await page.addInitScript((lettuce) => {
+  await page.addInitScript((entries) => {
     localStorage.setItem(
       'garden-planner-plans/p',
       JSON.stringify({
@@ -24,13 +27,10 @@ async function open(page: Page, query: string) {
           frostPattern: 'seasonal',
         },
         orderLeadWeeks: 3,
-        entries: [
-          { id: 'a', ...lettuce },
-          { id: 'b', cultivarId: 'tomato.roma', cropId: 'tomato' },
-        ],
+        entries,
       }),
     );
-  }, LETTUCE);
+  }, entries);
   await page.goto(`./?${query}`);
   await page.waitForSelector('[data-canvas-ready="true"]');
 }
@@ -66,9 +66,9 @@ async function box(locator: Locator) {
   return found;
 }
 
-/** The width of a bar's words on the screen: 1 when only its color shows. */
-const wordsWidth = async (where: Locator) =>
-  (await box(where.locator('[class*="_barLabel_"]').first())).width;
+/** The parts of March's bars that say `label`, one for each week they are in. */
+const bars = (where: Locator, label: RegExp) => where.getByTitle(label);
+const words = (bar: Locator) => bar.locator('[class*="_barLabel_"]');
 
 test('in the properties panel and the larger dialog', async ({ page }) => {
   await open(page, 'fixture=garden-mixed');
@@ -80,9 +80,13 @@ test('in the properties panel and the larger dialog', async ({ page }) => {
   await page.getByRole('tab', { name: 'Calendar' }).click();
   await showMarch(page.locator('body'));
   const panel = page.locator('[class*="_sidebar_"]').last();
-  const bar = panel.getByTitle(/^Lettuce.* · Sow outdoors$/).first();
-  await expect(bar).toBeVisible();
-  expect(await wordsWidth(panel)).toBe(1);
+  // One bar for each week of the window, not one for each day. A single day has no room for words.
+  const sow = bars(panel, /^Lettuce.* · Sow outdoors$/);
+  await expect(sow).toHaveCount(4);
+  await expect(words(sow.nth(1))).toBeVisible();
+  const order = bars(panel, /^Lettuce.* · Order/);
+  await expect(order).toBeVisible();
+  await expect(words(order)).toBeHidden();
   // The words are still there to be read out.
   await expect(panel.getByRole('button', { name: /^21\b.*Lettuce.* · Sow outdoors/ })).toHaveCount(
     1,
@@ -92,7 +96,7 @@ test('in the properties panel and the larger dialog', async ({ page }) => {
   await panel.getByRole('button', { name: 'Larger' }).click();
   const dialog = page.getByRole('dialog', { name: /schedule$/ });
   await showMarch(dialog);
-  expect(await wordsWidth(dialog)).toBeGreaterThan(40);
+  await expect(words(bars(dialog, /^Lettuce.* · Order/))).toBeVisible();
   await checkDay(page, dialog, true, 'modal');
   await page.setViewportSize({ width: 900, height: 800 });
   await checkDay(page, dialog, false, 'modal-small-window');
@@ -117,6 +121,37 @@ test('in the season plan', async ({ page }) => {
   await plan.getByRole('button', { name: 'Full season' }).click();
   await plan.getByRole('dialog', { name: 'Schedule details' }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/deferred-fix-plan-season.png' });
+});
+
+test('with six crops, says each one once a week and hides none', async ({ page }) => {
+  const crops = ['asparagus', 'basil', 'carrot', 'lettuce', 'potato', 'tomato'];
+  const entries = crops.map((c) => ({ id: c, cultivarId: c, cropId: c }));
+  await open(page, 'fixture=garden-mixed', entries);
+  await page.getByRole('button', { name: 'Season plan' }).click();
+  const plan = page.getByRole('dialog', { name: 'Season plan' });
+  await plan.getByRole('tab', { name: 'Calendar' }).click();
+  await showMarch(plan);
+  await page.screenshot({ path: 'test-results/left-six-crops.png' });
+  await expect(plan.getByText(/^\+\d+ more$/)).toHaveCount(0);
+
+  // No bar covers another, and none leaves the grid.
+  const grid = await box(plan.locator('[class*="_month_"] [class*="_grid_"]'));
+  const boxes = await Promise.all((await plan.locator('[class*="_bar_"]').all()).map(box));
+  expect(boxes.length).toBeGreaterThan(10);
+  for (const [i, a] of boxes.entries()) {
+    expect(a.x).toBeGreaterThanOrEqual(grid.x);
+    expect(a.x + a.width).toBeLessThanOrEqual(grid.x + grid.width + 1);
+    for (const b of boxes.slice(i + 1)) {
+      const apart =
+        a.x + a.width <= b.x ||
+        b.x + b.width <= a.x ||
+        a.y + a.height <= b.y ||
+        b.y + b.height <= a.y;
+      expect(apart).toBe(true);
+    }
+  }
+  await page.getByRole('button', { name: 'Full season' }).click();
+  await page.screenshot({ path: 'test-results/left-six-crops-season.png' });
 });
 
 async function openTraySchedule(page: Page) {

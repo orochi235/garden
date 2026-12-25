@@ -121,6 +121,28 @@ describe("a garden's custom cultivars", () => {
     expect(getCultivar('tomato.mine')?.name).toBe('Mine');
   });
 
+  it('stay as they are now through undo and redo, like the rest of the collection', () => {
+    const roma = getBuiltinCultivar('tomato.roma')!;
+    const ids = () => store().garden.collection.map((c) => c.id);
+    store().loadGarden(gardenWith(MINE));
+    store().updateGarden({ name: 'Renamed' });
+    const edited = { ...MINE, color: '#654321' };
+    store().setCollection([edited, roma]);
+    store().undo();
+    expect(store().garden.collection).toEqual([edited, roma]);
+    expect(getCultivar('tomato.mine')?.color).toBe('#654321');
+    store().redo();
+    expect(store().garden.collection).toEqual([edited, roma]);
+
+    // Removed since, with the plant that used it: undo brings back both, and nothing else.
+    store().setCollection([edited, roma]);
+    store().removePlanting('p1');
+    store().setCollection([]);
+    store().undo();
+    expect(ids()).toEqual(['tomato.mine']);
+    expect(drawnWidth()).toBe(1.75);
+  });
+
   it('name and size a plant added from the palette', () => {
     const garden = gardenWith(MINE);
     store().loadGarden({ ...garden, plantings: [] });

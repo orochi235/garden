@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { keepPlantedCustoms } from '../../model/collection';
 import { useGardenStore } from '../../store/gardenStore';
 import type { LabelMode } from '../../store/uiStore';
 import { useUiStore } from '../../store/uiStore';
 import { fetchDefaultGarden } from '../../utils/file';
-import { replaceGarden } from '../../utils/replaceGarden';
+import { replaceGarden, useCollectionQuestion } from '../../utils/replaceGarden';
 import styles from './DebugThemePanel.module.css';
 import { LayerSection } from './LayerSection';
 import shared from './sidebarControls.module.css';
@@ -24,14 +25,29 @@ export function DebugThemePanel() {
   const plantIconScale = useUiStore((s) => s.plantIconScale);
   const setPlantIconScale = useUiStore((s) => s.setPlantIconScale);
   const setCollection = useGardenStore((s) => s.setCollection);
+  /** From fetching the default garden until it is open or called off. */
+  const [resetting, setResetting] = useState(false);
 
   // The stored garden is only replaced when the new one is saved, once it is open.
   async function handleResetGarden() {
     if (!window.confirm('Replace the current garden with the default garden?')) return;
+    const before = useGardenStore.getState().garden;
+    setResetting(true);
     try {
-      await replaceGarden(await fetchDefaultGarden(), 'default garden');
+      const next = await fetchDefaultGarden();
+      const { asked } = useCollectionQuestion.getState();
+      // The store makes a new object for every change, and only then.
+      if (asked || useGardenStore.getState().garden !== before) {
+        window.alert(
+          "You changed something while the default garden was loading, so your garden hasn't been replaced.",
+        );
+        return;
+      }
+      await replaceGarden(next, 'default garden');
     } catch {
       window.alert("Couldn't load the default garden. Your garden hasn't changed.");
+    } finally {
+      setResetting(false);
     }
   }
 
@@ -95,7 +111,12 @@ export function DebugThemePanel() {
         ))}
       </fieldset>
       <hr className={shared.themeDivider} />
-      <button type="button" className={styles.resetButton} onClick={handleResetGarden}>
+      <button
+        type="button"
+        className={styles.resetButton}
+        onClick={handleResetGarden}
+        disabled={resetting}
+      >
         Reset to Default Garden
       </button>
       <button type="button" className={styles.resetButton} onClick={handleResetCollection}>

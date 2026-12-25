@@ -38,8 +38,6 @@ Surfaced during the post-migration audit (commits `0ec1cdc`…`02140b0` closed t
 - **The `garden-mixed` fixture stores plantings in world coordinates** (`tests/visual/fixtures/garden-mixed.garden`), but plantings are parent-relative, so zone-2's and struct-1's plants land outside their parents, off the garden. Found 2026-10-31 driving it headless. Fixing the coordinates changes the visual baselines, so regenerate them in the same change; check `tests/e2e/interactions.spec.ts` for anything aimed at those plants.
 - **A planting's dashed spacing border ignores its parent's clip.** The plant icon is clipped away when it sits outside its bed, but its spacing border still draws (seen with the fixture above: a lone dashed square below the garden).
 
-- **Undo also puts back the collection.** `restoreSnapshot` in `src/store/gardenStore.ts` restores the whole non-spatial base, collection included, though the collection is meant to stay out of undo. Edit the garden, add cultivars, then undo: they leave the palettes until a reload. Found 2026-12-25.
-
 ## Hardiness zones
 
 - **PHZM disclaimer for any rendered map.** Per the OSU/USDA terms-of-use bundled with the PHZM 2023 raster, derived maps must either keep both USDA-ARS and OSU logos or carry a "not the official USDA Plant Hardiness Zone Map" disclaimer with logos removed. Today we only consume the data as point lookups (no map rendering), so no disclaimer surface exists. If we ever render a heatmap, choropleth, or zone-by-region overlay derived from the station zones (`packages/planner/data/frost-stations.txt`), add the disclaimer/logo surface at that point.
@@ -74,10 +72,4 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Saving and loading
 
-Found in the 2026-12-25 reviews of saving. Each needs rare timing or a hand-made file.
-
-- **A slow "Reset to Default Garden" replaces work done while it fetches.** Drop the default garden if the open one has changed since, as `seedFirstVisit.ts` does. If it arrives while Load's collection question is open, it also swaps that question for its own (`replaceGarden.ts`).
-- **Two tabs share one stored garden, and the last to save wins.**
-- **A custom cultivar with a number for an id disappears on reload.** `hydrateCollection` accepts one from a file, but `loadPersistedCollection` skips it. Use one rule for both (`src/utils/file.ts`).
-- **Another tab's garden, set aside when storage is full, can be an older save than its last one,** and its notice wrongly says it couldn't be read (`autosave` in `src/utils/file.ts`, `SaveNotice.tsx`).
 - **The save messages haven't been tried with a real screen reader.**

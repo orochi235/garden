@@ -5,6 +5,7 @@ import { type Cultivar, getAllCultivars } from '../../model/cultivars';
 import { createStructure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { autosave, serializeGarden } from '../../utils/file';
+import { replaceGarden } from '../../utils/replaceGarden';
 import { KeepCollectionDialog } from '../collection/KeepCollectionDialog';
 import { DebugThemePanel } from './DebugThemePanel';
 
@@ -138,6 +139,45 @@ describe('Reset to Default Garden', () => {
     // Room again, so that nothing is left waiting for the next test.
     autosave(garden());
     expect(savedIds()).toEqual([]);
+  });
+
+  describe('while the default garden is slow', () => {
+    /** Clicks reset, does `meanwhile`, and then lets the default garden arrive. */
+    async function slowly(meanwhile: () => unknown) {
+      let deliver = (_: Response) => {};
+      fetched.mockImplementation(() => new Promise<Response>((done) => (deliver = done)));
+      await click(RESET);
+      await act(async () => meanwhile());
+      await act(async () => {
+        deliver(new Response(defaultFile()));
+        await new Promise((done) => setTimeout(done, 20));
+      });
+    }
+
+    it('keeps a change made meanwhile, and says so', async () => {
+      await slowly(() => useGardenStore.getState().updateGarden({ name: 'Back yard' }));
+      expect(garden().name).toBe('Back yard');
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(alert).toHaveBeenCalledWith(
+        "You changed something while the default garden was loading, so your garden hasn't been replaced.",
+      );
+    });
+
+    it("leaves another garden's collection question to be answered", async () => {
+      await slowly(() => {
+        replaceGarden({ ...blankGarden(), name: 'From a file' }, 'file');
+      });
+      await press("Use the file's collection");
+      expect(garden().name).toBe('From a file');
+    });
+
+    it('cannot be asked for twice', async () => {
+      await slowly(() => {
+        expect(screen.getByRole<HTMLButtonElement>('button', { name: RESET }).disabled).toBe(true);
+      });
+      await press('Cancel');
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: RESET }).disabled).toBe(false);
+    });
   });
 
   it('does nothing unless confirmed', async () => {

@@ -426,6 +426,105 @@ describe('a collection its own key has no room for', () => {
   });
 });
 
+describe('another tab', () => {
+  /** Stores `text` as another tab would, which this one hears of. */
+  const saveElsewhere = (text: string) =>
+    act(async () => {
+      localStorage.setItem(GARDEN, text);
+      window.dispatchEvent(new StorageEvent('storage', { key: GARDEN, newValue: text }));
+    });
+
+  it('has its garden shown here, collection and all, and not written back', async () => {
+    const { garden } = await open();
+    const [a] = (await import('../model/cultivars')).getAllCultivars();
+    const text = await gardenText({ collection: [{ id: a.id }] });
+    await saveElsewhere(text);
+    expect(garden().garden.name).toBe('Rose bed');
+    expect(ids(garden)).toEqual([a.id]);
+    expect(localStorage.getItem(GARDEN)).toBe(text);
+    // A change here goes on top of theirs.
+    await act(async () => garden().updateGarden({ widthFt: 33 }));
+    const stored = JSON.parse(localStorage.getItem(GARDEN) as string);
+    expect([stored.name, stored.widthFt]).toEqual(['Rose bed', 33]);
+    expect(alertText()).toBe('');
+  });
+
+  it('is caught up with when this one is shown again, if nothing was heard', async () => {
+    const { garden } = await open();
+    localStorage.setItem(GARDEN, await gardenText());
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(garden().garden.name).toBe('Rose bed');
+  });
+
+  it('calls off a collection question asked about the garden it replaced', async () => {
+    const { user, garden } = await open();
+    const [a, b] = (await import('../model/cultivars')).getAllCultivars();
+    await act(async () => garden().setCollection([a]));
+    await load(user, await gardenText({ name: 'File', collection: [{ id: b.id }] }));
+    expect(question()).toBeTruthy();
+    await saveElsewhere(await gardenText());
+    expect(question()).toBeNull();
+    expect(garden().garden.name).toBe('Rose bed');
+  });
+
+  it("has its garden set aside when this one's is unsaved, and both are kept", async () => {
+    const { garden } = await open();
+    const full = fillStorage((key) => key === GARDEN);
+    await rename(garden, 'Back yard');
+    full.mockRestore();
+    const older = await gardenText();
+    const last = await gardenText({ name: 'Herb bed' });
+    await saveElsewhere(older);
+    await saveElsewhere(last);
+    expect(garden().garden.name).toBe('Back yard');
+    expect(alertText()).toContain("“Herb bed”, can be read, but isn't the one open here");
+    await rename(garden, 'Front yard');
+    expect(localStorage.getItem(GARDEN)).toContain('Front yard');
+    expect(localStorage.getItem(`${GARDEN}-damaged`)).toBe(last);
+    expect(localStorage.getItem(`${GARDEN}-damaged-2`)).toBeNull();
+  });
+
+  it('has a garden from a newer version kept before this one saves over it', async () => {
+    const { garden } = await open();
+    const newer = await gardenText({ version: 2 });
+    await saveElsewhere(newer);
+    expect(garden().garden.name).toBe('My Garden');
+    expect(alertText()).toContain('is from a newer version');
+    await rename(garden, 'Back yard');
+    expect(localStorage.getItem(`${GARDEN}-damaged`)).toBe(newer);
+    expect(localStorage.getItem(GARDEN)).toContain('Back yard');
+  });
+
+  it('is followed again once it saves a garden that can be read', async () => {
+    const { garden } = await open();
+    await saveElsewhere(await gardenText({ version: 2 }));
+    await saveElsewhere(await gardenText());
+    await listened();
+    expect(garden().garden.name).toBe('Rose bed');
+    expect(alertText()).toBe('');
+  });
+});
+
+describe('a custom cultivar whose id is not text', () => {
+  it('is left out of a file, as it is of the stored collection', async () => {
+    const { user, garden } = await open();
+    const custom = { speciesId: 'tomato', name: 'Mine', color: '#123456' };
+    await load(
+      user,
+      await gardenText({
+        collection: [
+          { ...custom, id: 7 },
+          { ...custom, id: 'tomato.mine' },
+        ],
+      }),
+    );
+    expect(ids(garden)).toEqual(['tomato.mine']);
+    expect(ids((await reload()).garden)).toEqual(['tomato.mine']);
+  });
+});
+
 describe('a stored collection that is damaged', () => {
   it.each(['"half"', '[null]', '{"length":1}'])('leaves the app running: %s', async (text) => {
     localStorage.setItem(COLLECTION, text);
@@ -669,11 +768,11 @@ describe('the actions for something unreadable', () => {
     const text = await gardenText();
     localStorage.setItem(KEPT, text);
     const { user } = await open();
-    expect(alertText()).toContain("“Rose bed”, couldn't be read before, but can be now");
+    expect(alertText()).toContain("“Rose bed”, can be read, but isn't the one open here");
     expect(button('Download it')).toBeTruthy();
     await user.click(button('Remove it'));
     const asked = screen.getByRole('dialog').textContent;
-    expect(asked).toContain('The garden “Rose bed” can be read now');
+    expect(asked).toContain('The garden “Rose bed” can be read,');
     expect(asked).toContain('may be the only copy');
     expect(asked).not.toContain('unreadable');
     await user.click(button('Cancel'));

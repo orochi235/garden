@@ -1,8 +1,14 @@
 import type { ResolvedAction } from '@eric/planner';
-import { useMemo, useState } from 'react';
+import { type CSSProperties, useMemo, useState } from 'react';
 import { getCultivar } from '../../../model/cultivars';
 import { barColor, type ColorEncoding } from './barColors';
-import { barSpan, type CellPlacement, type DayLayout, layoutMonth } from './calendarLayout';
+import {
+  type BarSegment,
+  barSpan,
+  type DayLayout,
+  layoutMonth,
+  type WeekLayout,
+} from './calendarLayout';
 import styles from './MonthGrid.module.css';
 
 const MONTH_NAMES = [
@@ -86,10 +92,10 @@ export function MonthGrid({
             {w}
           </div>
         ))}
-        {layout.weeks.flat().map((cell) => (
-          <Cell
-            key={cell.date}
-            cell={cell}
+        {layout.weeks.map((week) => (
+          <Week
+            key={week.days[0].date}
+            week={week}
             today={today}
             colorEncoding={colorEncoding}
             onSelectDay={onSelectDay}
@@ -102,8 +108,8 @@ export function MonthGrid({
   );
 }
 
-interface CellProps {
-  cell: DayLayout;
+interface WeekProps {
+  week: WeekLayout;
   today: string;
   colorEncoding: ColorEncoding;
   onSelectDay: (date: string) => void;
@@ -111,7 +117,33 @@ interface CellProps {
   barLabel: (action: ResolvedAction) => string;
 }
 
-function Cell({ cell, today, colorEncoding, onSelectDay, onSelectBar, barLabel }: CellProps) {
+function Week({ week, today, colorEncoding, onSelectDay, onSelectBar, barLabel }: WeekProps) {
+  return (
+    <div className={styles.week} style={{ '--lanes': week.lanes } as CSSProperties}>
+      {week.days.map((day) => (
+        <Cell key={day.date} cell={day} onSelectDay={onSelectDay} barLabel={barLabel} />
+      ))}
+      {week.segments.map((segment) => (
+        <Bar
+          key={`${segment.action.plantId}:${segment.action.actionId}`}
+          segment={segment}
+          today={today}
+          colorEncoding={colorEncoding}
+          onSelect={onSelectBar}
+          label={barLabel(segment.action)}
+        />
+      ))}
+    </div>
+  );
+}
+
+interface CellProps {
+  cell: DayLayout;
+  onSelectDay: (date: string) => void;
+  barLabel: (action: ResolvedAction) => string;
+}
+
+function Cell({ cell, onSelectDay, barLabel }: CellProps) {
   if (!cell.inMonth) {
     return <div className={`${styles.cell} ${styles.cellPad}`} />;
   }
@@ -128,7 +160,7 @@ function Cell({ cell, today, colorEncoding, onSelectDay, onSelectBar, barLabel }
     .join(' ');
 
   return (
-    // biome-ignore lint/a11y/useSemanticElements: day cell contains interactive <Bar> buttons; nesting them in a native <button> is invalid HTML. Keyboard + role provided.
+    // biome-ignore lint/a11y/useSemanticElements: a native <button> would inherit layout-breaking UA chrome. Keyboard + role provided.
     <div
       className={classes}
       role="button"
@@ -142,31 +174,27 @@ function Cell({ cell, today, colorEncoding, onSelectDay, onSelectBar, barLabel }
       }}
     >
       <div className={`${styles.dayNum} ${cell.isToday ? styles.dayNumToday : ''}`}>{day}</div>
-      {cell.visible.map((p) => (
-        <Bar
-          key={`${p.action.plantId}:${p.action.actionId}`}
-          placement={p}
-          today={today}
-          colorEncoding={colorEncoding}
-          onSelect={onSelectBar}
-          label={barLabel(p.action)}
-        />
-      ))}
-      {busy && <div className={styles.busyHint}>+{cell.hiddenCount} more</div>}
+      {/* The bars are drawn over the week, so each day says for itself what is on it. */}
+      <span className={styles.spoken}>{cell.actions.map(barLabel).join(', ')}</span>
+      {busy && (
+        <div className={styles.busyHint} aria-hidden="true">
+          +{cell.hiddenCount} <span className={styles.busyWord}>more</span>
+        </div>
+      )}
     </div>
   );
 }
 
 interface BarProps {
-  placement: CellPlacement;
+  segment: BarSegment;
   today: string;
   colorEncoding: ColorEncoding;
   onSelect: (action: ResolvedAction) => void;
   label: string;
 }
 
-function Bar({ placement, today, colorEncoding, onSelect, label }: BarProps) {
-  const { action, continuationLeft, continuationRight } = placement;
+function Bar({ segment, today, colorEncoding, onSelect, label }: BarProps) {
+  const { action, first, last, lane, continuationLeft, continuationRight } = segment;
   const cultivar = getCultivar(action.cultivarId) ?? null;
   const color = barColor(colorEncoding, { action, cultivar, today });
   const overdue = barSpan(action).to < today;
@@ -178,21 +206,16 @@ function Bar({ placement, today, colorEncoding, onSelect, label }: BarProps) {
   ]
     .filter(Boolean)
     .join(' ');
+  const place = { '--first': first, '--days': last - first + 1, '--lane': lane } as CSSProperties;
   return (
     <div
       className={classes}
-      style={{ background: color.bg, color: color.fg }}
+      style={{ ...place, background: color.bg, color: color.fg }}
       title={label}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelect(action);
-      }}
+      aria-hidden="true"
+      onClick={() => onSelect(action)}
     >
-      <span className={styles.barLabel}>
-        {continuationLeft ? '…' : ''}
-        {label}
-        {continuationRight ? '…' : ''}
-      </span>
+      <span className={styles.barLabel}>{label}</span>
     </div>
   );
 }

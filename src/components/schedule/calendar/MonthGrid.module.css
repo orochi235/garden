@@ -11,10 +11,13 @@
   text-align: center;
 }
 
-.grid {
+.grid,
+.week {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 1px;
+}
+.grid {
   background: var(--color-panel-border);
   padding: 1px;
   border-radius: 4px;
@@ -29,11 +32,21 @@
   padding: 4px 0;
 }
 
+/* Seven days, with the bars drawn over them. It grows to hold them all. */
+.week {
+  --bars-top: 20px;
+  --bar-pitch: 16px;
+  grid-column: 1 / -1;
+  position: relative;
+}
+
 .cell {
-  container-type: inline-size;
   background: var(--color-panel);
   padding: 3px 3px 6px;
-  min-height: 78px;
+  min-height: max(
+    78px,
+    calc(var(--bars-top) + var(--lanes) * var(--bar-pitch) + 4px)
+  );
   min-width: 0;
   position: relative;
   overflow: hidden;
@@ -54,7 +67,7 @@
 }
 .cellBusy {
   /* Room for the "+N more" chip, which would otherwise cover the last bar. */
-  padding-bottom: 18px;
+  min-height: calc(var(--bars-top) + var(--lanes) * var(--bar-pitch) + 18px);
   background: #2a1e1a;
 }
 .cellBusy:hover {
@@ -86,26 +99,47 @@
 }
 
 .bar {
+  --column: calc((100% + 1px) / 7);
+  --inset-left: 3px;
+  --inset-right: 3px;
+  container-type: inline-size;
+  position: absolute;
+  top: calc(var(--bars-top) + var(--lane) * var(--bar-pitch));
+  left: calc(var(--first) * var(--column) + var(--inset-left));
+  width: calc(
+    var(--days) *
+    var(--column) -
+    1px -
+    var(--inset-left) -
+    var(--inset-right)
+  );
   height: 14px;
   line-height: 14px;
   font-size: 10px;
-  padding: 0 4px;
-  margin-bottom: 2px;
   border-radius: 2px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.barLabel {
+  display: block;
+  padding: 0 4px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  cursor: pointer;
 }
-/* Too narrow for words, so the color alone shows. Screen readers still get the text. */
-@container (max-width: 56px) {
+/* Too narrow for words, so the color alone shows. */
+@container (max-width: 50px) {
   .barLabel {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+    display: none;
   }
+}
+/* For screen readers alone. */
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .barOverdue {
   opacity: 0.5;
@@ -113,14 +147,12 @@
 .barContinueLeft {
   border-top-left-radius: 0;
   border-bottom-left-radius: 0;
-  margin-left: -1px;
-  padding-left: 5px;
+  --inset-left: 0px;
 }
 .barContinueRight {
   border-top-right-radius: 0;
   border-bottom-right-radius: 0;
-  margin-right: -1px;
-  padding-right: 5px;
+  --inset-right: 0px;
 }
 
 .busyHint {
@@ -134,6 +166,12 @@
   padding: 1px 4px;
   border-radius: 2px;
   text-align: center;
+}
+/* In a side panel, where only the count fits. */
+@container (max-width: 400px) {
+  .busyWord {
+    display: none;
+  }
 }
 .moreLink {
   font-size: 10px;
