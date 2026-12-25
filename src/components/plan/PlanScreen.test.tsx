@@ -135,6 +135,19 @@ describe('adding crops', () => {
     expect(screen.getByRole('option', { name: 'Tomato, Mine' })).toBeDefined();
   });
 
+  it("keeps to the built-in cultivar when the collection's copy of it differs", async () => {
+    const { useGardenStore } = await import('../../store/gardenStore');
+    const { getCultivar } = await import('../../model/cultivars');
+    const roma = getCultivar('tomato.roma');
+    if (!roma) throw new Error('no roma');
+    useGardenStore.getState().setCollection([{ ...roma, name: 'Tomato, Old copy' }]);
+    const { user } = setup();
+    await user.click(screen.getByRole('button', { name: '+ Add crops' }));
+    await user.type(screen.getByRole('combobox', { name: 'Search crops' }), 'tomato, ');
+    expect(screen.queryByRole('option', { name: 'Tomato, Old copy' })).toBeNull();
+    expect(screen.getAllByRole('option', { name: TOMATO })).toHaveLength(1);
+  });
+
   it('names a missing cultivar by its species, or by its id when that is unknown too', async () => {
     const plan = store().createPlan();
     store().updatePlan(plan.id, { climate: FROSTS });

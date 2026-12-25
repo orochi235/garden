@@ -16,7 +16,8 @@ export function CropPicker({ plan, onClose }: { plan: Plan; onClose: () => void 
   useEscapeLayer(onClose);
 
   const all = useMemo(() => {
-    const byId = new Map([...getAllCultivars(), ...(collection ?? [])].map((c) => [c.id, c]));
+    // Built-in last, to win over a collection's own copy, as everywhere else.
+    const byId = new Map([...(collection ?? []), ...getAllCultivars()].map((c) => [c.id, c]));
     return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
   }, [collection]);
   const wanted = query.trim().toLowerCase();

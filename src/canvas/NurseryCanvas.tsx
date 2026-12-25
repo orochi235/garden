@@ -2,6 +2,7 @@ import type { ActionsProp, RenderLayer, Tool, ToolsApi } from '@weasel-js/core';
 import { SceneCanvas, useCanvasSize } from '@weasel-js/core';
 import * as presets from '@weasel-js/core/presets';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEscapeLayer } from '../components/modal/Modal';
 import { useGardenStore } from '../store/gardenStore';
 import { useHighlightStore, useHighlightTick } from '../store/highlightStore';
 import { useUiStore } from '../store/uiStore';
@@ -53,22 +54,14 @@ export function NurseryCanvas() {
   const setArmedCultivarId = useUiStore((s) => s.setArmedCultivarId);
 
   // Escape and right-click disarm. Only listen while armed.
+  useEscapeLayer(() => setArmedCultivarId(null), Boolean(armedCultivarId));
   useEffect(() => {
     if (!armedCultivarId) return;
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Escape') return;
-      e.preventDefault();
-      setArmedCultivarId(null);
-    }
     function onContext() {
       setArmedCultivarId(null);
     }
-    document.addEventListener('keydown', onKey);
     window.addEventListener('contextmenu', onContext);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      window.removeEventListener('contextmenu', onContext);
-    };
+    return () => window.removeEventListener('contextmenu', onContext);
   }, [armedCultivarId, setArmedCultivarId]);
 
   useUiStore((s) => s.selectedIds);
