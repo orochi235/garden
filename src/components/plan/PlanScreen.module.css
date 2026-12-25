@@ -37,8 +37,10 @@
   flex-wrap: nowrap;
   color: var(--color-text-muted);
 }
+/* The plan's select and its rename field are the same size. */
 .screen .name {
   width: 16em;
+  height: 32px;
 }
 .screen .number {
   width: 4.5em;

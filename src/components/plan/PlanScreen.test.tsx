@@ -1,5 +1,5 @@
 import { type Climate, createPlan, EMPTY_CLIMATE, type Plan, serializePlan } from '@eric/planner';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlanStore } from '../../store/planStore';
@@ -127,6 +127,23 @@ describe('adding crops', () => {
     await user.type(screen.getByRole('combobox', { name: 'Search crops' }), 'tomato, ');
     expect(screen.getAllByRole('option', { name: TOMATO })).toHaveLength(1);
     expect(screen.getByRole('option', { name: 'Tomato, Mine' })).toBeDefined();
+  });
+
+  it('names a missing cultivar by its species, or by its id when that is unknown too', async () => {
+    const plan = store().createPlan();
+    store().updatePlan(plan.id, { climate: FROSTS });
+    store().addEntries(plan.id, [
+      { cultivarId: 'tomato.gone', cropId: 'tomato' },
+      { cultivarId: 'x.gone', cropId: 'nothing' },
+    ]);
+    const user = userEvent.setup();
+    render(<PlanScreen />);
+    expect(card('Tomato')).toBeDefined();
+    expect(card('x.gone')).toBeDefined();
+    await user.click(screen.getByRole('tab', { name: 'By date' }));
+    expect(screen.getAllByText('· Tomato').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('tab', { name: 'Calendar' }));
+    expect(screen.getAllByTitle('Tomato · Order seeds').length).toBeGreaterThan(0);
   });
 
   it('removes an entry', async () => {
@@ -381,6 +398,48 @@ describe('the header', () => {
     expect(store().plans.map((p) => p.id)).not.toContain(id);
     // There is always a plan to work on.
     expect(store().plans).toHaveLength(1);
+  });
+
+  /** Two plans, with the delete question open for the first. */
+  async function askToDelete() {
+    const { user } = setup();
+    const asked = current().id;
+    store().addPlan(createPlan({ id: 'other', name: 'Other', year: 2027 }));
+    // The store gives it another id if an earlier test used this one.
+    const other = current().id;
+    act(() => store().selectPlan(asked));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    return { user, asked, other };
+  }
+
+  it('deletes the plan it asked about, though another has become current', async () => {
+    const { user, other } = await askToDelete();
+    act(() => store().selectPlan(other));
+    expect(current().id).toBe(other);
+    const question = screen.getByRole('dialog', { name: 'Delete plan?' });
+    expect(question.textContent).toContain('“2027 plan”');
+    await user.click(screen.getByRole('button', { name: 'Delete plan' }));
+    expect(store().plans.map((p) => p.id)).toEqual([other]);
+  });
+
+  it('withdraws the question when its plan is gone', async () => {
+    const { asked, other } = await askToDelete();
+    act(() => store().deletePlan(asked));
+    expect(screen.queryByRole('dialog', { name: 'Delete plan?' })).toBeNull();
+    expect(store().plans.map((p) => p.id)).toEqual([other]);
+  });
+
+  it('drops the open error once another plan is on the screen', async () => {
+    const { PlanFormatError } = await import('@eric/planner');
+    const { user } = setup();
+    const first = current().id;
+    files.openPlanFile.mockRejectedValue(new PlanFormatError('Damaged.'));
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.click(screen.getByRole('button', { name: 'New plan' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Plan' }), first);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('downloads the current plan', async () => {

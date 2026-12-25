@@ -18,13 +18,12 @@ interface Props {
 const stack: object[] = [];
 
 /** Calls `onClose` on an Escape that nothing above this layer has taken. */
-export function useEscapeLayer(onClose: () => void, active = true) {
+export function useEscapeLayer(onClose: () => void) {
   const token = useRef({}).current;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
-    if (!active) return;
     stack.push(token);
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented || stack[stack.length - 1] !== token) return;
@@ -36,7 +35,7 @@ export function useEscapeLayer(onClose: () => void, active = true) {
       document.removeEventListener('keydown', onKey);
       stack.splice(stack.indexOf(token), 1);
     };
-  }, [token, active]);
+  }, [token]);
 }
 
 export function Modal({ title, onClose, className, headerExtra, actions, children }: Props) {

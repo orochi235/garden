@@ -95,3 +95,17 @@ test('closes the search, then the screen, on Escape', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: 'Season plan' })).toHaveCount(0);
 });
+
+test('takes a click on a button that ends a rename', async ({ page }) => {
+  await openPlan(page);
+  const picker = page.getByRole('combobox', { name: 'Plan', exact: true });
+  await page.getByRole('button', { name: 'Rename' }).click();
+  await page.getByLabel('Plan name').fill('Back yard');
+  // The right half: a toolbar that shifted left on blur would slip the button out from under it.
+  const button = page.getByRole('button', { name: 'New plan' });
+  const box = await button.boundingBox();
+  if (!box) throw new Error('no New plan button');
+  await button.click({ position: { x: box.width * 0.8, y: box.height / 2 } });
+  await expect(picker.getByRole('option')).toHaveCount(2);
+  await expect(picker.getByRole('option', { name: 'Back yard' })).toHaveCount(1);
+});

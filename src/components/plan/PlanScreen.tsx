@@ -1,5 +1,6 @@
 import {
   type Plan,
+  type PlanEntry,
   PlanFormatError,
   type PlannedEntry,
   planEntry,
@@ -8,6 +9,7 @@ import {
 } from '@eric/planner';
 import { useEffect, useMemo, useState } from 'react';
 import { getCultivar } from '../../model/cultivars';
+import { getSpecies } from '../../model/species';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -74,8 +76,18 @@ function PlanToolbar({ plan }: { plan: Plan }) {
   const { selectPlan, createPlan, copyToYear, deletePlan, updatePlan, addPlan } =
     usePlanStore.getState();
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  // The plan asked about, which stays the same though another tab changes the current one.
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const deleting = plans.find((p) => p.id === deletingId);
+  // Gone, so the question is withdrawn for good.
+  if (deletingId && !deleting) setDeletingId(null);
+  // An error opening a file belongs to the plan that was on the screen.
   const [openError, setOpenError] = useState<string | null>(null);
+  const [shownId, setShownId] = useState(plan.id);
+  if (plan.id !== shownId) {
+    setShownId(plan.id);
+    setOpenError(null);
+  }
 
   const sorted = useMemo(
     () => [...plans].sort((a, b) => a.year - b.year || a.name.localeCompare(b.name)),
@@ -108,12 +120,15 @@ function PlanToolbar({ plan }: { plan: Plan }) {
 
   return (
     <div className={styles.toolbar}>
-      {renaming?.id === plan.id ? (
-        <label className={styles.inline}>
-          Plan name
+      {/* One label for both, so the buttons don't move from under a click that ends a rename. */}
+      {/* biome-ignore lint/a11y/noLabelWithoutControl: both branches are controls. */}
+      <label className={styles.inline}>
+        Plan
+        {renaming?.id === plan.id ? (
           <input
             // biome-ignore lint/a11y/noAutofocus: the person just asked to type a name here.
             autoFocus
+            aria-label="Plan name"
             className={styles.name}
             value={renaming.name}
             onChange={(e) => setRenaming({ id: plan.id, name: e.target.value })}
@@ -126,10 +141,7 @@ function PlanToolbar({ plan }: { plan: Plan }) {
               }
             }}
           />
-        </label>
-      ) : (
-        <label className={styles.inline}>
-          Plan
+        ) : (
           <select
             className={styles.name}
             value={plan.id}
@@ -141,8 +153,8 @@ function PlanToolbar({ plan }: { plan: Plan }) {
               </option>
             ))}
           </select>
-        </label>
-      )}
+        )}
+      </label>
       {button('Rename', () => setRenaming({ id: plan.id, name: plan.name }))}
       {button('New plan', () => createPlan())}
       {button(
@@ -152,7 +164,7 @@ function PlanToolbar({ plan }: { plan: Plan }) {
       )}
       {button('Open', open)}
       {button('Download', () => downloadPlan(plan))}
-      {button('Delete', () => setDeleting(true))}
+      {button('Delete', () => setDeletingId(plan.id))}
       {openError && (
         <p role="alert" className={styles.error}>
           {openError}
@@ -161,16 +173,16 @@ function PlanToolbar({ plan }: { plan: Plan }) {
       {deleting && (
         <ConfirmDialog
           title="Delete plan?"
-          onClose={() => setDeleting(false)}
+          onClose={() => setDeletingId(null)}
           actions={
             <>
-              {button('Cancel', () => setDeleting(false))}
+              {button('Cancel', () => setDeletingId(null))}
               <button
                 type="button"
                 className={`${modalStyles.button} ${modalStyles.primary}`}
                 onClick={() => {
-                  setDeleting(false);
-                  deletePlan(plan.id);
+                  setDeletingId(null);
+                  deletePlan(deleting.id);
                 }}
               >
                 Delete plan
@@ -178,7 +190,7 @@ function PlanToolbar({ plan }: { plan: Plan }) {
             </>
           }
         >
-          “{plan.name}” and its crops will be deleted. This can't be undone.
+          “{deleting.name}” and its crops will be deleted. This can't be undone.
         </ConfirmDialog>
       )}
     </div>
@@ -318,13 +330,13 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
   );
   const schedule = useMemo(() => toSchedule(planned), [planned]);
   const plantsById = useMemo(() => {
-    const nameOf = (id: string) =>
-      (getCultivar(id) ?? collection?.find((c) => c.id === id))?.name ?? id;
+    // A cultivar that no longer exists is called by its species.
+    const nameOf = ({ cultivarId, cropId }: PlanEntry) =>
+      (getCultivar(cultivarId) ?? collection?.find((c) => c.id === cultivarId))?.name ??
+      getSpecies(cropId)?.name ??
+      cultivarId;
     return new Map(
-      plan.entries.map((e) => [
-        e.id,
-        { id: e.id, cultivarId: e.cultivarId, label: nameOf(e.cultivarId) },
-      ]),
+      plan.entries.map((e) => [e.id, { id: e.id, cultivarId: e.cultivarId, label: nameOf(e) }]),
     );
   }, [plan.entries, collection]);
 
