@@ -1,5 +1,5 @@
 import { type Plan, planEntry, type Schedule, timingFor, toSchedule } from '@eric/planner';
-import { getCultivar } from './cultivars';
+import { type Collection, findCultivar } from './collection';
 
 /**
  * The schedule for plants already in the garden and trays, by the same rules as
@@ -11,11 +11,12 @@ export function schedulePlacedPlants(
   plants: { id: string; cultivarId: string }[],
   plan: Plan,
   today: string,
+  collection?: Collection,
 ): { schedule: Schedule; needsDate: string[]; noTiming: string[] } {
   const needsDate: string[] = [];
   const noTiming: string[] = [];
   const planned = plants.flatMap(({ id, cultivarId }) => {
-    const cultivar = getCultivar(cultivarId);
+    const cultivar = findCultivar(collection, cultivarId);
     if (!cultivar) {
       noTiming.push(id);
       return [];

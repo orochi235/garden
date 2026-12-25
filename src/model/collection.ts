@@ -1,4 +1,4 @@
-import type { Cultivar } from './cultivars';
+import { type Cultivar, getCultivar } from './cultivars';
 
 /** A garden's collection: an inline list of Cultivar snapshots. Type-identical to the flora database. */
 export type Collection = Cultivar[];
@@ -31,6 +31,14 @@ export function hasCultivar(collection: Collection, id: string): boolean {
 
 export function getCollectionCultivar(collection: Collection, id: string): Cultivar | undefined {
   return collection.find((c) => c.id === id);
+}
+
+/**
+ * The cultivar a plant or plan entry means: the built-in one, else the garden's own copy of it.
+ * A collection can hold cultivars the database no longer has.
+ */
+export function findCultivar(collection: Collection | undefined, id: string): Cultivar | undefined {
+  return getCultivar(id) ?? collection?.find((c) => c.id === id);
 }
 
 import type { Seedling } from './nursery';

@@ -8,7 +8,7 @@ import {
   toSchedule,
 } from '@eric/planner';
 import { useEffect, useMemo, useState } from 'react';
-import { getCultivar } from '../../model/cultivars';
+import { findCultivar } from '../../model/collection';
 import { getSpecies } from '../../model/species';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
@@ -333,9 +333,7 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
   const plantsById = useMemo(() => {
     // A cultivar that no longer exists is called by its species.
     const nameOf = ({ cultivarId, cropId }: PlanEntry) =>
-      (getCultivar(cultivarId) ?? collection?.find((c) => c.id === cultivarId))?.name ??
-      getSpecies(cropId)?.name ??
-      cultivarId;
+      findCultivar(collection, cultivarId)?.name ?? getSpecies(cropId)?.name ?? cultivarId;
     return new Map(
       plan.entries.map((e) => [e.id, { id: e.id, cultivarId: e.cultivarId, label: nameOf(e) }]),
     );

@@ -33,6 +33,15 @@ describe('buildPlantRows', () => {
     expect(row.y).toBe(1);
   });
 
+  it("names a cultivar that is only in the garden's collection", () => {
+    const { garden, planting, cv } = gardenWithOnePlanting();
+    planting.cultivarId = 'mine';
+    garden.collection = [{ ...cv, id: 'mine', name: 'My own' }];
+    const [row] = buildPlantRows(garden, { actions: [] }, TODAY);
+    expect(row.name).toBe('My own');
+    expect(row.speciesId).toBe(cv.speciesId);
+  });
+
   it('falls back to cultivarId for missing cultivar but still emits row', () => {
     const garden = createGarden({ name: 't', widthFt: 10, lengthFt: 10 });
     const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });

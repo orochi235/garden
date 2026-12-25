@@ -1,5 +1,6 @@
 import { createPlan, EMPTY_CLIMATE, type Plan, type PlanEntry } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
+import { getCultivar } from './cultivars';
 import { schedulePlacedPlants } from './placedPlantSchedule';
 
 const TODAY = '2027-01-01';
@@ -76,6 +77,15 @@ describe('schedulePlacedPlants', () => {
     );
     expect(result.noTiming).toEqual(['grass', 'gone']);
     expect(result.needsDate).toEqual([]);
+    expect(dates(result, 'p1')).toEqual(ON_TIME);
+  });
+
+  it("dates a cultivar that is only in the garden's collection", () => {
+    const roma = getCultivar(ROMA);
+    if (!roma) throw new Error('no Roma');
+    const collection = [{ ...roma, id: 'tomato.mine' }];
+    const result = schedulePlacedPlants([placed('p1', 'tomato.mine')], plan(), TODAY, collection);
+    expect(result.noTiming).toEqual([]);
     expect(dates(result, 'p1')).toEqual(ON_TIME);
   });
 

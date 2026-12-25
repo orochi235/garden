@@ -2,6 +2,8 @@ import { type Climate, EMPTY_CLIMATE } from '@eric/planner';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getCultivar } from '../../model/cultivars';
+import { useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { ScheduleView } from './ScheduleView';
@@ -40,6 +42,16 @@ describe('ScheduleView', () => {
     expect(screen.queryByRole('button', PROMPT)).toBeNull();
     expect(screen.queryByText(/no dates for/i)).toBeNull();
     expect(screen.queryByLabelText(/target transplant/i)).toBeNull();
+  });
+
+  it("dates and names a cultivar that is only in the garden's collection", () => {
+    const roma = getCultivar('tomato.roma');
+    if (!roma) throw new Error('no Roma');
+    useGardenStore.getState().setCollection([{ ...roma, id: 'tomato.mine', name: 'Mine' }]);
+    setPlan(FROSTS);
+    render(<ScheduleView plants={[{ id: 'p1', cultivarId: 'tomato.mine' }]} />);
+    expect(screen.getAllByText('· Mine')).toHaveLength(4);
+    expect(screen.queryByText(/no dates for/i)).toBeNull();
   });
 
   it('offers the flat, by-date, and by-plant views', () => {

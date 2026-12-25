@@ -1,5 +1,6 @@
 import type { ResolvedAction, Schedule } from '@eric/planner';
-import { type CultivarCategory, getCultivar } from '../../model/cultivars';
+import { findCultivar } from '../../model/collection';
+import type { CultivarCategory } from '../../model/cultivars';
 import { type Garden, structureTypeLabel } from '../../model/types';
 
 export interface PlantRow {
@@ -54,7 +55,7 @@ export function buildPlantRows(
   const rows: PlantRow[] = [];
 
   for (const p of garden.plantings) {
-    const cv = getCultivar(p.cultivarId);
+    const cv = findCultivar(garden.collection, p.cultivarId);
     const actions = actionsForPlant(schedule, p.id);
     rows.push({
       id: p.id,
@@ -80,7 +81,7 @@ export function buildPlantRows(
   }
 
   for (const s of garden.nursery.seedlings) {
-    const cv = getCultivar(s.cultivarId);
+    const cv = findCultivar(garden.collection, s.cultivarId);
     const actions = actionsForPlant(schedule, s.id);
     const tray = s.trayId ? garden.nursery.trays.find((t) => t.id === s.trayId) : null;
     rows.push({
