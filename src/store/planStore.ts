@@ -180,11 +180,11 @@ export const usePlanStore = create<PlanStore>((set, get) => {
       edit(id, (plan) => {
         const next = { ...plan, ...patch };
         if (!patch.climate) return next;
-        const year = yearForHemisphere(plan, patch.climate.hemisphere, today());
-        return moveToYear(next, year);
+        const { year, yearChosen } = yearForHemisphere(plan, patch.climate.hemisphere, today());
+        return { ...moveToYear(next, year), yearChosen };
       }),
 
-    setYear: (id, year) => edit(id, (plan) => moveToYear(plan, year)),
+    setYear: (id, year) => edit(id, (plan) => ({ ...moveToYear(plan, year), yearChosen: true })),
 
     addEntries: (id, cultivars) =>
       edit(id, (plan) => ({

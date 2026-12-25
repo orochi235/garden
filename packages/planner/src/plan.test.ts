@@ -117,6 +117,7 @@ describe('copyPlanToYear', () => {
       version: 1,
       name: 'Garden 2028',
       year: 2028,
+      yearChosen: true,
       climate,
       orderLeadWeeks: 5,
       entries: [
@@ -133,6 +134,18 @@ describe('copyPlanToYear', () => {
   it('keeps a name that does not mention the old year', () => {
     const plan = { ...samplePlan(), name: 'Back yard' };
     expect(copyPlanToYear(plan, 2028, counter()).name).toBe('Back yard');
+  });
+});
+
+describe('years a saved plan cannot hold', () => {
+  it.each([1000, 9999, 2027.5, Number.NaN])('refuses %s everywhere', (year) => {
+    expect(() => createPlan({ id: 'p', name: 'p', year })).toThrow(PlanFormatError);
+    expect(() => setPlanYear(samplePlan(), year)).toThrow(PlanFormatError);
+    expect(() => copyPlanToYear(samplePlan(), year, () => 'new')).toThrow(PlanFormatError);
+  });
+
+  it.each([1001, 9998])('takes %i', (year) => {
+    expect(createPlan({ id: 'p', name: 'p', year }).year).toBe(year);
   });
 });
 
@@ -160,6 +173,45 @@ describe('serializePlan and parsePlan', () => {
     })();
     expect(plan.climate.lastFrost).toBe('02-29');
     expect(plan.climate.zone).toBe('13');
+  });
+
+  it('keeps the mark of a chosen year, and needs none', () => {
+    expect(parseWith((raw) => (raw.yearChosen = true))().yearChosen).toBe(true);
+    expect(parseWith(() => {})()).not.toHaveProperty('yearChosen');
+  });
+
+  // Files like these were accepted once, so a browser may hold plans made from them.
+  it('gives repeated entry ids new ones, the same on every reading', () => {
+    const read = parseWith((raw) => {
+      raw.entries[1].id = 'e1';
+      raw.entries[2].id = 'e1-2';
+    });
+    const { entries } = read();
+    expect(entries.map((e) => e.id)).toEqual(['e1', 'e1-3', 'e1-2']);
+    expect(entries.map((e) => e.cropId)).toEqual(['tomato', 'carrot', 'garlic']);
+    expect(read().entries).toEqual(entries);
+  });
+
+  it.each(['frost-free', 'any-month'])(
+    'counts a %s climate with a frost date as seasonal',
+    (is) => {
+      const { climate } = parseWith((raw) => {
+        raw.climate.frostPattern = is;
+        raw.climate.firstFrost = null;
+      })();
+      expect(climate).toMatchObject({
+        frostPattern: 'seasonal',
+        lastFrost: '04-20',
+        firstFrost: null,
+      });
+    },
+  );
+
+  it.each(['frost-free', 'any-month'])('keeps a %s climate with no frost dates', (is) => {
+    const { climate } = parseWith((raw) => {
+      raw.climate = { ...raw.climate, frostPattern: is, lastFrost: null, firstFrost: null };
+    })();
+    expect(climate.frostPattern).toBe(is);
   });
 
   it.each([0, 26])('accepts an order lead of %i weeks', (weeks) => {
@@ -192,6 +244,7 @@ describe('serializePlan and parsePlan', () => {
     ['a numeric name', (r) => (r.name = 7)],
     ['a year string', (r) => (r.year = '2027')],
     ['a fractional year', (r) => (r.year = 2027.5)],
+    ['a year chosen in words', (r) => (r.yearChosen = 'yes')],
     ['a five-digit year', (r) => (r.year = 20270)],
     ['a missing climate', (r) => delete r.climate],
     ['a negative order lead', (r) => (r.orderLeadWeeks = -1)],
@@ -237,19 +290,27 @@ describe('yearForHemisphere', () => {
   const dated = { id: 'e', cultivarId: 'carrot', cropId: 'carrot', outdoorDate: '2027-04-01' };
 
   it('moves a default year to the new hemisphere default, and back', () => {
-    expect(yearForHemisphere(of(2027), 'south', TODAY)).toBe(2026);
-    expect(yearForHemisphere(of(2026, 'south'), 'north', TODAY)).toBe(2027);
+    expect(yearForHemisphere(of(2027), 'south', TODAY)).toEqual({ year: 2026 });
+    expect(yearForHemisphere(of(2026, 'south'), 'north', TODAY)).toEqual({ year: 2027 });
   });
 
-  it('keeps a year the gardener chose', () => {
-    expect(yearForHemisphere(of(2029), 'south', TODAY)).toBe(2029);
+  it('keeps a year marked as chosen, even the default one', () => {
+    const chosen = { ...of(2027), yearChosen: true as const };
+    expect(yearForHemisphere(chosen, 'south', TODAY)).toEqual({ year: 2027, yearChosen: true });
+  });
+
+  it("marks a year that isn't the old hemisphere's default as chosen", () => {
+    expect(yearForHemisphere(of(2029), 'south', TODAY)).toEqual({ year: 2029, yearChosen: true });
+    // The southern default, but not the northern one this plan would be on.
+    expect(yearForHemisphere(of(2026), 'south', TODAY)).toEqual({ year: 2026, yearChosen: true });
   });
 
   it('keeps the year once a crop has a date', () => {
-    expect(yearForHemisphere({ ...of(2027), entries: [dated] }, 'south', TODAY)).toBe(2027);
+    const plan = { ...of(2027), entries: [dated] };
+    expect(yearForHemisphere(plan, 'south', TODAY)).toEqual({ year: 2027 });
   });
 
-  it('keeps the year while the hemisphere stays', () => {
-    expect(yearForHemisphere(of(2027), 'north', TODAY)).toBe(2027);
+  it('settles nothing while the hemisphere stays', () => {
+    expect(yearForHemisphere(of(2029), 'north', TODAY)).toEqual({ year: 2029 });
   });
 });

@@ -72,7 +72,5 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Schedules for placed plants don't show the plan's flags,** such as a late date or a crop that isn't hardy. Only the Plan screen does.
 - **A tray of one cultivar repeats every step once per plant** in the schedule lists.
 - **Plan and garden saves fail silently.** A full browser store, or a plan record that can't be read, tells the gardener nothing.
-- **Changing hemisphere and back can move a year the gardener chose.** From July to November, a northern plan set to this year moves to next year after a switch to southern and back, because this year is the southern default. A southern plan set to next year does the reverse. The fix is to remember whether the year was chosen. It's in `yearForHemisphere`, `packages/planner/src/plan.ts`.
-- **The climate form gives the wrong reason for some missing zone estimates.** It says a zone's frost dates "vary too much" even when the zone has too few stations, or too many that are frost-free or can freeze in any month.
 - **The schedule calendar is cramped in the properties panel,** and in the tray popover its day details cover much of the month.
 

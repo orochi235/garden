@@ -22,6 +22,19 @@ export function addOffset(isoDate: string, offset: Offset): string {
   return `${pad4(newY)}-${pad2(newM + 1)}-${pad2(newD)}`;
 }
 
+/** Whether `text` is a real calendar date written YYYY-MM-DD. */
+export function isDate(text: string): boolean {
+  // An impossible date rolls over to another one, so it doesn't come back unchanged.
+  return (
+    /^[1-9]\d{3}-\d{2}-\d{2}$/.test(text) && addOffset(text, { amount: 0, unit: 'days' }) === text
+  );
+}
+
+/** Whether `text` is a real day of the year written MM-DD, 02-29 included. */
+export function isMonthDay(text: string): boolean {
+  return isDate(`2028-${text}`); // a leap year
+}
+
 function formatISO(dt: Date): string {
   return `${pad4(dt.getUTCFullYear())}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }

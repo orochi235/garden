@@ -1,4 +1,4 @@
-export type { Station, ZoneEstimate } from './climate';
+export type { NoEstimate, Station, ZoneEstimate } from './climate';
 export {
   climateFromStation,
   estimateFromZone,

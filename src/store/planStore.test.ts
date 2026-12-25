@@ -323,6 +323,33 @@ describe('the year and the generated name', () => {
     expect(current()).toMatchObject({ year: 2027, name: '2027 plan' });
   });
 
+  it('leaves a year the gardener typed, there and back', () => {
+    const { id } = state().createPlan();
+    state().setYear(id, 2026);
+    hemisphere('south');
+    expect(current()).toMatchObject({ year: 2026, yearChosen: true });
+    hemisphere('north');
+    expect(current()).toMatchObject({ year: 2026, name: '2026 plan' });
+  });
+
+  it('leaves the year of a plan saved before years were marked as chosen, there and back', async () => {
+    seed('old', JSON.stringify({ ...plan('old', '2026 plan'), year: 2026 }));
+    await load();
+    expect(current()).not.toHaveProperty('yearChosen');
+    hemisphere('south');
+    expect(current().year).toBe(2026);
+    hemisphere('north');
+    expect(current()).toMatchObject({ year: 2026, name: '2026 plan', yearChosen: true });
+  });
+
+  it('leaves the year of a copy, even one copied to the default year', () => {
+    state().addPlan({ ...plan('a', '2026 plan'), year: 2026 });
+    state().copyToYear('a', 2027);
+    const copy = state().plans[1];
+    state().updatePlan(copy.id, { climate: { ...copy.climate, hemisphere: 'south' } });
+    expect(state().plans[1]).toMatchObject({ year: 2027, name: '2027 plan' });
+  });
+
   it('keeps the year and every date once a crop has one of its own', () => {
     const { id } = state().createPlan();
     state().addEntries(id, [{ cultivarId: 'carrot', cropId: 'carrot' }]);

@@ -3,6 +3,7 @@ export interface Plan {
   version: 1;
   name: string;
   year: number; // the year of the spring being planned
+  yearChosen?: true; // the gardener's own choice, so a change of hemisphere leaves it
   climate: Climate;
   orderLeadWeeks: number; // default 3: seeds in hand this long before they are needed
   entries: PlanEntry[];

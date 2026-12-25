@@ -1,5 +1,5 @@
 import { type Climate, EMPTY_CLIMATE } from '@eric/planner';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,6 +21,9 @@ const STATIONS = [
   ...Array.from({ length: 30 }, (_, i) =>
     row(`NINE ${i}, AZ US`, 33, '9b', i % 2 ? '12-15' : '04-15', '11-20'),
   ),
+  // Zone 2: too few to go by. Zone 12: no frost.
+  row('TWO, AK US', 65, '2a', '05-30', '08-20'),
+  ['X', 'TWELVE, HI US', 21, -157, '12a', 'frost-free', '', ''].join('\t'),
 ].join('\n');
 
 const BOSTON: Climate = {
@@ -54,7 +57,10 @@ beforeEach(async () => {
   vi.stubGlobal('navigator', { ...navigator, geolocation: { getCurrentPosition } });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 
 function Harness({ initial }: { initial: Partial<Climate> }) {
   const [climate, setClimate] = useState<Climate>({ ...EMPTY_CLIMATE, ...initial });
@@ -159,6 +165,59 @@ describe('location', () => {
     expect(onChange).not.toHaveBeenCalled();
     expect(field('Last frost month').value).toBe('05');
     expect((useLocation() as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('wins over a zone picked while it was running', async () => {
+    let answer: Position = () => {};
+    getCurrentPosition.mockImplementation((ok) => {
+      answer = ok;
+    });
+    const { user } = setup();
+    await user.click(useLocation());
+    await user.selectOptions(zoneSelect(), '7');
+    await act(async () => {});
+    expect(last()).toMatchObject({ source: 'zone', lastFrost: '04-16' });
+    await act(async () => answer(NEAR_BOSTON));
+    expect(last()).toEqual({ ...BOSTON, zone: '7' });
+    expect(screen.getByText('Boston Logan Intl AP, 2 miles away')).toBeTruthy();
+  });
+
+  it.each([
+    ['a month alone', '05', ''],
+    ['an impossible date', '02', '30'],
+  ])('clears %s when the station has no frost dates', async (_, month, day) => {
+    getCurrentPosition.mockImplementation((ok) =>
+      ok({ coords: { latitude: 25.79, longitude: -80.3 } }),
+    );
+    const { user } = setup();
+    await user.selectOptions(field('Last frost month'), month);
+    if (day) await user.type(field('Last frost day'), day);
+    await user.click(useLocation());
+    await screen.findByText("It rarely freezes here, so set each crop's date yourself.");
+    expect(field('Last frost month').value).toBe('');
+    expect(field('Last frost day').value).toBe('');
+    // Nothing is left over to keep a zone's estimate out either.
+    expect(last()).toMatchObject({ frostPattern: 'frost-free', lastFrost: null });
+  });
+
+  it('gives up on a browser that never answers, and ignores a late answer', async () => {
+    vi.useFakeTimers();
+    let answer: Position = () => {};
+    getCurrentPosition.mockImplementation((ok) => {
+      answer = ok;
+    });
+    setup();
+    const button = useLocation() as HTMLButtonElement;
+    fireEvent.click(button);
+    await act(() => vi.advanceTimersByTimeAsync(59_000));
+    expect(button.disabled).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(button.disabled).toBe(false);
+    const gaveUp =
+      "Your browser didn't share your location in time. Try again, or type your frost dates.";
+    expect(screen.getByText(gaveUp)).toBeTruthy();
+    await act(async () => answer(NEAR_BOSTON));
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('reports nothing after the form unmounts', async () => {
@@ -298,6 +357,22 @@ describe('zone', () => {
       await screen.findByText('Frost dates vary too much in zone 9 to estimate. Type yours.'),
     ).toBeTruthy();
     expect(last()).toMatchObject({ zone: '9', lastFrost: null, firstFrost: null, source: 'typed' });
+  });
+
+  it.each([
+    [
+      '2a',
+      'There are too few weather stations with frost dates in zone 2a to estimate them. Type yours.',
+    ],
+    [
+      '12',
+      'Too many weather stations in zone 12 rarely freeze, or can freeze in any month, to estimate frost dates. Type yours.',
+    ],
+  ])('says why zone %s has no estimate', async (zone, why) => {
+    const { user } = setup();
+    await user.selectOptions(zoneSelect(), zone);
+    expect(await screen.findByText(why)).toBeTruthy();
+    expect(last()).toMatchObject({ zone, lastFrost: null, firstFrost: null });
   });
 
   it('keeps the zone when the station list fails to load', async () => {

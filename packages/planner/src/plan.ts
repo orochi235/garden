@@ -1,4 +1,5 @@
-import { addOffset } from './dates';
+import { isZone } from './climate';
+import { addOffset, isDate, isMonthDay } from './dates';
 import type { Climate, Method, Plan, PlanEntry } from './types';
 
 export const EMPTY_CLIMATE: Climate = Object.freeze({
@@ -37,7 +38,7 @@ export function createPlan({
     id,
     version: 1,
     name,
-    year,
+    year: planYear(year),
     climate: { ...climate },
     orderLeadWeeks: DEFAULT_ORDER_LEAD_WEEKS,
     entries: [],
@@ -45,20 +46,21 @@ export function createPlan({
 }
 
 /**
- * The year `plan` should move to when its garden changes to `hemisphere`: that hemisphere's default,
- * if the plan was still on its old one's and no crop has a date of the gardener's own.
+ * The year for `plan` when its garden changes to `hemisphere`: that hemisphere's default, unless the
+ * gardener chose the plan's year or a crop has a date of their own. A year that isn't the old
+ * hemisphere's default counts as chosen, since plans saved before `yearChosen` existed don't say.
  */
 export function yearForHemisphere(
   plan: Plan,
   hemisphere: Climate['hemisphere'],
   today: string,
-): number {
-  const was = plan.climate.hemisphere;
-  const untouched =
-    hemisphere !== was &&
-    plan.year === defaultPlanYear(today, was) &&
-    !plan.entries.some((entry) => entry.outdoorDate);
-  return untouched ? defaultPlanYear(today, hemisphere) : plan.year;
+): Pick<Plan, 'year' | 'yearChosen'> {
+  const { year, yearChosen, climate, entries } = plan;
+  if (yearChosen) return { year, yearChosen };
+  if (hemisphere === climate.hemisphere) return { year };
+  if (year !== defaultPlanYear(today, climate.hemisphere)) return { year, yearChosen: true };
+  if (entries.some((entry) => entry.outdoorDate)) return { year };
+  return { year: defaultPlanYear(today, hemisphere) };
 }
 
 /** The same plan moved to `year`, with date overrides shifted by as many years. */
@@ -66,7 +68,7 @@ export function setPlanYear(plan: Plan, year: number): Plan {
   const shift = { amount: (year - plan.year) * 12, unit: 'months' } as const;
   return {
     ...plan,
-    year,
+    year: planYear(year),
     climate: { ...plan.climate },
     entries: plan.entries.map((entry) =>
       entry.outdoorDate
@@ -82,7 +84,8 @@ export function copyPlanToYear(plan: Plan, year: number, newId: () => string): P
     ...plan,
     id: newId(),
     name: plan.name.replaceAll(String(plan.year), String(year)),
-    year,
+    year: planYear(year),
+    yearChosen: true,
     climate: { ...plan.climate },
     entries: plan.entries.map(({ outdoorDate: _, ...entry }) => ({ ...entry, id: newId() })),
   };
@@ -109,15 +112,39 @@ export function validatePlan(value: unknown): Plan {
     throw new PlanFormatError('This plan was saved by a newer version of eric.');
   }
   if (!Array.isArray(plan.entries)) invalid('entries');
-  return {
+  const valid: Plan = {
     id: id(plan.id, 'id'),
     version: oneOf(plan.version, [1], 'version'),
     name: string(plan.name, 'name'),
     year: planYear(plan.year),
     climate: validateClimate(plan.climate),
     orderLeadWeeks: orderLead(plan.orderLeadWeeks),
-    entries: plan.entries.map(validateEntry),
+    entries: withUniqueIds(plan.entries.map(validateEntry)),
   };
+  if (plan.yearChosen !== undefined) {
+    valid.yearChosen = oneOf(plan.yearChosen, [true], 'yearChosen');
+  }
+  return valid;
+}
+
+/**
+ * Entries with each repeat of an id given a new one. Files with repeats used to be accepted, and
+ * may be saved in a browser, so they have to load.
+ */
+function withUniqueIds(entries: PlanEntry[]): PlanEntry[] {
+  const all = new Set(entries.map((entry) => entry.id));
+  const seen = new Set<string>();
+  return entries.map((entry) => {
+    let { id } = entry;
+    if (seen.has(id)) {
+      let n = 2;
+      while (all.has(`${entry.id}-${n}`)) n++;
+      id = `${entry.id}-${n}`;
+      all.add(id);
+    }
+    seen.add(id);
+    return { ...entry, id };
+  });
 }
 
 function validateEntry(value: unknown, index: number): PlanEntry {
@@ -157,6 +184,9 @@ function validateClimate(value: unknown): Climate {
   if (climate.placeLabel !== undefined) {
     valid.placeLabel = string(climate.placeLabel, 'climate.placeLabel');
   }
+  // Only a seasonal climate has frost dates. As when one is typed in the form, the dates win: a
+  // file that disagrees used to be accepted, and may be saved in a browser.
+  if (valid.lastFrost || valid.firstFrost) valid.frostPattern = 'seasonal';
   return valid;
 }
 
@@ -203,26 +233,16 @@ function orderLead(value: unknown): number {
   return value;
 }
 
-/** A USDA zone, '1' to '13', with or without its half. */
 function zone(value: unknown): string | null {
   if (value === null) return null;
   const text = string(value, 'climate.zone');
-  if (!/^([1-9]|1[0-3])[ab]?$/.test(text)) invalid('climate.zone');
+  if (!isZone(text)) invalid('climate.zone');
   return text;
 }
 
 function frostDate(value: unknown, field: string): string | null {
   if (value === null) return null;
   const text = string(value, field);
-  // 2028 is a leap year, so 02-29 passes.
-  if (!isDate(`2028-${text}`)) invalid(field);
+  if (!isMonthDay(text)) invalid(field);
   return text;
-}
-
-/** A real calendar date written YYYY-MM-DD. */
-function isDate(text: string): boolean {
-  // An impossible date rolls over to another one, so it doesn't come back unchanged.
-  return (
-    /^[1-9]\d{3}-\d{2}-\d{2}$/.test(text) && addOffset(text, { amount: 0, unit: 'days' }) === text
-  );
 }

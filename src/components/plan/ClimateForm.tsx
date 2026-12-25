@@ -1,4 +1,4 @@
-import { type Climate, estimateFromZone, type ZoneEstimate } from '@eric/planner';
+import { type Climate, estimateFromZone, type NoEstimate, type ZoneEstimate } from '@eric/planner';
 import { useEffect, useId, useRef, useState } from 'react';
 import { loadStations, STATIONS_FAILED, useStationClimate } from '../../hooks/useStationClimate';
 import styles from './ClimateForm.module.css';
@@ -19,6 +19,14 @@ const FROST_NOTES: Record<Climate['frostPattern'], string | null> = {
   'any-month': "It can freeze in any month here, so set each crop's date yourself.",
 };
 
+const NO_ESTIMATE: Record<NoEstimate, (zone: string) => string> = {
+  'too-varied': (zone) => `Frost dates vary too much in zone ${zone} to estimate. Type yours.`,
+  'too-few-stations': (zone) =>
+    `There are too few weather stations with frost dates in zone ${zone} to estimate them. Type yours.`,
+  'not-seasonal': (zone) =>
+    `Too many weather stations in zone ${zone} rarely freeze, or can freeze in any month, to estimate frost dates. Type yours.`,
+};
+
 function distance(miles: number): string {
   const whole = Math.round(miles);
   if (whole === 0) return 'less than 1 mile away';
@@ -36,16 +44,21 @@ export function ClimateForm({ climate, onChange }: Props) {
   const [usChecked, setUsChecked] = useState(climate.hemisphere !== 'south');
   const inUS = usChecked && climate.hemisphere !== 'south';
   const location = useStationClimate();
-  const [lookup, setLookup] = useState<{ zone: string; estimate: ZoneEstimate | null } | null>(
-    null,
-  );
+  const [lookup, setLookup] = useState<{
+    zone: string;
+    estimate: ZoneEstimate | NoEstimate;
+  } | null>(null);
   const [zoneError, setZoneError] = useState<string | null>(null);
 
-  // What a lookup finds is applied to the climate as it is by then, and only if nothing was
-  // entered while it ran. `edits` counts entries, including ones too partial to report.
+  // What a lookup finds is applied to the climate as it is by then. A zone's estimate is dropped
+  // if anything was entered while it ran, and a location only if a frost date was. These count
+  // entries, including ones too partial to report.
   const latest = useRef(climate);
   latest.current = climate;
   const edits = useRef(0);
+  const dateEdits = useRef(0);
+  // Counts locations applied. Each starts the date fields afresh, half-typed dates and all.
+  const [located, setLocated] = useState(0);
   // Whether a date field holds something that isn't yet a date the climate can store.
   const partly = useRef({ lastFrost: false, firstFrost: false });
   const mounted = useRef(true);
@@ -56,7 +69,7 @@ export function ClimateForm({ climate, onChange }: Props) {
     };
   }, []);
 
-  /** Something was entered: what a running lookup finds is stale, and so is an old error. */
+  /** Something was entered: a running zone lookup is stale, and so is an old error. */
   function edited() {
     edits.current++;
     setZoneError(null);
@@ -104,7 +117,7 @@ export function ClimateForm({ climate, onChange }: Props) {
   async function fillFromZone(zone: string) {
     if (hasDatesToKeep()) return;
     const asked = edits.current;
-    let estimate: ZoneEstimate | null;
+    let estimate: ZoneEstimate | NoEstimate;
     try {
       estimate = estimateFromZone(await loadStations(), zone);
     } catch {
@@ -114,7 +127,7 @@ export function ClimateForm({ climate, onChange }: Props) {
     if (!mounted.current || asked !== edits.current) return;
     setLookup({ zone, estimate });
     // A location found in the meantime keeps its dates.
-    if (!estimate || hasDatesToKeep()) return;
+    if (typeof estimate === 'string' || hasDatesToKeep()) return;
     const { placeLabel: _, ...rest } = latest.current;
     emit({
       ...rest,
@@ -160,17 +173,20 @@ export function ClimateForm({ climate, onChange }: Props) {
   }
 
   async function findLocation() {
-    const asked = edits.current;
+    const asked = dateEdits.current;
     const found = await location.run();
-    if (!found || asked !== edits.current) return;
+    if (!found || asked !== dateEdits.current) return;
     setUsChecked(true);
+    setLocated((n) => n + 1);
     setZoneError(null);
     emit({ ...found, zone: found.zone ?? latest.current.zone });
   }
 
   const { placeLabel } = climate;
   const miles = location.place?.name === placeLabel ? location.place?.miles : undefined;
-  const found = lookup && lookup.zone === climate.zone ? lookup : null;
+  const estimate = lookup && lookup.zone === climate.zone ? lookup.estimate : null;
+  const range = typeof estimate === 'string' ? null : estimate;
+  const noEstimate = typeof estimate === 'string' ? NO_ESTIMATE[estimate] : null;
   const noDates = !climate.lastFrost && !climate.firstFrost;
   const frostNote = FROST_NOTES[climate.frostPattern];
 
@@ -231,16 +247,15 @@ export function ClimateForm({ climate, onChange }: Props) {
 
       <div role="status">
         {inUS && zoneError && <p>{zoneError}</p>}
-        {inUS && climate.source === 'zone' && found?.estimate && (
+        {inUS && climate.source === 'zone' && range && (
           <p>
             Estimate for zone {climate.zone}: last frost is usually between{' '}
-            {shortDate(found.estimate.lastRange[0])} and {shortDate(found.estimate.lastRange[1])},
-            and first frost between {shortDate(found.estimate.firstRange[0])} and{' '}
-            {shortDate(found.estimate.firstRange[1])}.
+            {shortDate(range.lastRange[0])} and {shortDate(range.lastRange[1])}, and first frost
+            between {shortDate(range.firstRange[0])} and {shortDate(range.firstRange[1])}.
           </p>
         )}
-        {inUS && noDates && climate.frostPattern === 'seasonal' && found && !found.estimate && (
-          <p>Frost dates vary too much in zone {climate.zone} to estimate. Type yours.</p>
+        {inUS && noDates && climate.frostPattern === 'seasonal' && climate.zone && noEstimate && (
+          <p>{noEstimate(climate.zone)}</p>
         )}
         {frostNote && <p>{frostNote}</p>}
       </div>
@@ -248,11 +263,14 @@ export function ClimateForm({ climate, onChange }: Props) {
       <div className={styles.row}>
         {(['lastFrost', 'firstFrost'] as const).map((field) => (
           <FrostDate
-            key={field}
+            key={`${field}-${located}`}
             id={`${id}-${field}`}
             label={field === 'lastFrost' ? 'Last frost' : 'First frost'}
             value={climate[field]}
-            onEdit={edited}
+            onEdit={() => {
+              dateEdits.current++;
+              edited();
+            }}
             onPartly={(is) => {
               partly.current[field] = is;
             }}

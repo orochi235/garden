@@ -1,4 +1,4 @@
-import { addOffset } from './dates';
+import { addOffset, isMonthDay } from './dates';
 import type { Climate } from './types';
 
 export interface Station {
@@ -18,6 +18,12 @@ export interface ZoneEstimate {
   firstRange: [string, string];
 }
 
+/** Why a zone has no estimate. */
+export type NoEstimate =
+  | 'too-varied' // its frost dates are too spread out
+  | 'too-few-stations' // with frost dates
+  | 'not-seasonal'; // too many stations are frost-free or can freeze in any month
+
 const HEADER = 'frost-stations 1';
 const EARTH_RADIUS_MILES = 3958.8;
 const MIN_STATIONS = 30;
@@ -29,19 +35,46 @@ const SEASON_START = '2026-08-01';
 export function parseStations(text: string): Station[] {
   const [header, ...lines] = text.split(/\r?\n/);
   if (header !== HEADER) throw new Error(`Bad station file header: expected "${HEADER}".`);
-  return lines.filter(Boolean).map((line) => {
-    // The first field is the NOAA station id, which only orders the file.
-    const [, name, lat, lon, zone, frostPattern, lastFrost, firstFrost] = line.split('\t');
-    return {
-      name,
-      lat: Number(lat),
-      lon: Number(lon),
-      zone: zone || null,
-      frostPattern: frostPattern as Climate['frostPattern'],
-      lastFrost: lastFrost || null,
-      firstFrost: firstFrost || null,
-    };
+  return lines.flatMap((line, i) => {
+    if (!line) return [];
+    const station = parseStation(line);
+    if (!station) throw new Error(`Bad station on line ${i + 2}: "${line}"`);
+    return station;
   });
+}
+
+function parseStation(line: string): Station | null {
+  const fields = line.split('\t');
+  // The first field is the NOAA station id, which only orders the file.
+  const [, name, lat, lon, zone, frostPattern, lastFrost, firstFrost] = fields;
+  if (fields.length !== 8 || !name) return null;
+  if (!isDegrees(lat, 90) || !isDegrees(lon, 180)) return null;
+  if (zone && !isZone(zone)) return null;
+  if (frostPattern === 'seasonal') {
+    if (!isMonthDay(lastFrost) || !isMonthDay(firstFrost)) return null;
+  } else if (frostPattern === 'frost-free' || frostPattern === 'any-month') {
+    if (lastFrost || firstFrost) return null;
+  } else {
+    return null;
+  }
+  return {
+    name,
+    lat: Number(lat),
+    lon: Number(lon),
+    zone: zone || null,
+    frostPattern,
+    lastFrost: lastFrost || null,
+    firstFrost: firstFrost || null,
+  };
+}
+
+function isDegrees(text: string, max: number): boolean {
+  return /^-?\d+(\.\d+)?$/.test(text) && Math.abs(Number(text)) <= max;
+}
+
+/** Whether `text` is a USDA zone, '1' to '13', with or without its half. */
+export function isZone(text: string): boolean {
+  return /^([1-9]|1[0-3])[ab]?$/.test(text);
 }
 
 function milesBetween(lat1: number, lon1: number, lat2: number, lon2: number): number {
@@ -69,7 +102,7 @@ export function nearestStation(
 export function climateFromStation(station: Station): Climate {
   return {
     source: 'location',
-    hemisphere: 'north',
+    hemisphere: station.lat < 0 ? 'south' : 'north',
     zone: station.zone,
     lastFrost: station.lastFrost,
     firstFrost: station.firstFrost,
@@ -78,16 +111,19 @@ export function climateFromStation(station: Station): Climate {
   };
 }
 
-/** A whole zone like '8' takes both of its halves. */
-export function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | null {
+/** The zone's usual frost dates, or why it has none. A whole zone like '8' takes both its halves. */
+export function estimateFromZone(stations: Station[], zone: string): ZoneEstimate | NoEstimate {
   const inZone = stations.filter((s) => s.zone === zone || s.zone?.replace(/[ab]$/, '') === zone);
   const seasonal = inZone.filter((s) => s.frostPattern === 'seasonal');
-  if (seasonal.length < MIN_STATIONS) return null;
-  if (inZone.length - seasonal.length > inZone.length * MAX_NOT_SEASONAL_SHARE) return null;
+  const others = inZone.length - seasonal.length;
+  // Where most stations have no frost dates, that is the reason, however few there are.
+  if (others > seasonal.length) return 'not-seasonal';
+  if (seasonal.length < MIN_STATIONS) return 'too-few-stations';
+  if (others > inZone.length * MAX_NOT_SEASONAL_SHARE) return 'not-seasonal';
 
   const last = summarize(seasonal.map((s) => s.lastFrost as string));
   const first = summarize(seasonal.map((s) => s.firstFrost as string));
-  if (!last || !first) return null;
+  if (!last || !first) return 'too-varied';
   return {
     lastFrost: last.median,
     firstFrost: first.median,
