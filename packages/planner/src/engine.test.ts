@@ -106,13 +106,14 @@ describe('resolveConstraint', () => {
   });
 });
 
-function run(constraints: Constraint[], inputs: Partial<ScheduleInputs> = {}) {
+function schedule(constraints: Constraint[], inputs: Partial<ScheduleInputs> = {}) {
   return buildSchedule({
     plants: [{ id: 'p1', cultivarId: 'tomato', actions: [{ id: 'a', label: 'A', constraints }] }],
     today: '2027-01-01',
     ...inputs,
-  }).actions;
+  });
 }
+const run = (...args: Parameters<typeof schedule>) => schedule(...args).actions;
 
 describe('buildSchedule', () => {
   it('resolves a single exact action', () => {
@@ -259,6 +260,40 @@ describe('buildSchedule', () => {
     });
     expect(result.actions).toHaveLength(0);
     expect(result.warnings.some((w) => w.includes('last-frost'))).toBe(true);
+  });
+
+  const may1 = { kind: 'absolute', date: '2027-05-01' } as const;
+
+  it.each([
+    ['lower', [{ kind: 'upper', anchor: may1 }]],
+    ['upper', [{ kind: 'lower', anchor: may1 }]],
+    ['lower or upper', [{ kind: 'ideal', anchor: may1 }]],
+    ['lower or upper', []],
+  ] as [string, Constraint[]][])(
+    'warns when it drops an action with no %s bound',
+    (bound, given) => {
+      expect(schedule(given)).toEqual({
+        actions: [],
+        warnings: [`Plant p1 action "a" dropped: no ${bound} bound`],
+      });
+    },
+  );
+
+  it('warns when it drops an action whose ideal has nothing to count from', () => {
+    const ideal: Constraint = { kind: 'ideal', anchor: { kind: 'first-frost' } };
+    expect(schedule([{ kind: 'exact', anchor: may1 }, ideal])).toEqual({
+      actions: [],
+      warnings: ['Plant p1 action "a" dropped: missing anchor first-frost'],
+    });
+  });
+
+  it('takes the last of two ideals', () => {
+    const ideal = (date: string): Constraint => ({
+      kind: 'ideal',
+      anchor: { kind: 'absolute', date },
+    });
+    const [a] = run([{ kind: 'exact', anchor: may1 }, ideal('2027-05-09'), ideal('2027-05-04')]);
+    expect(a.date).toBe('2027-05-04');
   });
 
   it('detects cycles among action refs', () => {

@@ -1,6 +1,7 @@
 import {
   type ActionDef,
   buildSchedule,
+  byDateThenPlant,
   type Constraint,
   type ResolvedAction,
   type Schedule,
@@ -116,9 +117,7 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
 }
 
 export function toSchedule(planned: PlannedEntry[]): Schedule {
-  const actions = planned
-    .flatMap((p) => p.steps)
-    .sort((a, b) => a.date.localeCompare(b.date) || a.plantId.localeCompare(b.plantId));
+  const actions = planned.flatMap((p) => p.steps).sort(byDateThenPlant);
   return { actions, warnings: [] };
 }
 
@@ -130,27 +129,29 @@ function compileRules(
   frostDate: string | undefined,
   orderLeadWeeks: number,
 ): Rule[] {
+  const material = (method === 'plant' && timing.material) || 'seeds';
   const outdoorId = { indoors: 'transplant', direct: 'sow-outdoors', plant: 'plant-out' }[method];
   const outdoor: Rule = {
     id: outdoorId,
     label: {
       indoors: 'Transplant outdoors',
       direct: 'Sow outdoors',
-      plant: `Plant ${timing.material ?? 'seeds'}`,
+      plant: `Plant ${material}`,
     }[method],
     ...outdoorTiming(timing.outdoor, override, frostDate !== undefined),
   };
 
-  const orderLabel = `Order ${(method === 'plant' && timing.material) || 'seeds'}`;
+  const orderLabel = `Order ${material}`;
   const orderDays = toDays(orderLeadWeeks);
 
-  // planEntry has already turned away an indoor method with no weeksIndoors.
-  const weeks = timing.weeksIndoors;
-  if (method !== 'indoors' || !weeks) {
+  if (method !== 'indoors') {
     const doing = method === 'direct' ? 'sowing' : 'planting';
     return [daysBefore('order', orderLabel, outdoorId, orderDays, doing), outdoor];
   }
 
+  const weeks = timing.weeksIndoors;
+  // planEntry has already turned this away, as no timing.
+  if (!weeks) throw new Error('An indoor method needs weeksIndoors.');
   const sow: Rule = {
     id: 'sow',
     label: 'Sow indoors',

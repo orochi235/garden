@@ -316,6 +316,18 @@ describe('planEntry flags', () => {
     expect(planned).toMatchObject({ method: null, steps: [], flags: ['no-timing'] });
   });
 
+  it('has no timing for a crop whose default method has none, unless the entry names another', () => {
+    const { methods } = carrot;
+    const broken: CropTiming = { ...carrot, defaultMethod: 'plant', methods };
+    const timingFor = () => broken;
+    expect(plan('carrot', {}, { timingFor })).toMatchObject({
+      method: null,
+      steps: [],
+      flags: ['no-timing'],
+    });
+    expect(plan('carrot', { method: 'direct' }, { timingFor }).method).toBe('direct');
+  });
+
   it('flags a crop with no timing record', () => {
     const planned = plan('mystery');
     expect(planned).toMatchObject({ method: null, steps: [], flags: ['no-timing'] });
@@ -380,7 +392,23 @@ describe('planEntry basis', () => {
   });
 });
 
+describe('planEntry labels', () => {
+  it.each([undefined, ''])('calls a planted crop with the material %j seeds', (material) => {
+    const { outdoor } = garlic.methods.plant as MethodTiming;
+    const bare = { ...garlic, methods: { plant: { outdoor, material } } };
+    const planned = plan('garlic', {}, { timingFor: () => bare });
+    expect(planned.steps.map((s) => s.label)).toEqual(['Order seeds', 'Plant seeds']);
+  });
+});
+
 describe('toSchedule', () => {
+  it('orders ids by code unit, as the engine does', () => {
+    const ids = ['b', 'B', 'a', 'é', 'Z'];
+    const { actions } = toSchedule(ids.map((id) => plan('carrot', { id })));
+    const orders = actions.filter((s) => s.actionId === 'order');
+    expect(orders.map((s) => s.plantId)).toEqual(['B', 'Z', 'a', 'b', 'é']);
+  });
+
   it('merges every step by date, then by entry id', () => {
     const schedule = toSchedule([
       plan('carrot', { id: 'b' }),

@@ -13,7 +13,8 @@ export type Anchor =
   | { kind: 'action'; actionId: string }; // ref to another action in the same plant
 
 export interface Constraint {
-  kind: 'lower' | 'upper' | 'exact' | 'ideal'; // ideal sets the date and is not a bound
+  // An ideal sets the date and is not a bound. The last of several wins.
+  kind: 'lower' | 'upper' | 'exact' | 'ideal';
   anchor: Anchor;
   offset?: Offset;
 }
@@ -98,7 +99,7 @@ export function resolveConstraint(c: Constraint, ctx: AnchorContext): string | n
  *   2. For each action in order: resolve every constraint, intersect bounds.
  *   3. Sort the flat output by (date, plantId).
  *
- * Cycles and missing anchor data drop the affected actions and append a warning.
+ * Cycles, missing anchor data, and a missing bound drop the affected actions and append a warning.
  */
 export function buildSchedule(inputs: ScheduleInputs): Schedule {
   const out: ResolvedAction[] = [];
@@ -143,6 +144,8 @@ export function buildSchedule(inputs: ScheduleInputs): Schedule {
         continue;
       }
       if (lower === null || upper === null) {
+        const bound = lower ? 'upper' : upper ? 'lower' : 'lower or upper';
+        warnings.push(`Plant ${plant.id} action "${a.id}" dropped: no ${bound} bound`);
         continue;
       }
       if (lower > upper) {
@@ -163,11 +166,13 @@ export function buildSchedule(inputs: ScheduleInputs): Schedule {
     }
   }
 
-  out.sort((a, b) => {
-    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-    return a.plantId < b.plantId ? -1 : a.plantId > b.plantId ? 1 : 0;
-  });
-  return { actions: out, warnings };
+  return { actions: out.sort(byDateThenPlant), warnings };
+}
+
+/** The order of a schedule's actions: by date, then by plant id in code units. */
+export function byDateThenPlant(a: ResolvedAction, b: ResolvedAction): number {
+  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+  return a.plantId < b.plantId ? -1 : a.plantId > b.plantId ? 1 : 0;
 }
 
 function topoSortActions(actions: ActionDef[]): {
