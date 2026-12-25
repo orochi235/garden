@@ -21,8 +21,9 @@ const loadCallbacks = new Set<() => void>();
 // ImageBitmap cache — decoded bitmaps for DrawCommand consumers
 // ---------------------------------------------------------------------------
 
+// Keyed by image and not by cultivar: two gardens can each have their own cultivar of one id.
 const bitmapCache = new Map<string, ImageBitmap>();
-/** cultivarIds for which a createImageBitmap call is already in flight. */
+/** Images for which a createImageBitmap call is already in flight. */
 const pendingBitmaps = new Set<string>();
 
 /** Register a callback to be notified when any icon image finishes loading. */
@@ -58,27 +59,25 @@ function getImage(dataUri: string): HTMLImageElement | null {
  * raw image — circular clipping is applied at draw time via a clip group.
  */
 export function getIconBitmap(cultivarId: string): ImageBitmap | null {
-  const hit = bitmapCache.get(cultivarId);
-  if (hit) return hit;
-
-  if (pendingBitmaps.has(cultivarId)) return null;
-
-  const cultivar = getCultivar(cultivarId);
-  const dataUri = cultivar?.iconImage;
+  const dataUri = getCultivar(cultivarId)?.iconImage;
   if (!dataUri) return null;
 
-  pendingBitmaps.add(cultivarId);
+  const hit = bitmapCache.get(dataUri);
+  if (hit) return hit;
+
+  if (pendingBitmaps.has(dataUri)) return null;
+  pendingBitmaps.add(dataUri);
 
   const decodeFromImg = (img: HTMLImageElement) => {
     createImageBitmap(img)
       .then((bitmap) => {
-        bitmapCache.set(cultivarId, bitmap);
-        pendingBitmaps.delete(cultivarId);
+        bitmapCache.set(dataUri, bitmap);
+        pendingBitmaps.delete(dataUri);
         for (const cb of loadCallbacks) cb();
       })
       .catch((err) => {
         console.warn(`[plantRenderers] createImageBitmap failed for ${cultivarId}:`, err);
-        pendingBitmaps.delete(cultivarId);
+        pendingBitmaps.delete(dataUri);
       });
   };
 
@@ -97,7 +96,7 @@ export function getIconBitmap(cultivarId: string): ImageBitmap | null {
   };
   img.onerror = () => {
     pendingLoads.delete(dataUri);
-    pendingBitmaps.delete(cultivarId);
+    pendingBitmaps.delete(dataUri);
   };
   if (!pendingLoads.has(dataUri)) {
     pendingLoads.add(dataUri);
@@ -110,7 +109,7 @@ export function getIconBitmap(cultivarId: string): ImageBitmap | null {
       const loaded = imageCache.get(dataUri);
       if (!loaded) return;
       unsub();
-      if (pendingBitmaps.has(cultivarId)) {
+      if (pendingBitmaps.has(dataUri)) {
         decodeFromImg(loaded);
       }
     });

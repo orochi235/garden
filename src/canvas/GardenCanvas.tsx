@@ -514,6 +514,8 @@ function GardenCanvasInner() {
     garden.plantings,
     garden.structures,
     garden.zones,
+    // A custom cultivar's color, icon, and size.
+    garden.collection,
   ]);
 
   // Build the kit camera-coord `View` from local screen-space (zoom, panX, panY).

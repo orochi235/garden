@@ -7,6 +7,7 @@ import {
   CATEGORY_ORDER,
   type CultivarCategory,
   getAllCultivars,
+  getBuiltinCultivar,
 } from '../../model/cultivars';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
@@ -339,6 +340,11 @@ export function CollectionEditor() {
             })}
           </ul>
           <p>Existing plantings will remain.</p>
+          {warnRemovals.some((id) => !getBuiltinCultivar(id)) && (
+            <p>
+              A cultivar that isn't built in can't be added back, and its plants lose its details.
+            </p>
+          )}
         </ConfirmDialog>
       )}
     </Modal>

@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -194,5 +194,89 @@ describe('something stored that cannot be read', () => {
     await open();
     expect(alertText()).toContain("A season plan saved in this browser couldn't be read");
     expect(localStorage.getItem(`${PLANS}p`)).toBe('half a pl{');
+  });
+});
+
+describe('a custom cultivar', () => {
+  const COLLECTION = 'garden-planner-collection';
+  /** A garden file with one plant of a cultivar only its own collection has. */
+  async function customGarden(id = 'tomato.mine') {
+    const { getBuiltinCultivar } = await import('../model/cultivars');
+    const { blankGarden } = await import('../store/gardenStore');
+    const { createStructure } = await import('../model/types');
+    const { serializeGarden } = await import('../utils/file');
+    const bed = createStructure({ type: 'raised-bed', x: 1, y: 1, width: 6, length: 6 });
+    return serializeGarden({
+      ...blankGarden(),
+      structures: [bed],
+      plantings: [
+        { id: 'p1', parentId: bed.id, cultivarId: id, x: 2, y: 2, label: '', icon: null },
+      ],
+      collection: [{ ...getBuiltinCultivar('tomato.roma')!, id, name: 'Mine', color: '#123456' }],
+    });
+  }
+  const ids = (garden: () => { garden: { collection: { id: string }[] } }) =>
+    garden().garden.collection.map((c) => c.id);
+  /** Clicks Load, and picks a file holding `text`. */
+  async function load(user: Awaited<ReturnType<typeof open>>['user'], text: string) {
+    let input: HTMLInputElement | undefined;
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (
+      this: HTMLInputElement,
+    ) {
+      input = this;
+    });
+    await user.click(screen.getByRole('button', { name: 'Load' }));
+    click.mockRestore();
+    if (!input) throw new Error('no file input');
+    Object.defineProperty(input, 'files', { value: [new File([text], 'a.garden')] });
+    await act(async () => {
+      input?.dispatchEvent(new Event('change'));
+      await new Promise((done) => setTimeout(done, 50));
+    });
+  }
+
+  it('planted in the saved garden stays in it though the saved collection lacks it', async () => {
+    const roma = (await import('../model/cultivars')).getCultivar('tomato.roma')!;
+    localStorage.setItem(GARDEN, await customGarden());
+    localStorage.setItem(COLLECTION, JSON.stringify([roma]));
+    const { garden } = await open();
+    expect(ids(garden)).toEqual(['tomato.roma', 'tomato.mine']);
+    const saved = JSON.parse(localStorage.getItem(GARDEN) ?? '');
+    expect(saved.collection[1]).toMatchObject({ id: 'tomato.mine', color: '#123456' });
+  });
+
+  it('is kept with its plant when a file is loaded and the current collection kept', async () => {
+    const { user, garden } = await open();
+    const { getAllCultivars } = await import('../model/cultivars');
+    const [a, b] = getAllCultivars();
+    await act(async () => garden().setCollection([a, b]));
+    vi.stubGlobal('confirm', () => true);
+    await load(user, await customGarden());
+    expect(ids(garden)).toEqual([a.id, b.id, 'tomato.mine']);
+  });
+
+  it("does not come back after a reload into a garden that didn't have it", async () => {
+    const first = await open();
+    vi.stubGlobal('confirm', () => false);
+    await load(first.user, await customGarden('tomato.first'));
+    await act(async () => first.garden().setCollection(first.garden().garden.collection));
+    await load(first.user, await customGarden('tomato.second'));
+    expect(ids(first.garden)).toEqual(['tomato.second']);
+    cleanup();
+    const again = await open();
+    expect(ids(again.garden)).toEqual(['tomato.second']);
+  });
+
+  it('does not come back after a reload into a new garden started empty', async () => {
+    const first = await open();
+    await load(first.user, await customGarden());
+    await act(async () => first.garden().setCollection(first.garden().garden.collection));
+    vi.stubGlobal(
+      'confirm',
+      vi.fn((question: string) => question.startsWith('Start a new garden?')),
+    );
+    await first.user.click(screen.getByRole('button', { name: 'New' }));
+    cleanup();
+    expect(ids((await open()).garden)).toEqual([]);
   });
 });

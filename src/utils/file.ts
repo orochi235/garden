@@ -1,6 +1,6 @@
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import type { Cultivar } from '../model/cultivars';
-import { getCultivar } from '../model/cultivars';
+import { getBuiltinCultivar } from '../model/cultivars';
 import { emptyNurseryState } from '../model/nursery';
 import type { Garden, Structure, Zone } from '../model/types';
 import { getPlantableBounds, PLANTABLE_TYPES } from '../model/types';
@@ -19,7 +19,7 @@ import { reportSave, reportUnreadable } from '../store/saveStatusStore';
 function projectCollectionForExport(
   collection: Cultivar[] | undefined,
 ): Array<{ id: string } | Cultivar> {
-  return (collection ?? []).map((c) => (getCultivar(c.id) ? { id: c.id } : c));
+  return (collection ?? []).map((c) => (getBuiltinCultivar(c.id) ? { id: c.id } : c));
 }
 
 function hydrateCollection(raw: unknown): Cultivar[] {
@@ -31,7 +31,7 @@ function hydrateCollection(raw: unknown): Cultivar[] {
         ? (entry as unknown as string)
         : (entry as { id?: string } | null)?.id;
     if (!id) continue;
-    const builtin = getCultivar(id);
+    const builtin = getBuiltinCultivar(id);
     if (builtin) {
       out.push(builtin);
       continue;
@@ -142,7 +142,7 @@ function migrateLayoutsToCellGrid(garden: Garden): void {
  * For each plant in a `cell-grid` parent, snap its position to the nearest
  * valid cell that doesn't conflict with already-snapped plants. Walks plants
  * in array order; earlier plants claim their cells first. Plants whose
- * cultivar is unknown are left in place.
+ * cultivar isn't built in are left in place.
  */
 function snapPlantingsToCellGrid(garden: Garden): void {
   const parents = new Map<string, Structure | Zone>();
@@ -155,7 +155,7 @@ function snapPlantingsToCellGrid(garden: Garden): void {
   for (const p of garden.plantings) {
     const parent = parents.get(p.parentId);
     if (parent?.layout?.type !== 'cell-grid') continue;
-    const cultivar = getCultivar(p.cultivarId);
+    const cultivar = getBuiltinCultivar(p.cultivarId);
     if (!cultivar) continue;
     const cellSize = parent.layout.cellSizeFt;
     const bounds = getPlantableBounds(parent as Parameters<typeof getPlantableBounds>[0]);

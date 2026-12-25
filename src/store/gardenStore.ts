@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import type { Cultivar } from '../model/cultivars';
-import { getCultivar } from '../model/cultivars';
+import { getCultivar, setCustomCultivars } from '../model/cultivars';
 import type { Layout } from '../model/layout';
 import { getGridCells, getSlots } from '../model/layout';
 import type { NurseryState, Seedling, Tray } from '../model/nursery';
@@ -387,6 +387,16 @@ function invalidateComposed() {
   composedNurseryRef = null;
 }
 
+/**
+ * Swap the non-spatial base. Its custom cultivars become the ones `getCultivar` knows, so this comes
+ * before anything that sizes or draws plants.
+ */
+function setBase(next: GardenBase) {
+  base = next;
+  setCustomCultivars(next.collection ?? []);
+  invalidateComposed();
+}
+
 export const useGardenStore = create<GardenStore>((set, get) => {
   /** (Re)subscribe to the current scene so any scene change refreshes the snapshot. */
   function subscribeScene() {
@@ -406,7 +416,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * IN PLACE (reconcile, not recreate) so a mounted NurseryCanvas keeps its ref.
    */
   function adoptGarden(next: Garden) {
-    base = splitBase(next);
+    setBase(splitBase(next));
     nurseryBase = splitNurseryBase(next.nursery);
     scene.loadState(gardenToSerializedScene(next));
     reconcileNurseryScene(nurseryScene, next.nursery);
@@ -428,8 +438,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * undo stack, so a garden undo never reverts nursery edits.
    */
   function restoreSnapshot(snap: GardenSnapshot) {
-    base = snap.base;
-    invalidateComposed();
+    setBase(snap.base);
     scene.loadState(snap.scene);
     set({ garden: composeGarden() });
   }
@@ -460,8 +469,9 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       }
     }
     if (hasBase) {
-      base = { ...base, ...baseUpdates } as GardenBase;
-      invalidateComposed();
+      setBase({ ...base, ...baseUpdates } as GardenBase);
+      // A plant's size comes from its cultivar, which may have been one of these.
+      if ('collection' in updates) hasSpatial = true;
     }
     if (hasNursery) {
       // Nursery is its own scene channel: split off the non-spatial part and
@@ -584,7 +594,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   // initialGarden() already backfills the saved-autosave path; defaultGarden()
   // is well-formed, so no extra backfill is needed here.
   const bootstrap = initialGarden();
-  base = splitBase(bootstrap);
+  setBase(splitBase(bootstrap));
   nurseryBase = splitNurseryBase(bootstrap.nursery);
   scene = createGardenScene(gardenToScene(bootstrap));
   nurseryScene = createNurseryScene(nurseryToScene(bootstrap.nursery));

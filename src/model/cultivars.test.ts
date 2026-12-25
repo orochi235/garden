@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import type { CultivarCategory } from './cultivars';
-import { getAllCultivars, getCultivar } from './cultivars';
+import { afterEach, describe, expect, it } from 'vitest';
+import type { Cultivar, CultivarCategory } from './cultivars';
+import { getAllCultivars, getBuiltinCultivar, getCultivar, setCustomCultivars } from './cultivars';
 
 const VALID_CATEGORIES: CultivarCategory[] = [
   'herbs',
@@ -108,5 +108,59 @@ describe('Cultivar climber/height resolution', () => {
     for (const c of getAllCultivars()) {
       expect(c.heightFt === undefined || typeof c.heightFt === 'number').toBe(true);
     }
+  });
+});
+
+describe('custom cultivars', () => {
+  afterEach(() => setCustomCultivars([]));
+
+  const roma = getBuiltinCultivar('tomato.roma')!;
+  const mine: Cultivar = { ...roma, id: 'tomato.mine', name: 'Mine', color: '#123456' };
+
+  it("finds the open garden's, and says they are not built in", () => {
+    setCustomCultivars([mine]);
+    expect(getCultivar('tomato.mine')).toEqual(mine);
+    expect(getBuiltinCultivar('tomato.mine')).toBeUndefined();
+    expect(getAllCultivars().some((c) => c.id === 'tomato.mine')).toBe(false);
+  });
+
+  it("forgets the last garden's when given the next one's", () => {
+    setCustomCultivars([mine]);
+    setCustomCultivars([{ ...mine, id: 'tomato.yours' }]);
+    expect(getCultivar('tomato.mine')).toBeUndefined();
+    expect(getCultivar('tomato.yours')).toBeDefined();
+  });
+
+  it('keeps to the built-in one when a collection has the same id', () => {
+    setCustomCultivars([{ ...roma, color: '#123456' }]);
+    expect(getCultivar('tomato.roma')).toBe(roma);
+  });
+
+  // An opened file is only checked for an id and a color, and the canvas needs more than that.
+  it("fills what a file left out from the species, and doesn't change the file's copy", () => {
+    const partial = { id: 'tomato.mine', speciesId: 'tomato', color: 'not a color' } as Cultivar;
+    setCustomCultivars([partial]);
+    const plain = getBuiltinCultivar('tomato')!;
+    expect(getCultivar('tomato.mine')).toMatchObject({
+      name: 'Tomato',
+      category: plain.category,
+      color: plain.color,
+      footprintFt: plain.footprintFt,
+      spacingFt: plain.spacingFt,
+      seedStarting: plain.seedStarting,
+    });
+    expect(Object.keys(partial)).toEqual(['id', 'speciesId', 'color']);
+  });
+
+  it('can still be drawn when its species is unknown and its size is no size', () => {
+    setCustomCultivars([
+      { id: 'moon.pie', speciesId: 'moon', color: '#123456', footprintFt: -1 } as Cultivar,
+    ]);
+    expect(getCultivar('moon.pie')).toMatchObject({
+      name: 'moon.pie',
+      color: '#123456',
+      footprintFt: 0.5,
+      spacingFt: 0.5,
+    });
   });
 });

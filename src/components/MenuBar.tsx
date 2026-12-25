@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { keepPlantedCustoms } from '../model/collection';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
@@ -13,6 +14,7 @@ export function MenuBar() {
   const garden = useGardenStore((s) => s.garden);
   const loadGarden = useGardenStore((s) => s.loadGarden);
   const reset = useGardenStore((s) => s.reset);
+  const setCollection = useGardenStore((s) => s.setCollection);
   const [builderOpen, setBuilderOpen] = useState(false);
   const [devOpen, setDevOpen] = useState(false);
   const devRef = useRef<HTMLDivElement | null>(null);
@@ -53,9 +55,11 @@ export function MenuBar() {
         const keep = window.confirm(
           `Keep your current collection (${current.length} cultivars)? OK = keep current, Cancel = use the file's collection (${incoming.length}).`,
         );
-        if (keep) loaded.collection = current;
+        if (keep) loaded.collection = keepPlantedCustoms(current, loaded);
       }
       loadGarden(loaded);
+      // Saved apart from the garden, too, or a reload would bring back the last garden's.
+      setCollection(loaded.collection);
     } catch {}
   }
   function handleSave() {
@@ -76,7 +80,7 @@ export function MenuBar() {
         `Keep your current collection (${current.length} cultivars)? OK = keep it, Cancel = start with an empty collection.`,
       );
     reset();
-    if (keep) useGardenStore.getState().setCollection(current);
+    setCollection(keep ? current : []);
   }
 
   return (

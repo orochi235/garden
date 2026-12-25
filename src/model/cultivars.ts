@@ -1,3 +1,4 @@
+import { tryParseColor } from '@weasel-js/core';
 import cultivarData from '../data/cultivars.json';
 import { resolveSeedStarting, type SeedStartingFields } from './floraSeedStarting';
 import { getSpecies } from './species';
@@ -122,8 +123,66 @@ function resolveCultivar(raw: CultivarRaw): Cultivar {
 const cultivars: Cultivar[] = (cultivarData as CultivarRaw[]).map(resolveCultivar);
 const cultivarMap = new Map<string, Cultivar>(cultivars.map((c) => [c.id, c]));
 
+/** The open garden's cultivars that aren't built in, by id. */
+let customMap = new Map<string, Cultivar>();
+
+/**
+ * Makes `getCultivar` know the custom cultivars in this collection, in place of the last one's.
+ * The garden store calls it with the open garden's collection; nothing else should.
+ */
+export function setCustomCultivars(collection: readonly Cultivar[]): void {
+  customMap = new Map(
+    collection.filter((c) => c && !cultivarMap.has(c.id)).map((c) => [c.id, completeCultivar(c)]),
+  );
+}
+
+/**
+ * The cultivar a plant in the open garden means: the built-in one, else the garden's own.
+ * To tell the two apart, or to read a garden that isn't open, use `getBuiltinCultivar`.
+ */
 export function getCultivar(id: string): Cultivar | undefined {
+  return cultivarMap.get(id) ?? customMap.get(id);
+}
+
+export function getBuiltinCultivar(id: string): Cultivar | undefined {
   return cultivarMap.get(id);
+}
+
+const completed = new WeakMap<Cultivar, Cultivar>();
+
+/**
+ * A custom cultivar with whatever its file left out, or got wrong enough to break the canvas, taken
+ * from its species. The original is left as it is, to be saved as it was read.
+ */
+export function completeCultivar(custom: Cultivar): Cultivar {
+  const known = completed.get(custom);
+  if (known) return known;
+  const species = getSpecies(custom.speciesId);
+  const size = (feet: number | undefined) =>
+    typeof feet === 'number' && Number.isFinite(feet) && feet > 0 ? feet : undefined;
+  const color = (text: string | null | undefined) =>
+    typeof text === 'string' && tryParseColor(text) ? text : undefined;
+  const footprintFt = size(custom.footprintFt) ?? species?.footprintFt ?? 0.5;
+  const result: Cultivar = {
+    ...custom,
+    name: custom.name || species?.name || custom.id,
+    category: custom.category ?? species?.category ?? 'vegetables',
+    taxonomicName: custom.taxonomicName ?? species?.taxonomicName ?? '',
+    variety: custom.variety ?? null,
+    color: color(custom.color) ?? species?.color ?? '#4A7C59',
+    footprintFt,
+    spacingFt: size(custom.spacingFt) ?? species?.spacingFt ?? footprintFt,
+    heightFt: size(custom.heightFt) ?? species?.heightFt,
+    climber: custom.climber ?? species?.climber ?? false,
+    iconImage: custom.iconImage === undefined ? (species?.iconImage ?? null) : custom.iconImage,
+    iconBgColor:
+      custom.iconBgColor === undefined
+        ? (species?.iconBgColor ?? null)
+        : (color(custom.iconBgColor) ?? null),
+    seedStarting: resolveSeedStarting(species?.seedStarting, custom.seedStarting),
+  };
+  completed.set(custom, result);
+  return result;
 }
 
 export function getAllCultivars(): Cultivar[] {

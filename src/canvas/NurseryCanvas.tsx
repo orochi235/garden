@@ -94,7 +94,7 @@ export function NurseryCanvas() {
   // across in-place loadState restores), captured once for <SceneCanvas>.
   const nurseryScene = useMemo(() => useGardenStore.getState().getNurseryScene(), []);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the layer getters read latest store state at call time; the deps below are intentional redraw triggers. iconTick — icon bitmap decode. dragPreview — drag ghosts + gutter-affordance overlay repaint during a drag (the dispatcher only bumps gestureTick on phase transitions, not per pointermove). nursery.seedlings/trays — committed moves/sows mutate these arrays; without the dep weasel keeps the stale layers ref and never repaints (same fix as the garden canvas).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the layer getters read latest store state at call time; the deps below are intentional redraw triggers. iconTick — icon bitmap decode. dragPreview — drag ghosts + gutter-affordance overlay repaint during a drag (the dispatcher only bumps gestureTick on phase transitions, not per pointermove). nursery.seedlings/trays — committed moves/sows mutate these arrays; without the dep weasel keeps the stale layers ref and never repaints (same fix as the garden canvas). collection — a custom cultivar's color and icon.
   const layers = useMemo(() => {
     const getTrays = () => {
       // Multi-tray auto-flow: render every tray in insertion order. Each layer
@@ -149,7 +149,7 @@ export function NurseryCanvas() {
     });
     return map;
     // iconTick — see plant-icon redraw note in GardenCanvas.
-  }, [iconTick, dragPreview, garden.nursery.seedlings, garden.nursery.trays]);
+  }, [iconTick, dragPreview, garden.nursery.seedlings, garden.nursery.trays, garden.collection]);
 
   // View state lives locally — the canvas owns its own viewport. Outside actors
   // (palette drag, reset action) talk to us via `palettePointerPayload` and

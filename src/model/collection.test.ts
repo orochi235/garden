@@ -5,6 +5,7 @@ import {
   findInUseRemovals,
   getCollectionCultivar,
   hasCultivar,
+  keepPlantedCustoms,
   removeFromCollection,
   snapshotCultivar,
 } from './collection';
@@ -129,5 +130,34 @@ describe('findInUseRemovals', () => {
     expect(findInUseRemovals(['cult-a'], [planting('cult-a')], [seedling('cult-a')])).toEqual([
       'cult-a',
     ]);
+  });
+});
+
+describe('keepPlantedCustoms', () => {
+  const [builtin, other] = getAllCultivars();
+  const mine = { ...builtin, id: 'mine', color: '#123456' };
+  const unused = { ...builtin, id: 'unused' };
+  const garden = {
+    plantings: [planting('mine'), planting(builtin.id)],
+    nursery: { trays: [], seedlings: [] as Seedling[] },
+    collection: [builtin, mine, unused],
+  };
+
+  it("adds the garden's own planted cultivars to a collection without them", () => {
+    expect(keepPlantedCustoms([other], garden)).toEqual([other, mine]);
+  });
+
+  it("keeps the garden's copy where both have the id", () => {
+    expect(keepPlantedCustoms([{ ...mine, color: '#654321' }], garden)).toEqual([mine]);
+  });
+
+  it('counts seedlings as planted', () => {
+    const nursery = { trays: [], seedlings: [seedling('unused')] };
+    expect(keepPlantedCustoms([], { ...garden, plantings: [], nursery })).toEqual([unused]);
+  });
+
+  it('returns the collection itself when nothing is missing', () => {
+    const next = [other];
+    expect(keepPlantedCustoms(next, { ...garden, plantings: [] })).toBe(next);
   });
 });

@@ -7,6 +7,7 @@ import { createInsertAdapter } from '../canvas/adapters/insert';
 import { GardenCanvas } from '../canvas/GardenCanvas';
 import { loadFixtureFromUrl } from '../dev/fixtureLoader';
 import { useActiveTheme } from '../hooks/useActiveTheme';
+import { keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
@@ -138,7 +139,7 @@ export function App() {
       if (INITIAL_MODE_PARAM === 'nursery') enterNursery();
       const persisted = loadPersistedCollection<Cultivar[]>();
       if (persisted && persisted.length > 0) {
-        setCollection(persisted);
+        setCollection(keepPlantedCustoms(persisted, useGardenStore.getState().garden));
       } else if (
         (useGardenStore.getState().garden.collection ?? []).length === 0 &&
         INITIAL_PARAMS.toString() === '' &&

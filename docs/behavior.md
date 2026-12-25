@@ -83,6 +83,8 @@ Running list of intended application behaviors.
 - Plant types are defined as static `Cultivar` entries in `src/model/cultivars.ts`
 - Each planting references a cultivar by ID; display data (color, footprint, name) is resolved at render time
 - To add a new plant type: add an entry to the `cultivars` array and optionally a custom renderer in `src/canvas/plantRenderers.ts`
+- A garden can also hold **custom cultivars**: ones in its collection that eric doesn't ship. They come only from a garden file. `getCultivar` finds the built-in cultivar of an id first, then the open garden's custom one, so a custom cultivar is drawn, laid out, named, and scheduled like any other. Whatever its file left out, or gave as no real size or color, comes from its species
+- Opening another garden forgets the last one's custom cultivars. Saving and loading tell the two kinds apart with `getBuiltinCultivar`: a built-in cultivar is saved as its id, and a custom one in full
 
 ## Collection
 
@@ -97,6 +99,7 @@ Running list of intended application behaviors.
 - Edits in the editor are staged; Save commits, Cancel discards. Cancel + Esc both close (with a "Discard changes?" confirm if dirty); click-outside is disabled
 - On Save, if any cultivars being removed are still referenced by plantings or seedlings in the garden, a warning lists them — existing plantings/seedlings remain (the underlying flora database still resolves them) but the cultivar is unavailable for new placements until re-added
 - The collection is stored as a self-contained snapshot (`Cultivar[]`) on the garden; loaded saves missing the field default to empty
+- Loading a garden, or starting a new one, asks whether to keep the current collection when it matters. Kept or not, the custom cultivars that the loaded garden's plants use stay in it, and the answer still holds after a reload
 
 ## Drag & Drop
 

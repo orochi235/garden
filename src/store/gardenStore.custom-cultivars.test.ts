@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { type Cultivar, getBuiltinCultivar, getCultivar } from '../model/cultivars';
+import { createTray } from '../model/nursery';
+import { getSeedlingWarnings } from '../model/seedlingWarnings';
+import { createStructure, type Garden } from '../model/types';
+import { deserializeGarden, serializeGarden } from '../utils/file';
+import { blankGarden, useGardenStore } from './gardenStore';
+import { useUiStore } from './uiStore';
+
+const MINE: Cultivar = {
+  ...getBuiltinCultivar('tomato.roma')!,
+  id: 'tomato.mine',
+  name: 'Mine',
+  color: '#123456',
+  footprintFt: 1.75,
+  spacingFt: 2.5,
+};
+const store = () => useGardenStore.getState();
+
+function gardenWith(custom: Cultivar): Garden {
+  const bed = createStructure({ type: 'raised-bed', x: 1, y: 1, width: 6, length: 6 });
+  return {
+    ...blankGarden(),
+    structures: [bed],
+    plantings: [
+      {
+        id: 'p1',
+        parentId: bed.id,
+        cultivarId: custom.id,
+        x: 2,
+        y: 2,
+        label: 'My plant',
+        icon: null,
+      },
+    ],
+    collection: [custom],
+  };
+}
+
+/** The footprint the canvas lays the plant out with. */
+const drawnWidth = (id = 'p1') =>
+  [...store().getScene().nodes.values()].find((n) => String(n.id) === id)?.pose.width;
+
+beforeEach(() => {
+  localStorage.clear();
+  store().reset();
+  useUiStore.getState().reset();
+});
+
+describe("a garden's custom cultivars", () => {
+  it('are known, at their own size, once the garden is open', () => {
+    store().loadGarden(gardenWith(MINE));
+    expect(getCultivar('tomato.mine')?.color).toBe('#123456');
+    expect(drawnWidth()).toBe(1.75);
+  });
+
+  it('do not leak into the next garden, opened or new', () => {
+    store().loadGarden(gardenWith(MINE));
+    store().loadGarden(blankGarden());
+    expect(getCultivar('tomato.mine')).toBeUndefined();
+
+    store().loadGarden(gardenWith(MINE));
+    store().reset();
+    expect(getCultivar('tomato.mine')).toBeUndefined();
+  });
+
+  it("give way to the next garden's cultivar of the same id", () => {
+    store().loadGarden(gardenWith(MINE));
+    store().loadGarden(gardenWith({ ...MINE, footprintFt: 0.75, color: '#654321' }));
+    expect(getCultivar('tomato.mine')?.color).toBe('#654321');
+    expect(drawnWidth()).toBe(0.75);
+  });
+
+  it('come through a save and a reopen whole, and still tell from built-in ones', () => {
+    const roma = getBuiltinCultivar('tomato.roma')!;
+    const garden = gardenWith(MINE);
+    store().loadGarden({ ...garden, collection: [roma, MINE] });
+    const file = serializeGarden(store().garden);
+    expect(JSON.parse(file).collection).toEqual([
+      { id: 'tomato.roma' },
+      JSON.parse(JSON.stringify(MINE)),
+    ]);
+
+    store().loadGarden(blankGarden());
+    store().loadGarden(deserializeGarden(file));
+    expect(store().garden.collection).toEqual([roma, JSON.parse(JSON.stringify(MINE))]);
+    expect(store().garden.plantings).toEqual(garden.plantings);
+    expect(serializeGarden(store().garden)).toBe(file);
+  });
+
+  it('survive undo and redo', () => {
+    store().loadGarden(gardenWith(MINE));
+    const before = serializeGarden(store().garden);
+    store().removePlanting('p1');
+    store().undo();
+    expect(serializeGarden(store().garden)).toBe(before);
+    expect(getCultivar('tomato.mine')?.name).toBe('Mine');
+    expect(drawnWidth()).toBe(1.75);
+    store().redo();
+    expect(store().garden.plantings).toEqual([]);
+    expect(getCultivar('tomato.mine')?.name).toBe('Mine');
+  });
+
+  it('name and size a plant added from the palette', () => {
+    const garden = gardenWith(MINE);
+    store().loadGarden({ ...garden, plantings: [] });
+    store().addPlanting({
+      parentId: garden.structures[0].id,
+      x: 3,
+      y: 3,
+      cultivarId: 'tomato.mine',
+    });
+    const [added] = store().garden.plantings;
+    expect(added.label).toBe('Mine');
+    expect(drawnWidth(added.id)).toBe(1.75);
+  });
+
+  it('resize their plants when the collection gives or takes them', () => {
+    store().loadGarden(gardenWith(MINE));
+    store().setCollection([{ ...MINE, footprintFt: 1 }]);
+    expect(drawnWidth()).toBe(1);
+  });
+
+  it('have their cell size checked in a tray', () => {
+    const large = { ...MINE, seedStarting: { ...MINE.seedStarting, cellSize: 'large' as const } };
+    store().loadGarden(gardenWith(large));
+    const tray = createTray({ rows: 2, cols: 2, cellSize: 'small', label: 'T' });
+    const seedling = { id: 's', cultivarId: 'tomato.mine', trayId: tray.id } as never;
+    expect(getSeedlingWarnings(seedling, tray)).toHaveLength(1);
+  });
+});

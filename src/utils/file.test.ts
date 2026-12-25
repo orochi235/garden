@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { getCultivar } from '../model/cultivars';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type Cultivar, getCultivar, setCustomCultivars } from '../model/cultivars';
 import { createSeedling, createTray, emptyNurseryState, setCell } from '../model/nursery';
 import type { Planting, Structure, Zone } from '../model/types';
 import { createGarden } from '../model/types';
@@ -386,5 +386,42 @@ describe('nursery persistence — round-trip after nursery left GardenBase', () 
       state: 'sown',
       seedlingId: seedling.id,
     });
+  });
+});
+
+describe('files and the custom cultivars of the garden that is open', () => {
+  afterEach(() => setCustomCultivars([]));
+  const mine: Cultivar = {
+    ...getCultivar('tomato.roma')!,
+    id: 'tomato.mine',
+    color: '#123456',
+    footprintFt: 3,
+  };
+
+  it('writes a custom cultivar in full though the open garden knows it', () => {
+    setCustomCultivars([mine]);
+    const garden = { ...blankGarden(), collection: [mine] };
+    expect(JSON.parse(serializeGarden(garden)).collection[0].color).toBe('#123456');
+  });
+
+  it("does not fill a file's collection from the open garden's", () => {
+    setCustomCultivars([mine]);
+    const file = { ...JSON.parse(serializeGarden(blankGarden())), collection: [{ id: mine.id }] };
+    expect(deserializeGarden(JSON.stringify(file)).collection).toEqual([]);
+  });
+
+  // Such a plant always stayed where an old file put it, and opening one must not move it.
+  it('leaves a custom plant of an old file in place, whatever garden is open', () => {
+    const old = {
+      ...blankGarden(),
+      collection: [mine],
+      structures: [struct({ id: 'bed', layout: { type: 'cell-grid', cellSizeFt: 1 / 6 } })],
+      plantings: [plant({ id: 'p', parentId: 'bed', cultivarId: mine.id, x: 1.234, y: 5.678 })],
+    };
+    for (const open of [[], [mine]]) {
+      setCustomCultivars(open);
+      const [p] = deserializeGarden(JSON.stringify(old)).plantings;
+      expect([p.x, p.y]).toEqual([1.234, 5.678]);
+    }
   });
 });

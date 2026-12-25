@@ -1,4 +1,4 @@
-import { type Cultivar, getCultivar } from './cultivars';
+import { type Cultivar, completeCultivar, getBuiltinCultivar } from './cultivars';
 
 /** A garden's collection: an inline list of Cultivar snapshots. Type-identical to the flora database. */
 export type Collection = Cultivar[];
@@ -35,14 +35,18 @@ export function getCollectionCultivar(collection: Collection, id: string): Culti
 
 /**
  * The cultivar a plant or plan entry means: the built-in one, else the garden's own copy of it.
- * A collection can hold cultivars the database no longer has.
+ * A collection can hold cultivars the database no longer has. `getCultivar` finds the same for the
+ * open garden; this is for a view that must redraw when the collection changes, or another garden.
  */
 export function findCultivar(collection: Collection | undefined, id: string): Cultivar | undefined {
-  return getCultivar(id) ?? collection?.find((c) => c.id === id);
+  const builtin = getBuiltinCultivar(id);
+  if (builtin) return builtin;
+  const custom = collection?.find((c) => c.id === id);
+  return custom && completeCultivar(custom);
 }
 
-import type { Seedling } from './nursery';
-import type { Planting } from './types';
+import type { NurseryState, Seedling } from './nursery';
+import type { Garden, Planting } from './types';
 
 /** Of the cultivar ids being removed, return those still referenced by any planting or seedling. */
 export function findInUseRemovals(
@@ -60,4 +64,24 @@ export function findInUseRemovals(
     if (removed.has(s.cultivarId)) found.add(s.cultivarId);
   }
   return [...found];
+}
+
+/**
+ * `next`, as the collection to give `garden`, with the custom cultivars its plants need. Their data
+ * is nowhere but in the garden's own collection, so replacing that one would lose them.
+ */
+export function keepPlantedCustoms(
+  next: Collection,
+  garden: Pick<Garden, 'plantings' | 'collection'> & { nursery: Pick<NurseryState, 'seedlings'> },
+): Collection {
+  const { plantings, nursery, collection } = garden;
+  const planted = new Set([...plantings, ...nursery.seedlings].map((p) => p.cultivarId));
+  const customs = collection.filter((c) => planted.has(c.id) && !getBuiltinCultivar(c.id));
+  return addToCollection(
+    removeFromCollection(
+      next,
+      customs.map((c) => c.id),
+    ),
+    customs,
+  );
 }
