@@ -161,7 +161,10 @@ is removed: it gave every crop one shared date.
 - `needs-date`: the crop's anchor frost date is missing, as it is in a frost-free or any-month
   climate, and there is no override. No steps are produced until the person sets a date.
 - `frost-any-month`: the climate can freeze in any month, so no outdoor date is safe unprotected.
-- `outside-window`: the override falls outside `outdoor.weeks`.
+- `outside-window`: the override is earlier than `outdoor.weeks` allows, or later for a crop counted
+  from first frost, where late planting costs the harvest.
+- `after-window`: the override is later than `outdoor.weeks` for a crop counted from last frost. A
+  note, not a warning: sources say when to start but rarely when it's too late. (Added 2026-12-24.)
 - `not-hardy`: the plan's zone is colder than the crop's `minZone`.
 - `past`: the step's date is before today. The engine takes `today` as an input.
 - `no-timing`: the crop has no timing record: a custom cultivar, or a listed gap.

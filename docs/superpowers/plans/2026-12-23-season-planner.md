@@ -131,7 +131,8 @@ it('sorts by date, then plantId', ...);
 ```ts
 function resolveFrostDates(climate: Climate, year: number): { lastFrost?: string; firstFrost?: string };
 
-type EntryFlag = 'needs-date' | 'frost-any-month' | 'outside-window' | 'not-hardy' | 'no-timing';
+type EntryFlag =
+  'needs-date' | 'frost-any-month' | 'outside-window' | 'after-window' | 'not-hardy' | 'no-timing';
 interface PlannedStep extends ResolvedAction { basis: string; past: boolean }
 interface PlannedEntry {
   entry: PlanEntry; method: Method | null; steps: PlannedStep[]; flags: EntryFlag[];
@@ -172,7 +173,7 @@ const garlic = { cropId: 'garlic', defaultMethod: 'plant', sources: ['x'], minZo
 |---|---|
 | tomato | order 02-23; sow 03-16 (03-09 to 03-23); harden-off 04-27; transplant 05-04 (04-27 to 05-18) |
 | tomato, override 2027-05-18 | order 03-09; sow 03-30 (03-23 to 04-06); harden-off 05-11; transplant 05-18 (04-27 to 05-18); no flags |
-| tomato, override 2027-06-01 | transplant keeps its window; flag `outside-window` |
+| tomato, override 2027-06-01 | transplant keeps its window; flag `after-window` |
 | carrot | order 03-09; sow-outdoors 03-30 (03-23 to 05-04) |
 | garlic | "Order cloves" 09-23; "Plant cloves" 10-14 (09-30 to 11-11) |
 
@@ -417,7 +418,7 @@ function openPlanFile(): Promise<Plan | null>;       // null when canceled
   - With last frost 04-20, adding Roma tomato shows its steps in date order with each `basis`, and a window where `earliest !== latest`.
   - Changing the outdoor date moves every step before it and shows "Reset to ideal date"; resetting restores them. Clearing the date field also resets. An incomplete date changes nothing.
   - The method select appears only for crops with more than one method.
-  - Each flag's copy: `needs-date` "Set a planting date to see this crop's schedule."; `outside-window` "Outside the usual window for your frost dates."; `not-hardy` "Won't survive a zone N winter outdoors."; `frost-any-month` "It can freeze in any month here. Be ready to cover this."; `no-timing` "No timing data for this crop."
+  - Each flag's copy: `needs-date` "Set a planting date to see this crop's schedule."; `outside-window` "Outside the usual window for your frost dates."; `after-window` "Later than the dates our sources give.", styled as a plain note and not a warning; `not-hardy` "Won't survive a zone N winter outdoors."; `frost-any-month` "It can freeze in any month here. Be ready to cover this."; `no-timing` "No timing data for this crop."
   - A past order step reads "Order now"; other past steps are dimmed with their dates kept.
   - The By date and Calendar tabs show every entry's steps.
   - "Copy to a new year" creates and selects the next year's plan with no overrides.
