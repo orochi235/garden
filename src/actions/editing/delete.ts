@@ -2,6 +2,7 @@ import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { expandToGroups } from '../../utils/groups';
 import type { ActionDescriptor } from '../types';
+import { withoutObjects } from './removeObjects';
 
 export const deleteAction: ActionDescriptor = {
   id: 'editing.delete',
@@ -20,15 +21,6 @@ export const deleteAction: ActionDescriptor = {
     const ids = new Set(expandToGroups(sel, garden.structures));
     // Single undo checkpoint covers all removals.
     useGardenStore.getState().checkpoint();
-    const structures = garden.structures.filter((s) => !ids.has(s.id));
-    const zones = garden.zones.filter((z) => !ids.has(z.id));
-    // Plantings: drop those explicitly selected AND any whose parent was deleted.
-    const removedParents = new Set<string>();
-    for (const s of garden.structures) if (ids.has(s.id)) removedParents.add(s.id);
-    for (const z of garden.zones) if (ids.has(z.id)) removedParents.add(z.id);
-    const plantings = garden.plantings.filter(
-      (p) => !ids.has(p.id) && !removedParents.has(p.parentId),
-    );
     // Seedlings (nursery mode): remove selected seedlings and clear their tray cells.
     const ss = garden.nursery;
     const remainingSeedlings = ss.seedlings.filter((s) => !ids.has(s.id));
@@ -45,9 +37,7 @@ export const deleteAction: ActionDescriptor = {
             return { ...tray, slots };
           });
     useGardenStore.getState().applyGardenPatch({
-      structures,
-      zones,
-      plantings,
+      ...withoutObjects(garden, ids),
       nursery: { ...garden.nursery, seedlings: remainingSeedlings, trays },
     });
     useUiStore.getState().clearSelection();

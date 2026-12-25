@@ -7,7 +7,7 @@ Backlog of work that's been considered but not scheduled. Add new items at the b
 The canvas kit is now weasel (`@weasel-js/*`, its own repo). File kit work in weasel's `docs/TODO.md`; this list holds only what eric itself must do, including adopting a weasel feature once it ships.
 
 - **Let the kit apply the view transform to our world-space layers.** The layers in `src/canvas/layers/` and `dragPreviewLayer.ts` say `space: 'screen'` only to opt out of the kit's wrap, then wrap themselves with the local `viewToMat3` in `src/canvas/util/weaselLocal.ts`, which matches the kit's export. Mark them `space: 'world'`, return world coordinates, and delete the local copy. `selection-handles`, `debug-all-handles`, and `system-origin` really are screen space. (from the 2026-06-14 weasel audit)
-- **Cut ignores groups and the nursery.** The `cut` in `App.tsx` removes only the selected ids, so cutting one grouped structure leaves its siblings, and `removeNode` in `src/canvas/adapters/insert.ts` touches only garden arrays, so in the nursery it only clears the selection. Add a test that a group cut is one undo step. (from the 2026-06-14 weasel audit)
+- **Cut does nothing in the nursery.** `snapshotSelection` in `src/canvas/adapters/insert.ts` copies only garden objects, so `cutSelection` has no seedling to put on the clipboard and leaves them where they are. Needs a copy and a paste for seedlings first. (from the 2026-06-14 weasel audit)
 
 ## Held dependency versions
 

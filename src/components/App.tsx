@@ -155,10 +155,7 @@ export function App() {
     getSelection: () => useUiStore.getState().selectedIds.map(asNodeId),
     onPaste: (newIds: NodeId[]) => useUiStore.getState().setSelection(newIds),
   });
-  const clipboard = useMemo(
-    () => createGardenClipboard(clipboardOps, insertAdapter),
-    [clipboardOps, insertAdapter],
-  );
+  const clipboard = useMemo(() => createGardenClipboard(clipboardOps), [clipboardOps]);
   const actionCtx = useMemo(() => ({ clipboard }), [clipboard]);
   useKeyboardActionDispatch(actionCtx);
 
