@@ -1,47 +1,32 @@
 # Handoff
 
-**Goal**, in Mike's words:
+**State, 2026-12-25:** the season planner is finished. All 12 tasks, the final review, and the fixes from
+it are on `main`, and Mike approved the push that deploys them. No agents are running, and nothing is
+waiting to be built.
 
-- 2026-12-23: "this is less about me and more about a flexible system that ANYONE can use to plan. so
-  it needs to take zone into account, along with ideal transplant date (and possible overrides), and
-  work backwards from there, ideally as far back as when to order seeds. later we might want to have
-  it optimize around available space or something, but for now just a good scheduler is enough"
-- On layout: "we can mostly defer layout until the engine works and just index things by id instead
-  of placement"
-- On packaging: "ideally the whole thing will be a severable node module, even if we don't put it in
-  a separate repo"
-- On the build plan, 2026-12-23: "approved, go with subagent-driven"
-- 2026-12-24, asked whether to run Task 4's data build here and to merge `origin/main`: "yes to both"
-- 2026-12-24, on Brussels sprouts, late dates, and the second merge: "the answer to your prior 3 questions
-  is yes"
+At `eaecc6d` the build, lint, 1,475 unit tests, 16 browser tests, and 5 visual tests passed on the fleet.
+Only docs have changed since.
 
-**State:** Tasks 1 to 9 of 12 are built, reviewed, and committed on `main`, along with `origin/main`'s cut
-fix. The Plan screen is in the app: the 📅 button, or "Plan a season" in the welcome dialog. Task 10,
-which moved placed plants onto the plan's rules and deleted the old engine, is committed at `088e924` but
-not reviewed. Nothing has been pushed. No agents are running.
+**Next:** nothing is scheduled. What's left is under "Season planner" in `docs/TODO.md`.
 
+**Where things are:**
+
+- What the app does: `docs/behavior.md`. The code: `packages/planner` and `src/components/plan`.
 - Design: `docs/superpowers/specs/2026-12-23-season-planner-design.md`
-- Plan: `docs/superpowers/plans/2026-12-23-season-planner.md`
-- Ledger: `.superpowers/sdd/2026-12-23-season-planner/progress.md` (git-ignored, on this machine). It
-  holds every ruling with its reason, the deferred minor findings for the final review, and notes to
-  carry into later tasks (search it for "Carry"). Read it before dispatching anything.
+- Plan: `docs/superpowers/plans/2026-12-23-season-planner.md`. The 19 rules for choosing a crop's numbers
+  are in its Task 5.
+- Ledger: `.superpowers/sdd/2026-12-23-season-planner/` (git-ignored, on this machine). `progress.md` has
+  every ruling with its reason, and the `task-*-evidence.md` files have the quotes behind each crop number.
 
-**Next:** with `superpowers:subagent-driven-development` (Mike picked it so a second agent checks each
-task), finish Task 10: look at its `task-10-*.png` screenshots, rule on the concerns at the end of the
-ledger, and dispatch its review, whose diff file is already written. Then Tasks 11 and 12, and the final review of the whole
-branch, which works through every "minor (deferred)" line in the ledger. Agents have all run on Sonnet;
-they read `implementer-contract.md`, `reviewer-contract.md`, and `re-reviewer-contract.md` in the ledger
-directory.
+**What Mike asked for,** 2026-12-23: "a flexible system that ANYONE can use to plan", working back from
+zone and ideal transplant date, with overrides, to when to order seeds. Layout and optimizing for space
+wait until later: "for now just a good scheduler is enough". The planner stays "a severable node module".
 
-- The number that moves is plan tasks complete, out of 12:
-  `grep -oE '^Task [0-9]+: complete' .superpowers/sdd/2026-12-23-season-planner/progress.md | sort -u | wc -l`
-- Changing a crop number later: the 19 rules are in the plan's Task 5, and the quotes behind each number
-  are in the ledger directory's `task-*-evidence.md` files.
+**Mike decided:**
 
-**Waiting on Mike:** nothing blocks the build. He hasn't approved pushing.
-
-**Mike decided on 2026-12-24:** Brussels sprouts count back from first frost; dates later than the window
-get a plain note, except for crops counted from first frost; and `origin/main` was merged.
+- Brussels sprouts count back from first frost.
+- Dates later than the window get a plain note, except for crops counted from first frost.
+- Cards say when a date is only the middle of the sources' range, for outdoor dates and for sowing indoors.
 
 **Mike was told on 2026-12-24** and hasn't objected or confirmed:
 
@@ -56,14 +41,11 @@ get a plain note, except for crops counted from first frost; and `origin/main` w
   selected from the plant list until the list is closed.
 - The garden-wide schedule dialog is gone, and the calendar is crowded with six crops.
 - "My garden is in the US" isn't saved with a plan for a northern garden elsewhere.
-- The ideal dates that are only midpoints between sources, listed by `grep -rn "idealIsMidpoint: true"
-  packages/planner/src/crops`.
 
 **Working here:**
 
-- Finished work is committed on `main` without asking. Pushing deploys the site and has not been
-  approved.
-- A machine hook refuses local lint, `tsc`, build, and some multi-file test runs. Agents run those
-  through `onto do`, and run one planner test file at a time here.
-- Full suites go to the fleet. Run `npm run test:e2e` through `onto do --gui` after any weasel bump:
-  typecheck and unit tests passed while drawing beds and wheel zoom were broken.
+- Finished work is committed on `main` without asking. Pushing deploys the site, so ask first.
+- A machine hook refuses local lint, `tsc`, build, and some multi-file test runs. Run those through
+  `onto do`, and full suites through `onto test`.
+- Run `npm run test:e2e` through `onto do --gui` after any weasel bump: typecheck and unit tests passed
+  while drawing beds and wheel zoom were broken.
