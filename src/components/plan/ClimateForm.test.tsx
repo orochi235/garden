@@ -182,6 +182,34 @@ describe('location', () => {
     expect(screen.getByText('Boston Logan Intl AP, 2 miles away')).toBeTruthy();
   });
 
+  it.each<[string, (user: ReturnType<typeof userEvent.setup>) => Promise<void>, object]>([
+    ['leaving the US', async (user) => user.click(usBox()), { usChecked: false }],
+    [
+      'a hemisphere picked',
+      async (user) => {
+        await user.click(usBox());
+        await user.selectOptions(screen.getByLabelText('Hemisphere'), 'south');
+      },
+      { usChecked: false, hemisphere: 'south' },
+    ],
+  ])('gives way to %s while it was running', async (_, choose, expected) => {
+    let answer: Position = () => {};
+    getCurrentPosition.mockImplementation((ok) => {
+      answer = ok;
+    });
+    const { user } = setup();
+    await user.click(useLocation());
+    await choose(user);
+    onChange.mockReset();
+    await act(async () => answer(NEAR_BOSTON));
+    expect(onChange).not.toHaveBeenCalled();
+    const hemisphere = screen.getByLabelText<HTMLSelectElement>('Hemisphere').value;
+    expect({ hemisphere: 'north', ...expected }).toEqual({
+      usChecked: (usBox() as HTMLInputElement).checked,
+      hemisphere,
+    });
+  });
+
   it.each([
     ['a month alone', '05', ''],
     ['an impossible date', '02', '30'],

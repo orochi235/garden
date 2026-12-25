@@ -51,12 +51,12 @@ export function ClimateForm({ climate, onChange }: Props) {
   const [zoneError, setZoneError] = useState<string | null>(null);
 
   // What a lookup finds is applied to the climate as it is by then. A zone's estimate is dropped
-  // if anything was entered while it ran, and a location only if a frost date was. These count
-  // entries, including ones too partial to report.
+  // if anything was entered while it ran, and a location only if a frost date, a hemisphere, or
+  // "US" was. These count entries, including ones too partial to report.
   const latest = useRef(climate);
   latest.current = climate;
   const edits = useRef(0);
-  const dateEdits = useRef(0);
+  const overLocation = useRef(0);
   // Counts locations applied. Each starts the date fields afresh, half-typed dates and all.
   const [located, setLocated] = useState(0);
   // Whether a date field holds something that isn't yet a date the climate can store.
@@ -151,6 +151,7 @@ export function ClimateForm({ climate, onChange }: Props) {
   }
 
   function chooseUS(checked: boolean) {
+    overLocation.current++;
     edited();
     setUsChecked(checked);
     if (!checked) {
@@ -173,9 +174,9 @@ export function ClimateForm({ climate, onChange }: Props) {
   }
 
   async function findLocation() {
-    const asked = dateEdits.current;
+    const asked = overLocation.current;
     const found = await location.run();
-    if (!found || asked !== dateEdits.current) return;
+    if (!found || asked !== overLocation.current) return;
     setUsChecked(true);
     setLocated((n) => n + 1);
     setZoneError(null);
@@ -223,6 +224,7 @@ export function ClimateForm({ climate, onChange }: Props) {
             <select
               value={climate.hemisphere}
               onChange={(e) => {
+                overLocation.current++;
                 edited();
                 emit({ ...latest.current, hemisphere: e.target.value as Climate['hemisphere'] });
               }}
@@ -268,7 +270,7 @@ export function ClimateForm({ climate, onChange }: Props) {
             label={field === 'lastFrost' ? 'Last frost' : 'First frost'}
             value={climate[field]}
             onEdit={() => {
-              dateEdits.current++;
+              overLocation.current++;
               edited();
             }}
             onPartly={(is) => {
