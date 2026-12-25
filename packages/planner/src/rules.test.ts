@@ -115,16 +115,6 @@ describe('planEntry steps', () => {
     ]);
   });
 
-  it.each(['2027-04-26', '2027-06-01'])('flags an override of %s as outside the window', (date) => {
-    const planned = plan('tomato', { outdoorDate: date });
-    expect(planned.flags).toEqual(['outside-window']);
-    expect(step(planned, 'transplant')).toMatchObject({
-      date,
-      earliest: '2027-04-27',
-      latest: '2027-05-18',
-    });
-  });
-
   it('sows a direct crop outdoors', () => {
     expect(rows(plan('carrot'))).toEqual([
       day('order', 'Order seeds', '2027-03-09'),
@@ -233,6 +223,37 @@ describe('planEntry flags', () => {
   it('flags a crop with no timing record', () => {
     const planned = plan('mystery');
     expect(planned).toMatchObject({ method: null, steps: [], flags: ['no-timing'] });
+  });
+});
+
+describe('planEntry window flags', () => {
+  // Tomato counts from last frost (April 27 to May 18), garlic from first (September 30 to
+  // November 11).
+  it.each([
+    ['tomato', '2027-04-26', ['outside-window']],
+    ['tomato', '2027-04-27', []],
+    ['tomato', '2027-05-18', []],
+    ['tomato', '2027-05-19', ['after-window']],
+    ['garlic', '2027-09-29', ['outside-window']],
+    ['garlic', '2027-09-30', []],
+    ['garlic', '2027-11-11', []],
+    ['garlic', '2027-11-12', ['outside-window']],
+  ])('flags %s on %s as %j', (cropId, outdoorDate, flags) => {
+    expect(plan(cropId, { outdoorDate }).flags).toEqual(flags);
+  });
+
+  it.each(['tomato', 'garlic'])('gives %s no window flag with no frost date', (cropId) => {
+    for (const outdoorDate of ['2027-01-01', '2027-12-31']) {
+      expect(plan(cropId, { outdoorDate }, { climate: frostFree }).flags).toEqual([]);
+    }
+  });
+
+  it('keeps the window where the gardener moves the date out of it', () => {
+    expect(step(plan('tomato', { outdoorDate: '2027-06-01' }), 'transplant')).toMatchObject({
+      date: '2027-06-01',
+      earliest: '2027-04-27',
+      latest: '2027-05-18',
+    });
   });
 });
 

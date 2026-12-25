@@ -9,7 +9,12 @@ import { resolveFrostDates } from './frostYears';
 import type { Climate, CropTiming, Method, MethodTiming, PlanEntry } from './types';
 
 export type EntryFlag =
-  'needs-date' | 'frost-any-month' | 'outside-window' | 'not-hardy' | 'no-timing';
+  | 'needs-date'
+  | 'frost-any-month'
+  | 'outside-window' // too early, or too late for a crop counted from first frost
+  | 'after-window' // later than the sources give for a crop counted from last frost
+  | 'not-hardy'
+  | 'no-timing';
 
 export interface PlannedStep extends ResolvedAction {
   basis: string; // how the date was counted
@@ -84,8 +89,11 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
     }));
 
   const outdoor = steps.find((s) => s.actionId === sequence[sequence.length - 1]);
-  if (outdoor && (outdoor.date < outdoor.earliest || outdoor.date > outdoor.latest)) {
+  if (outdoor && outdoor.date < outdoor.earliest) {
     flags.push('outside-window');
+  } else if (outdoor && outdoor.date > outdoor.latest) {
+    // Late planting costs the harvest only where the first frost ends the season.
+    flags.push(timing.outdoor.anchor === 'first-frost' ? 'outside-window' : 'after-window');
   }
 
   return { entry, method, steps, flags };
