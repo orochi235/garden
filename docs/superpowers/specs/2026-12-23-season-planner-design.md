@@ -36,6 +36,8 @@ Tomato, Roma                              [+ add crops]
 Fitting crops to space, harvest dates, repeat sowings, fall vegetable crops as a separate season,
 recording what was done, weather, calendar export, and linking plans to beds and trays. Someone
 who wants a fall crop or a second sowing can add another entry and set its date.
+The exception is a crop whose sources recommend only a fall harvest, such as Brussels sprouts: it is
+counted from first frost.
 
 ## Anti-goals
 

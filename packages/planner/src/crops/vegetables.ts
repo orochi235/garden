@@ -1,7 +1,7 @@
 import type { CropTiming } from '../types';
 
 // A method holds one outdoor window, so a crop planted in spring and fall records only the spring
-// one.
+// one. Brussels sprouts records the fall one, which is the harvest its sources recommend.
 
 const UNH =
   'https://extension.unh.edu/resource/growing-vegetables-when-plant-your-vegetable-garden-fact-sheet';
@@ -238,29 +238,37 @@ export const VEGETABLES: Record<string, CropTiming> = {
     defaultMethod: 'indoors',
     methods: {
       indoors: {
-        // min: Purdue, Montana (6 weeks before). ideal: UNH, Purdue, UConn (4). max: UNH, CSU
-        // mountain guide (2).
+        // A fall crop, so counted from first frost: USU, Minnesota, Cornell, and Illinois grow it
+        // for fall harvest. min: Illinois, Maryland, Kansas (100 days before). ideal: the same three
+        // (90 days before), nearer the midpoint than 100. max: Wisconsin (sow outdoors 10 to 12
+        // weeks before, and where there's still time to sow there's time to set out plants).
         outdoor: {
-          anchor: 'last-frost',
-          weeks: { min: -6, ideal: -4, max: -2 },
+          anchor: 'first-frost',
+          weeks: { min: -100 / 7, ideal: -90 / 7, max: -70 / 7 },
         },
-        // min: UNH, UConn, Iowa, Illinois (4). max: Montana, Mississippi, Colorado vegetable guide
-        // (8). ideal: 6, named by UNH, UConn, Iowa, Montana, Mississippi, Colorado vegetable guide,
-        // and Oregon.
+        // min: UNH, UConn, Iowa, Illinois, Maryland, Kansas (4). max: Montana, Mississippi, Colorado
+        // vegetable guide, Iowa, Nebraska (8). ideal: 6, named by UNH, UConn, Iowa, Montana,
+        // Mississippi, Colorado vegetable guide, Oregon, Maryland, Kansas, USU, and Nebraska.
         weeksIndoors: { min: 4, ideal: 6, max: 8 },
       },
     },
     sources: [
-      UNH,
-      CSU_MOUNTAIN,
-      COLORADO_GUIDE,
-      PURDUE,
+      'https://extension.usu.edu/yardandgarden/research/brussel-sprouts-in-the-garden',
+      'https://extension.umn.edu/vegetables/growing-brussels-sprouts',
+      'https://www.gardening.cornell.edu/homegardening/scene2520.html',
       'https://extension.illinois.edu/gardening/brussels-sprouts',
-      MONTANA,
-      MISSISSIPPI,
+      'https://extension.umd.edu/resource/growing-brussels-sprouts-home-garden',
+      'https://bookstore.ksre.ksu.edu/pubs/kansas-garden-guide_S51.pdf',
+      'https://hort.extension.wisc.edu/files/2020/01/A3684.pdf',
+      UNH,
       UCONN,
       IOWA,
+      'https://yardandgarden.extension.iastate.edu/how-to/fall-planting-vegetables',
+      MONTANA,
+      MISSISSIPPI,
+      COLORADO_GUIDE,
       OREGON_SCHEDULE,
+      'https://lancaster.unl.edu/vegetable-gardening-summer-fall/',
     ],
   },
   kohlrabi: {

@@ -150,6 +150,18 @@ const byHand: [string, Method | undefined, string[][]][] = [
       ['plant-out', '2027-03-23', '2027-03-09', '2027-03-30'],
     ],
   ],
+  [
+    'brussels-sprouts',
+    undefined,
+    [
+      ['order', '2027-05-14', '2027-05-14', '2027-05-14'],
+      // 6, 8, and 4 weeks before the July 16 transplant.
+      ['sow', '2027-06-04', '2027-05-21', '2027-06-18'],
+      ['harden-off', '2027-07-09', '2027-07-09', '2027-07-09'],
+      // 90, 100, and 70 days before October 14.
+      ['transplant', '2027-07-16', '2027-07-06', '2027-08-05'],
+    ],
+  ],
   // Seedlings have no method, since no source numbers their weeks indoors, so asking for indoors
   // gives crowns.
   [
