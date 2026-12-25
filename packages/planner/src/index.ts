@@ -23,6 +23,7 @@ export {
   createPlan,
   defaultPlanYear,
   EMPTY_CLIMATE,
+  NewerPlanError,
   PlanFormatError,
   parsePlan,
   serializePlan,

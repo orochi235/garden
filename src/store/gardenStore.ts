@@ -44,7 +44,7 @@ import {
 import { reconcileNurseryScene } from '../scene/reconcileNurseryScene';
 import { reconcileScene } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
-import { loadAutosave, persistCollection } from '../utils/file';
+import { loadAutosave, persistCollection, reportKeptGardens } from '../utils/file';
 import { worldToLocalForParent } from '../utils/plantingPose';
 import { createHistoryStack } from './history';
 import { useUiStore } from './uiStore';
@@ -262,15 +262,14 @@ function backfillGarden(garden: Garden): Garden {
 }
 
 /**
- * Synchronous initial garden: prefer the autosaved garden in localStorage
- * so the very first render shows the user's persisted state. Falls back to
- * the seeded default for first-time visitors, and where there is no window
- * or the saved garden can't be read. App.tsx separately handles the
- * first-time-visit flow of fetching `default.garden` from the server.
+ * The garden with its backfills. Throws if its scenes can't be built, which reading its file doesn't
+ * find out.
  */
-function initialGarden(): Garden {
-  if (typeof window === 'undefined') return defaultGarden();
-  return loadAutosave(backfillGarden) ?? defaultGarden();
+export function usableGarden(garden: Garden): Garden {
+  const next = backfillGarden(garden);
+  sceneToGarden(createGardenScene(gardenToScene(next)), splitBase(next));
+  sceneToNursery(createNurseryScene(nurseryToScene(next.nursery)), splitNurseryBase(next.nursery));
+  return next;
 }
 
 function isLocked(layer: LayerId): boolean {
@@ -588,19 +587,26 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     return [...others, ...rearranged];
   }
 
-  // Bootstrap the module-scoped scene/base from the synchronous initial garden,
-  // then subscribe. (The module-level `scene`/`base` were initialized empty;
-  // adopt the real initial garden here so the first snapshot is correct.)
-  // initialGarden() already backfills the saved-autosave path; defaultGarden()
-  // is well-formed, so no extra backfill is needed here.
-  const bootstrap = initialGarden();
-  setBase(splitBase(bootstrap));
-  nurseryBase = splitNurseryBase(bootstrap.nursery);
-  scene = createGardenScene(gardenToScene(bootstrap));
-  nurseryScene = createNurseryScene(nurseryToScene(bootstrap.nursery));
+  /** Fill the module-scoped scenes and bases, which start out empty, from the first garden. */
+  function bootstrap(first: Garden) {
+    setBase(splitBase(first));
+    nurseryBase = splitNurseryBase(first.nursery);
+    scene = createGardenScene(gardenToScene(first));
+    nurseryScene = createNurseryScene(nurseryToScene(first.nursery));
+    invalidateComposed();
+    invalidateComposedNursery();
+    composeGarden();
+  }
+
+  // Synchronous, so that the very first render shows the garden saved in the
+  // browser. The default stands in for first-time visitors, where there is no
+  // window, and where the saved garden can't be read or its scenes can't be
+  // built. App.tsx separately fetches `default.garden` on a first visit.
+  const opened =
+    typeof window !== 'undefined' && loadAutosave((saved) => bootstrap(backfillGarden(saved)));
+  if (!opened) bootstrap(defaultGarden());
+  if (typeof window !== 'undefined') reportKeptGardens(usableGarden);
   subscribeScene();
-  invalidateComposed();
-  invalidateComposedNursery();
 
   return {
     garden: composeGarden(),
@@ -610,9 +616,11 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     getNurseryScene: () => nurseryScene,
 
     loadGarden: (garden) => {
+      // Before anything is replaced: one that can't be used must leave the open garden whole.
+      const next = usableGarden(garden);
       gardenHistory.clear();
       nurseryHistory.clear();
-      adoptGarden(backfillGarden(garden));
+      adoptGarden(next);
     },
 
     reset: () => {

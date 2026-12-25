@@ -4,6 +4,7 @@ import {
   createPlan,
   defaultPlanYear,
   EMPTY_CLIMATE,
+  NewerPlanError,
   PlanFormatError,
   parsePlan,
   serializePlan,
@@ -233,7 +234,9 @@ describe('serializePlan and parsePlan', () => {
   });
 
   it('says when a plan comes from a newer version', () => {
-    expect(parseWith((raw) => (raw.version = 2))).toThrow(/newer version/);
+    const newer = parseWith((raw) => (raw.version = 2));
+    expect(newer).toThrow(NewerPlanError);
+    expect(newer).toThrow(/newer version/);
   });
 
   it.each<[string, (raw: Raw) => void]>([

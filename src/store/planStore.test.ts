@@ -248,6 +248,7 @@ describe('plans saved before there were rules against them', () => {
 
 describe('what the gardener is told about saving', () => {
   const unsaved = () => status.getState().unsaved;
+  const unreadable = () => status.getState().unreadable.flatMap((u) => [u.key, u.state]);
 
   /** Refuses writes of these plans, as a full store does. */
   function refuse(...ids: string[]) {
@@ -274,15 +275,29 @@ describe('what the gardener is told about saving', () => {
     state().addPlan(plan('b'));
     state().addPlan(plan('c'));
     expect(await mod.flushPlans()).toBe(false);
-    expect(unsaved()).toEqual({ plan: 'shown' });
+    expect(unsaved()).toEqual({ plan: { why: 'refused', dismissed: false } });
     full.mockRestore();
     const one = refuse('b');
     await mod.flushPlans();
     expect(stored('a')).not.toBeNull();
-    expect(unsaved()).toEqual({ plan: 'shown' });
+    expect(unsaved()).toEqual({ plan: { why: 'refused', dismissed: false } });
     one.mockRestore();
     expect(await mod.flushPlans()).toBe(true);
     expect(unsaved()).toEqual({});
+  });
+
+  it('says which plans, and speaks up again when there is one more', async () => {
+    refuse('a', 'b');
+    state().addPlan(plan('a'));
+    await mod.flushPlans();
+    status.getState().dismissUnsaved('refused');
+    await mod.flushPlans();
+    expect(status.getState().unsavedPlans).toEqual(['a']);
+    expect(unsaved().plan?.dismissed).toBe(true);
+    state().addPlan(plan('b'));
+    await mod.flushPlans();
+    expect(status.getState().unsavedPlans).toEqual(['a', 'b']);
+    expect(unsaved().plan?.dismissed).toBe(false);
   });
 
   it('stops reporting a plan that is deleted', async () => {
@@ -304,18 +319,20 @@ describe('what the gardener is told about saving', () => {
     vi.spyOn(Storage.prototype, 'length', 'get').mockImplementation(blocked);
     await load();
     state().createPlan();
-    expect(unsaved()).toEqual({ plan: 'shown' });
+    expect(unsaved()).toEqual({ plan: { why: 'refused', dismissed: false } });
   });
 
   it('reports a stored plan that cannot be read, on loading and from another tab', async () => {
     seed('future', NEWER);
     await load();
-    expect(status.getState().unreadable).toEqual(['plan']);
+    expect(unreadable()).toEqual([`${PREFIX}future`, 'newer']);
     localStorage.clear();
     await load();
     expect(status.getState().unreadable).toEqual([]);
     otherTab('future', NEWER);
-    expect(status.getState().unreadable).toEqual(['plan']);
+    expect(unreadable()).toEqual([`${PREFIX}future`, 'newer']);
+    otherTab('future', JSON.stringify(plan('future')));
+    expect(unreadable()).toEqual([]);
   });
 
   it('says nothing about a plan another tab deletes', () => {
@@ -330,7 +347,7 @@ describe('what the gardener is told about saving', () => {
     localStorage.setItem(`${PREFIX}future`, NEWER);
     state().updatePlan('future', { name: 'mine' });
     await mod.flushPlans();
-    expect(status.getState().unreadable).toEqual(['plan']);
+    expect(unreadable()).toEqual([`${PREFIX}future`, 'newer']);
     expect(unsaved()).toEqual({});
   });
 });

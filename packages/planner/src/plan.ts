@@ -16,6 +16,9 @@ const MAX_ORDER_LEAD_WEEKS = 26;
 
 export class PlanFormatError extends Error {}
 
+/** The plan may be sound, but only a newer version can read it. */
+export class NewerPlanError extends PlanFormatError {}
+
 /** The year of the spring someone planning on `today` most likely means. */
 export function defaultPlanYear(today: string, hemisphere: Climate['hemisphere']): number {
   const [year, month] = today.split('-').map(Number);
@@ -109,7 +112,7 @@ export function parsePlan(json: string): Plan {
 export function validatePlan(value: unknown): Plan {
   const plan = record(value, 'plan');
   if (typeof plan.version === 'number' && plan.version > 1) {
-    throw new PlanFormatError('This plan was saved by a newer version of eric.');
+    throw new NewerPlanError('This plan was saved by a newer version of eric.');
   }
   if (!Array.isArray(plan.entries)) invalid('entries');
   const valid: Plan = {

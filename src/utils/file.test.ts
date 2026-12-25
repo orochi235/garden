@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { type Cultivar, getCultivar, setCustomCultivars } from '../model/cultivars';
 import { createSeedling, createTray, emptyNurseryState, setCell } from '../model/nursery';
-import type { Planting, Structure, Zone } from '../model/types';
+import type { Garden, Planting, Structure, Zone } from '../model/types';
 import { createGarden } from '../model/types';
 import { blankGarden } from '../store/gardenStore';
 import { autosave, deserializeGarden, loadAutosave, serializeGarden } from './file';
@@ -326,12 +326,18 @@ describe('serializeGarden / deserializeGarden — SerializedScene format (Phase 
 });
 
 describe('autosave — transparent SerializedScene migration', () => {
+  function reopen(): Garden | undefined {
+    const opened: Garden[] = [];
+    loadAutosave((garden) => opened.push(garden));
+    return opened[0];
+  }
+
   it('autosave → loadAutosave round-trips the garden', () => {
     const g = createGarden({ name: 'Auto', widthFt: 12, lengthFt: 12 });
     g.structures = [struct({ id: 's1', container: true })];
     g.plantings = [plant({ id: 'p1', parentId: 's1', x: 1, y: 1 })];
     autosave(g);
-    const back = loadAutosave();
+    const back = reopen();
     expect(back?.name).toBe('Auto');
     expect(back?.structures.map((s) => s.id).sort()).toEqual(g.structures.map((s) => s.id).sort());
     expect(back?.plantings.map((p) => p.id)).toEqual(['p1']);
@@ -351,7 +357,7 @@ describe('autosave — transparent SerializedScene migration', () => {
         collection: [],
       }),
     );
-    const back = loadAutosave();
+    const back = reopen();
     expect(back?.name).toBe('LegacyAuto');
   });
 });

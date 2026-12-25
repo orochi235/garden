@@ -6,7 +6,13 @@ import type { Garden, Structure, Zone } from '../model/types';
 import { getPlantableBounds, PLANTABLE_TYPES } from '../model/types';
 import { gardenToSerializedScene, sceneToGarden, splitBase } from '../scene/gardenConverters';
 import { createGardenScene, type GardenBase, upgradeGardenSave } from '../scene/gardenScene';
-import { reportSave, reportUnreadable } from '../store/saveStatusStore';
+import {
+  removeUnreadable,
+  reportSave,
+  reportUnreadable,
+  type Unreadable,
+  useSaveStatusStore,
+} from '../store/saveStatusStore';
 
 /**
  * Project the collection to the on-disk form: builtin cultivars become
@@ -71,8 +77,16 @@ export function serializeGarden(garden: Garden): string {
   );
 }
 
+const GARDEN_VERSION = 1;
+
+/** The garden may be sound, but only a newer version can read it. */
+export class NewerGardenError extends Error {}
+
 export function deserializeGarden(json: string): Garden {
   const data = JSON.parse(json);
+  if (typeof data?.version === 'number' && data.version > GARDEN_VERSION) {
+    throw new NewerGardenError('This garden was saved by a newer version of eric.');
+  }
   // Legacy field migrations are array-guarded → no-op on new-format data.
   migrateHeightToLength(data);
   stripLegacyFields(data);
@@ -238,7 +252,7 @@ export function openGardenFile(): Promise<Garden> {
     input.accept = '.garden,.json';
     input.onchange = () => {
       const file = input.files?.[0];
-      if (!file) return reject(new Error('No file selected'));
+      if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
         try {
@@ -255,7 +269,7 @@ export function openGardenFile(): Promise<Garden> {
 }
 
 const AUTOSAVE_KEY = 'garden-planner-autosave';
-const DAMAGED_KEY = `${AUTOSAVE_KEY}-damaged`;
+const KEPT_KEY = `${AUTOSAVE_KEY}-damaged`;
 const COLLECTION_KEY = 'garden-planner-collection';
 const WELCOME_KEY = 'garden-planner-welcome-seen';
 
@@ -275,11 +289,29 @@ export function markWelcomeSeen(): void {
   }
 }
 
-export function persistCollection(collection: unknown): void {
-  reportSave(
-    'collection',
-    write(COLLECTION_KEY, () => JSON.stringify(collection)),
-  );
+/** A collection its own key hasn't taken, while no stored garden holds it either. */
+let unsavedCollection: Cultivar[] | null = null;
+
+export function persistCollection(collection: Cultivar[]): void {
+  const saved = save('collection', COLLECTION_KEY, () => JSON.stringify(collection));
+  unsavedCollection = saved ? null : collection;
+}
+
+/**
+ * Tries again to save a collection that was refused. A garden just stored with that collection in it
+ * keeps it too, but only once the older one is gone from the key, which a reload would prefer.
+ */
+function retryCollection(garden: Garden, gardenSaved: boolean): void {
+  if (!unsavedCollection) return;
+  persistCollection(unsavedCollection);
+  if (!unsavedCollection || !gardenSaved || garden.collection !== unsavedCollection) return;
+  try {
+    localStorage.removeItem(COLLECTION_KEY);
+  } catch {
+    return;
+  }
+  unsavedCollection = null;
+  reportSave('collection', 'saved');
 }
 
 export function loadPersistedCollection<T>(): T | null {
@@ -290,38 +322,74 @@ export function loadPersistedCollection<T>(): T | null {
   }
 }
 
-/** Stores what `text` makes, and says whether it did: a browser may be full, or allow no storage. */
-function write(key: string, text: () => string): boolean {
+/** Stores `text`, and says whether it did: a browser may be full, or allow no storage. */
+function write(key: string, text: string): boolean {
   try {
-    localStorage.setItem(key, text());
+    localStorage.setItem(key, text);
     return true;
   } catch {
     return false;
   }
 }
 
-/** A stored garden that couldn't be read, until its text is kept under another key. */
-let damaged: string | null = null;
+/** Stores the text `make` returns, and reports how that went. Never throws. */
+function save(what: 'garden' | 'collection', key: string, make: () => string): boolean {
+  let text: string;
+  try {
+    text = make();
+  } catch (error) {
+    // Once, not at every change until it is fixed.
+    if (useSaveStatusStore.getState().unsaved[what]?.why !== 'fault') {
+      console.error(`Couldn't write out the ${what}:`, error);
+    }
+    reportSave(what, 'fault');
+    return false;
+  }
+  const saved = write(key, text);
+  reportSave(what, saved ? 'saved' : 'refused');
+  return saved;
+}
+
+/** The text of a stored garden that couldn't be read, while it is only under the garden's own key. */
+let unkept: string | null = null;
 
 /** Saves the garden in the browser, and reports whether that worked. Never throws. */
 export function autosave(garden: Garden): void {
-  if (damaged !== null && keepDamaged(damaged)) damaged = null;
-  // While the damaged text has no other copy, nothing is saved over it.
-  const saved = damaged === null && write(AUTOSAVE_KEY, () => serializeGarden(garden));
-  reportSave('garden', saved);
+  if (unkept !== null) {
+    const key = keepUnreadable(unkept);
+    if (key !== null) {
+      unkept = null;
+      useSaveStatusStore.setState(({ unreadable }) => ({
+        unreadable: unreadable.map((u) => (u.key === AUTOSAVE_KEY ? { ...u, key } : u)),
+      }));
+    }
+  }
+  let saved = false;
+  // While the unreadable text has no other copy, nothing is saved over it.
+  if (unkept !== null) reportSave('garden', 'refused');
+  else saved = save('garden', AUTOSAVE_KEY, () => serializeGarden(garden));
+  retryCollection(garden, saved);
 }
 
-/** Whether `text` is stored under a key of its own, which this gives it if it can. */
-function keepDamaged(text: string): boolean {
+/** The keys of the unreadable gardens set aside so far. Throws where the browser allows no storage. */
+function keptKeys(): string[] {
+  const suffix = /^(-\d+)?$/;
+  return Object.keys(localStorage).filter(
+    (key) => key.startsWith(KEPT_KEY) && suffix.test(key.slice(KEPT_KEY.length)),
+  );
+}
+
+/** Stores `text` under a key of its own, unless it has one. The key, or null if it wasn't stored. */
+function keepUnreadable(text: string): string | null {
   try {
-    let key = DAMAGED_KEY;
-    for (let n = 2; localStorage.getItem(key) !== null; n++) {
-      if (localStorage.getItem(key) === text) return true;
-      key = `${DAMAGED_KEY}-${n}`;
-    }
-    return write(key, () => text);
+    const kept = keptKeys();
+    const same = kept.find((key) => localStorage.getItem(key) === text);
+    if (same) return same;
+    let key = KEPT_KEY;
+    for (let n = 2; kept.includes(key); n++) key = `${KEPT_KEY}-${n}`;
+    return write(key, text) ? key : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -337,18 +405,55 @@ export function hasAutosave(): boolean {
   return autosaved() !== null;
 }
 
-/**
- * The garden saved in the browser, passed through `prepare`, or null if there is none. One that
- * can't be read is reported, and its text is kept before another garden is saved over it.
- */
-export function loadAutosave(prepare = (garden: Garden) => garden): Garden | null {
-  const json = autosaved();
-  if (!json) return null;
+/** Throws if a garden can't be used, though its file could be read. */
+type Check = (garden: Garden) => unknown;
+
+const stateAfter = (error: unknown) => (error instanceof NewerGardenError ? 'newer' : 'damaged');
+
+function stateOf(text: string, check: Check): Unreadable['state'] {
   try {
-    return prepare(deserializeGarden(json));
-  } catch {
-    damaged = json;
-    reportUnreadable('garden');
-    return null;
+    check(deserializeGarden(text));
+    return 'readable';
+  } catch (error) {
+    return stateAfter(error);
   }
+}
+
+/**
+ * Hands the garden saved in the browser to `open`, and says whether there was one it could open. One
+ * that can't be read, or that `open` throws at, is reported, and its text is kept before another
+ * garden is saved over it.
+ */
+export function loadAutosave(open: Check): boolean {
+  const text = autosaved();
+  if (!text) return false;
+  try {
+    open(deserializeGarden(text));
+    return true;
+  } catch (error) {
+    const key = keepUnreadable(text);
+    if (key === null) unkept = text;
+    reportUnreadable({ what: 'garden', key: key ?? AUTOSAVE_KEY, text, state: stateAfter(error) });
+    return false;
+  }
+}
+
+/** Reports the gardens set aside on this and earlier visits, so they can be downloaded or removed. */
+export function reportKeptGardens(check: Check): void {
+  try {
+    for (const key of keptKeys()) {
+      const text = localStorage.getItem(key);
+      if (text !== null) {
+        reportUnreadable({ what: 'garden', key, text, state: stateOf(text, check) });
+      }
+    }
+  } catch {
+    // No storage, so none were kept.
+  }
+}
+
+/** Deletes an unreadable garden, as `removeUnreadable` does. */
+export function removeKeptGarden(item: Unreadable, check: Check): void {
+  const removed = removeUnreadable(item, (text) => stateOf(text, check));
+  if (removed && item.key === AUTOSAVE_KEY) unkept = null;
 }

@@ -2,6 +2,7 @@ import {
   copyPlanToYear,
   createPlan,
   defaultPlanYear,
+  NewerPlanError,
   type Plan,
   type PlanEntry,
   setPlanYear,
@@ -17,7 +18,13 @@ import {
 } from '@weasel-js/storage';
 import { create } from 'zustand';
 import { generateId } from '../utils/id';
-import { reportSave, reportUnreadable } from './saveStatusStore';
+import {
+  removeUnreadable,
+  reportUnreadable,
+  reportUnsavedPlans,
+  type Unreadable,
+  useSaveStatusStore,
+} from './saveStatusStore';
 
 const PREFIX = 'garden-planner-plans/';
 const CURRENT_KEY = 'garden-planner-current-plan';
@@ -35,13 +42,40 @@ function readPlan(name: string, value: unknown): Plan | null {
   }
 }
 
+/** Whether a stored record can be read as the plan `name`, and if not, why. */
+function stateOf(name: string, text: string): Unreadable['state'] {
+  try {
+    return validatePlan(JSON.parse(text)).id === name ? 'readable' : 'damaged';
+  } catch (error) {
+    return error instanceof NewerPlanError ? 'newer' : 'damaged';
+  }
+}
+
+/** Reports a record that couldn't be read as a plan. */
+function reportRecord(name: string): void {
+  const key = PREFIX + name;
+  let text: string | null;
+  try {
+    text = localStorage.getItem(key);
+  } catch {
+    return;
+  }
+  const state = text === null ? 'readable' : stateOf(name, text);
+  if (text !== null && state !== 'readable') reportUnreadable({ what: 'plan', key, text, state });
+}
+
+/** Deletes an unreadable plan's record, as `removeUnreadable` does. */
+export function removeUnreadablePlan(item: Unreadable): void {
+  removeUnreadable(item, (text) => stateOf(item.key.slice(PREFIX.length), text));
+}
+
 /** Plans whose latest change storage hasn't taken. */
 const unsaved = new Set<string>();
 
 function noteSave(name: string, saved: boolean): void {
   if (saved) unsaved.delete(name);
   else unsaved.add(name);
-  reportSave('plan', unsaved.size === 0);
+  reportUnsavedPlans([...unsaved]);
 }
 
 /** How many writes have been refused, and how many of those `flushPlans` has answered for. */
@@ -86,7 +120,7 @@ function keepOut(key: string): boolean {
   // The cache goes back to what is stored, so it notices when that changes.
   records.seed([[name, held]]);
   noteSave(name, true);
-  reportUnreadable('plan');
+  reportRecord(name);
   forget(name);
   return true;
 }
@@ -147,8 +181,11 @@ interface PlanStore {
 }
 
 const stored = records.entries();
-const loaded = stored.flatMap(([name, value]) => readPlan(name, value) ?? []);
-if (loaded.length < stored.length) reportUnreadable('plan');
+const loaded = stored.flatMap(([name, value]) => {
+  const plan = readPlan(name, value);
+  if (!plan) reportRecord(name);
+  return plan ?? [];
+});
 
 function save(plan: Plan): void {
   records.set(plan.id, plan);
@@ -253,8 +290,11 @@ records.subscribe((changes) => {
   for (const { name, value, origin } of changes) {
     if (origin !== 'remote') continue;
     const plan = readPlan(name, value);
+    if (plan || value === undefined) {
+      useSaveStatusStore.getState().dismissUnreadable(PREFIX + name);
+    }
     if (!plan) {
-      if (value !== undefined) reportUnreadable('plan');
+      if (value !== undefined) reportRecord(name);
       forget(name);
       continue;
     }

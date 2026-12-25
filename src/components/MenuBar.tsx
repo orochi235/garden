@@ -3,7 +3,7 @@ import { keepPlantedCustoms } from '../model/collection';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
-import { downloadGarden, openGardenFile } from '../utils/file';
+import { downloadGarden, NewerGardenError, openGardenFile } from '../utils/file';
 import { CustomTrayBuilder } from './CustomTrayBuilder';
 import { CollectionEditor } from './collection/CollectionEditor';
 import styles from './MenuBar.module.css';
@@ -60,7 +60,13 @@ export function MenuBar() {
       loadGarden(loaded);
       // Saved apart from the garden, too, or a reload would bring back the last garden's.
       setCollection(loaded.collection);
-    } catch {}
+    } catch (error) {
+      window.alert(
+        error instanceof NewerGardenError
+          ? error.message
+          : "Couldn't open that file. It is damaged, or isn't a garden.",
+      );
+    }
   }
   function handleSave() {
     downloadGarden(garden);

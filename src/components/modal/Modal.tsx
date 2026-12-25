@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { create } from 'zustand';
 import styles from './Modal.module.css';
 
 interface Props {
@@ -39,21 +40,28 @@ export function useEscapeLayer(onClose: () => void, active = true) {
   }, [token, active]);
 }
 
-let openModals = 0;
+/** The dialogs on the screen, topmost last. */
+const useOpenModals = create<HTMLElement[]>(() => []);
 
 /** Whether a modal is up, which takes the keyboard away from what is behind it. */
 export function isModalOpen(): boolean {
-  return openModals > 0;
+  return useOpenModals.getState().length > 0;
+}
+
+/** The topmost modal's dialog, the only part of the page a screen reader can reach while it is up. */
+export function useTopModal(): HTMLElement | undefined {
+  return useOpenModals((open) => open[open.length - 1]);
 }
 
 export function Modal({ title, onClose, className, headerExtra, actions, children }: Props) {
   const titleId = useId();
   useEscapeLayer(onClose);
+  const dialog = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    openModals++;
-    return () => {
-      openModals--;
-    };
+    const element = dialog.current;
+    if (!element) return;
+    useOpenModals.setState((open) => [...open, element], true);
+    return () => useOpenModals.setState((open) => open.filter((e) => e !== element), true);
   }, []);
 
   return createPortal(
@@ -64,6 +72,7 @@ export function Modal({ title, onClose, className, headerExtra, actions, childre
       }}
     >
       <div
+        ref={dialog}
         className={`${styles.dialog} ${className ?? ''}`}
         role="dialog"
         aria-modal="true"

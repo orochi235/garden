@@ -327,10 +327,14 @@ Running list of intended application behaviors.
 
 ### Saving in the browser
 
-- The garden, the collection, and plans are saved in the browser as they change. If the browser refuses one, because its storage is full or turned off, a message over everything names what isn't saved and which button downloads it to a file. The app keeps running.
-- The message goes once saving works again. Dismissed, it stays away until a save has worked and another fails, or until something else fails to save. An unsaved plan is tried again on its own; the garden and the collection are tried again at their next change.
-- If the saved garden can't be read, a message says so, and the default garden opens. The unreadable text is kept in the browser's storage under `garden-planner-autosave-damaged` (then `-damaged-2`, and so on). Until it has been kept, nothing is saved over it.
-- If a saved plan can't be read, or was saved by a newer version, a message says so each time the app opens. The plan isn't shown, and its record is never written over. The same happens when another tab saves such a plan while this one has it open.
+- The garden, the collection, and plans are saved in the browser as they change. If the browser refuses one, because its storage is full or turned off, a message over everything names what isn't saved, each plan by name, and which button downloads it to a file. The app keeps running. If the fault is eric's own and not the storage's, the message says that instead.
+- The message goes once saving works again. Dismissed, it stays away until a save has worked and another fails, or until something else fails to save. An unsaved plan is tried again on its own, the garden at its next change, and the collection whenever the garden is saved.
+- The collection is saved apart from the garden, and in it. If there is no room for the separate copy but the garden was saved, the older separate copy is deleted, so that a reload takes the garden's.
+- If the saved garden can't be read, can't be drawn, or was saved by a newer version, the default garden opens. The unreadable text is kept in the browser's storage under `garden-planner-autosave-damaged` (then `-damaged-2`, and so on). Until it has been kept, nothing is saved over it.
+- If a saved plan can't be read, or was saved by a newer version, it isn't shown, and its record is never written over. The same happens when another tab saves such a plan while this one has it open.
+- Each kept garden and unreadable plan has a message every time the app opens. "Download it" gives its text as a file. "Remove it" asks first, then deletes that one record, unless it has changed or can be read by then. A kept garden that has become readable, as after an update, can be downloaded and then opened with "Load".
+- "Load" refuses a garden file that is damaged or from a newer version, says which, and leaves the open garden as it was.
+- While a dialog is open, the messages are inside it, where a screen reader can reach them.
 
 ### `packages/planner`
 
