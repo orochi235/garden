@@ -27,6 +27,7 @@
     "@weasel-js/modes": "^2.1.0",
     "@weasel-js/registry": "^2.1.0",
     "@weasel-js/routing": "^2.1.0",
+    "@weasel-js/storage": "^2.1.0",
     "@weasel-js/text": "^2.1.0",
     "clipper2-ts": "^2.0.1",
     "react": "^19.3.1",
