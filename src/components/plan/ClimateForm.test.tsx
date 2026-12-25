@@ -12,6 +12,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 const STATIONS = [
   'frost-stations 1',
   row('BOSTON LOGAN INTL AP, MA US', 42.3606, '', '04-04', '11-09'),
+  ['X', 'MIAMI, FL US', 25.79, -80.3, '', 'frost-free', '', ''].join('\t'),
   // Zone 7: last frosts Apr 1 to 30, so there is an estimate.
   ...Array.from({ length: 30 }, (_, i) =>
     row(`SEVEN ${i}, VA US`, 37, '7a', `04-${pad(i + 1)}`, '10-25'),
@@ -76,6 +77,17 @@ function setup(initial: Partial<Climate> = {}) {
 const last = () => onChange.mock.lastCall?.[0];
 const field = (name: string) => screen.getByLabelText<HTMLInputElement>(name);
 const useLocation = () => screen.getByRole('button', { name: 'Use my location' });
+/** Holds the station file back until the returned function is called. */
+function holdStations() {
+  let release = () => {};
+  fetchStations.mockImplementation(
+    () =>
+      new Promise<Response>((resolve) => {
+        release = () => resolve(new Response(STATIONS));
+      }),
+  );
+  return () => act(async () => release());
+}
 const usBox = () => screen.getByRole('checkbox', { name: 'My garden is in the US' });
 const zoneSelect = () => screen.getByRole('combobox', { name: 'USDA zone' });
 
@@ -302,5 +314,70 @@ describe('zone', () => {
     await user.click(usBox());
     await user.click(usBox());
     expect(last()?.lastFrost).toBe('05-01');
+  });
+
+  it('gives way to a location asked for while the estimate was loading', async () => {
+    const release = holdStations();
+    const { user } = setup();
+    await user.selectOptions(zoneSelect(), '7');
+    await user.click(useLocation());
+    await release();
+    expect(last()).toEqual({ ...BOSTON, zone: '7' });
+    expect(screen.getByText('Boston Logan Intl AP, 2 miles away')).toBeTruthy();
+  });
+
+  const partlyEntered = [
+    ['only a month', '05', ''],
+    ['an impossible date', '02', '30'],
+  ] as const;
+
+  async function enterLastFrost(user: ReturnType<typeof userEvent.setup>, m: string, d: string) {
+    await user.selectOptions(field('Last frost month'), m);
+    if (d) await user.type(field('Last frost day'), d);
+  }
+
+  it.each(partlyEntered)('leaves %s entered before the zone', async (_, month, day) => {
+    const { user } = setup();
+    await enterLastFrost(user, month, day);
+    await user.selectOptions(zoneSelect(), '7');
+    await act(async () => {});
+    expect(last()).toEqual({ ...EMPTY_CLIMATE, zone: '7' });
+    expect(field('Last frost month').value).toBe(month);
+    expect(field('Last frost day').value).toBe(day);
+  });
+
+  it.each(partlyEntered)('leaves %s entered while loading', async (_, month, day) => {
+    const release = holdStations();
+    const { user } = setup();
+    await user.selectOptions(zoneSelect(), '7');
+    await enterLastFrost(user, month, day);
+    await release();
+    expect(last()).toEqual({ ...EMPTY_CLIMATE, zone: '7' });
+    expect(field('Last frost month').value).toBe(month);
+    expect(field('Last frost day').value).toBe(day);
+  });
+
+  it('fills again once a partly entered date is emptied', async () => {
+    const { user } = setup();
+    await user.selectOptions(field('Last frost month'), '05');
+    await user.selectOptions(field('Last frost month'), '');
+    await user.selectOptions(zoneSelect(), '7');
+    expect(await screen.findByText(ESTIMATE)).toBeTruthy();
+  });
+
+  it('drops "vary too much" for a station with no frost dates', async () => {
+    const tooVaried = 'Frost dates vary too much in zone 9 to estimate. Type yours.';
+    getCurrentPosition.mockImplementation((ok) =>
+      ok({ coords: { latitude: 25.79, longitude: -80.3 } }),
+    );
+    const { user } = setup();
+    await user.selectOptions(zoneSelect(), '9');
+    expect(await screen.findByText(tooVaried)).toBeTruthy();
+    await user.click(useLocation());
+    expect(
+      await screen.findByText("It rarely freezes here, so set each crop's date yourself."),
+    ).toBeTruthy();
+    expect(last()).toMatchObject({ source: 'location', frostPattern: 'frost-free', zone: '9' });
+    expect(screen.queryByText(tooVaried)).toBeNull();
   });
 });

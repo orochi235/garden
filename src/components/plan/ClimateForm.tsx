@@ -62,6 +62,8 @@ export function ClimateForm({ climate, onChange }: Props) {
   const latest = useRef(climate);
   latest.current = climate;
   const edits = useRef(0);
+  // Whether a date field holds something that isn't yet a date the climate can store.
+  const partly = useRef({ lastFrost: false, firstFrost: false });
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
@@ -95,11 +97,21 @@ export function ClimateForm({ climate, onChange }: Props) {
     };
   }, [savedZone]);
 
+  function hasDatesToKeep(): boolean {
+    const { lastFrost, firstFrost, source, frostPattern } = latest.current;
+    return Boolean(
+      lastFrost ||
+        firstFrost ||
+        partly.current.lastFrost ||
+        partly.current.firstFrost ||
+        // A station's "no frost dates" is a looked-up answer too.
+        (source === 'location' && frostPattern !== 'seasonal'),
+    );
+  }
+
   /** Fills the frost dates from the zone, if there are none to lose. */
   async function fillFromZone(zone: string) {
-    const { lastFrost, firstFrost, source, frostPattern } = latest.current;
-    // A station's "no frost dates" is a looked-up answer too.
-    if (lastFrost || firstFrost || (source === 'location' && frostPattern !== 'seasonal')) return;
+    if (hasDatesToKeep()) return;
     const asked = edits.current;
     let estimate: ZoneEstimate | null;
     try {
@@ -110,7 +122,8 @@ export function ClimateForm({ climate, onChange }: Props) {
     }
     if (!mounted.current || asked !== edits.current) return;
     setLookup({ zone, estimate });
-    if (!estimate) return;
+    // A location found in the meantime keeps its dates.
+    if (!estimate || hasDatesToKeep()) return;
     const { placeLabel: _, ...rest } = latest.current;
     emit({
       ...rest,
@@ -159,9 +172,8 @@ export function ClimateForm({ climate, onChange }: Props) {
 
   async function findLocation() {
     const asked = edits.current;
-    const before = JSON.stringify(latest.current);
     const found = await location.run();
-    if (!found || asked !== edits.current || before !== JSON.stringify(latest.current)) return;
+    if (!found || asked !== edits.current) return;
     setUsChecked(true);
     setZoneError(null);
     emit({ ...found, zone: found.zone ?? latest.current.zone });
@@ -236,7 +248,7 @@ export function ClimateForm({ climate, onChange }: Props) {
             {shortDate(found.estimate.lastRange[0])} and {shortDate(found.estimate.lastRange[1])}.
           </p>
         )}
-        {inUS && noDates && found && !found.estimate && (
+        {inUS && noDates && climate.frostPattern === 'seasonal' && found && !found.estimate && (
           <p>Frost dates vary too much in zone {climate.zone} to estimate. Type yours.</p>
         )}
         {frostNote && <p>{frostNote}</p>}
@@ -250,6 +262,9 @@ export function ClimateForm({ climate, onChange }: Props) {
             label={field === 'lastFrost' ? 'Last frost' : 'First frost'}
             value={climate[field]}
             onEdit={() => edits.current++}
+            onPartly={(is) => {
+              partly.current[field] = is;
+            }}
             onChange={(date) => typeDate(field, date)}
           />
         ))}
@@ -269,11 +284,13 @@ interface FrostDateProps {
   label: string;
   value: string | null;
   onEdit: () => void;
+  /** Called on each render: whether something is entered that isn't a date. */
+  onPartly: (partly: boolean) => void;
   /** A whole, possible 'MM-DD', or null. */
   onChange: (date: string | null) => void;
 }
 
-function FrostDate({ id, label, value, onEdit, onChange }: FrostDateProps) {
+function FrostDate({ id, label, value, onEdit, onPartly, onChange }: FrostDateProps) {
   const [draft, setDraft] = useState(() => parts(value));
   const [seen, setSeen] = useState(value);
   // A new value from outside replaces whatever is half-typed.
@@ -285,6 +302,8 @@ function FrostDate({ id, label, value, onEdit, onChange }: FrostDateProps) {
   const month = Number(draft.month);
   const day = Number(draft.day);
   const impossible = month > 0 && day > MONTH_DAYS[month - 1];
+  const whole = month > 0 && day > 0 && !impossible;
+  onPartly(!whole && Boolean(draft.month || draft.day));
 
   function edit(next: { month: string; day: string }) {
     onEdit();
