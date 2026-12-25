@@ -3,37 +3,31 @@
 **Request,** Mike, 2026-12-25, after the season planner went live: "fix the leftovers and anything else that's
 been deferred". Taken to mean the season planner's deferred work, not the older sections of `docs/TODO.md`.
 
-**State:** the planner is live, deployed at `3035952`. The deferred work is on `main` in commits that aren't
-pushed (`git log --oneline origin/main..HEAD`). It was done in two batches, each reviewed and fixed. A review
-of all the fixes at `d7f33f4` left nothing open and found that data saved by the live version opens intact.
+Then, the same day: "push and fix whatever is left", meaning what was listed for him as not fixed.
 
-The last five fixes, from the ledger's `last-fix-brief.md`, are in `c66b3d4` and `b040b4f`, and every fleet check
-passed at `b040b4f`. A review of them found nothing serious and called the work safe to deploy. Its small findings are in
-`docs/TODO.md` under "Saving and loading".
+**State:** the season planner and its deferred work are live, deployed at `75ddec5`. The leftovers are on `main` after
+that (`git log --oneline origin/main..HEAD` shows what isn't pushed): tabs that follow each other's garden, a reset that
+gives way to changes, undo that leaves the collection alone, one rule for cultivar ids, and calendar windows drawn as one
+bar a week. Two reviews: the first found that opening a second tab could wipe the first one's latest edit, which was
+fixed; the second called it safe to deploy, and its two rare findings are fixed too.
 
-**Next:**
-
-1. Nothing is left to build. Ask Mike whether to push, which deploys: he approved the last push, not this one.
-2. After a push, watch the deploy, then update this file.
-   The live site goes blank when browser storage is full, saves the default garden over one it can't read, and can lose
-   a planted custom cultivar's details on reload, so it's worth doing soon.
+**Next:** ask Mike whether to push, which deploys. After a push, watch the deploy, then update this file.
 
 **Waiting on Mike:**
 
 - Whether to push.
 - Garlic's default date. It stays a week after first frost unless he says otherwise. Our sourcing rules would pick 6
   weeks before, on two weak sources; the table is in the ledger's `deferred-c-report.md`.
-- Linking plan entries to beds and trays: needs a design with him. He was told it comes after this work.
-- The calendar is crowded with six crops: he was offered options for how it should look.
+- Linking plan entries to beds and trays: needs a design with him.
 
-**Decided on 2026-12-25 without asking him,** and told to him unless marked:
+**Decided on 2026-12-25 without asking him,** and told to him:
 
 - Fennel is sown indoors a week earlier than before.
 - A custom cultivar in a loaded file replaces one of the gardener's with the same id. The app names it first.
 - Escape on the question about keeping a collection cancels the whole load.
-- Sage, thyme, and mint count as warm-season in the Almanac, by their dates (not told).
-- Undo can still revert collection edits. It's in the TODO.
-- Nobody has tried the save messages with a real screen reader.
+- Sage, thyme, and mint count as warm-season in the Almanac, by their dates.
+- A tab that takes in another's garden loses its undo history.
+- The calendar draws up to eight bars one above another before it says "+N more".
 
 **Where things are:**
 
@@ -65,7 +59,7 @@ wait until later: "for now just a good scheduler is enough". The planner stays "
   its sites refused an automated request. Chives, cilantro, parsley, basil, and arugula rest partly on it.
 - While any dialog is open, garden shortcuts do nothing. So Delete and Cmd+Z no longer act on a plant
   selected from the plant list until the list is closed.
-- The garden-wide schedule dialog is gone, and the calendar is crowded with six crops.
+- The garden-wide schedule dialog is gone.
 - "My garden is in the US" isn't saved with a plan for a northern garden elsewhere.
 
 **Working here:**

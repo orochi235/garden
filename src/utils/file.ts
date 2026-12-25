@@ -439,8 +439,9 @@ let unkept: string | null = null;
 
 /** Saves the garden in the browser, and reports whether that worked. Never throws. */
 export function autosave(garden: Garden): void {
-  if (asStored.has(garden)) return;
   const text = autosaved();
+  // Unless what was stored is gone, as when the gardener has removed it.
+  if (text !== null && asStored.has(garden)) return;
   // Another tab has saved since, and this one has a change of its own before hearing of it.
   if (text !== null && text !== seen)
     setAside(
@@ -571,8 +572,9 @@ function setAside(text: string, state: Unreadable['state']): void {
  */
 function keepOurs(): boolean {
   if (!unsavedCollection) return true;
-  // The garden holds the collection, but only if the garden was saved.
-  if (seen === null || useSaveStatusStore.getState().unsaved.garden) return false;
+  // The garden holds the collection, but only if it was saved and is still what was last seen stored.
+  const ours = unkept === null && !useSaveStatusStore.getState().unsaved.garden;
+  if (seen === null || !ours) return false;
   const key = keepUnreadable(seen);
   if (key === null) return false;
   reportUnreadable({ what: 'garden', key, text: seen, state: 'readable' });

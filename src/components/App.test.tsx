@@ -537,6 +537,37 @@ describe('another tab', () => {
     expect(alertText()).not.toContain('another tab');
   });
 
+  it("can have its unreadable garden removed, and this one's untouched garden is stored again", async () => {
+    localStorage.setItem(GARDEN, await gardenText({ name: 'My work' }));
+    const { user } = await open();
+    await saveElsewhere(await gardenText({ version: 2 }));
+    await listened();
+    await press(user, 'Remove it');
+    await press(user, 'Remove');
+    expect(localStorage.getItem(GARDEN)).toContain('My work');
+  });
+
+  it("never has its garden kept as this one's, whose collection is still unsaved", async () => {
+    const { garden } = await open();
+    const [a, b, c] = (await import('../model/cultivars')).getAllCultivars();
+    const full = fillStorage((key) => key === COLLECTION);
+    const removal = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
+      throw new DOMException('no');
+    });
+    await act(async () => garden().setCollection([a, b]));
+    full.mockRestore();
+    localStorage.setItem(COLLECTION, JSON.stringify([c]));
+    await rename(garden, 'Mine');
+    removal.mockRestore();
+    const noRoom = fillStorage((key) => key.startsWith(`${GARDEN}-damaged`));
+    await saveElsewhere(await gardenText({ name: 'One' }));
+    noRoom.mockRestore();
+    await saveElsewhere(await gardenText({ name: 'Two' }));
+    expect(garden().garden.name).toBe('Mine');
+    expect(ids(garden)).toEqual([a.id, b.id]);
+    expect(alertText()).toContain('another tab has saved a different one');
+  });
+
   it('is caught up with when this one is shown again, if nothing was heard', async () => {
     const { garden } = await open();
     localStorage.setItem(GARDEN, await gardenText());
