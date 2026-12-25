@@ -48,10 +48,12 @@ function gardenFile(name: string, planted: boolean) {
 }
 const text = (garden: unknown) => Buffer.from(JSON.stringify(garden));
 
-async function load(page: Page, file: ReturnType<typeof gardenFile>) {
+/** Loads a file. `useIts` takes its collection in place of the open one, which the app asks about. */
+async function load(page: Page, file: ReturnType<typeof gardenFile>, useIts = false) {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Load', exact: true }).click();
   await (await chooser).setFiles(file);
+  if (useIts) await page.getByRole('button', { name: "Use the file's collection" }).click();
   await expect
     .poll(() =>
       page.evaluate(
@@ -109,9 +111,8 @@ test('opens, draws, saves, undoes, and reopens a custom cultivar, and leaves it 
   await expect.poll(() => pinkPixels(page)).toBeGreaterThan(500);
   expect(await save(page)).toEqual(first);
 
-  // Another garden: "Cancel" answers whether to keep the collection.
-  page.on('dialog', (dialog) => dialog.dismiss());
-  await load(page, gardenFile('Plain', false));
+  // Another garden, with its own collection.
+  await load(page, gardenFile('Plain', false), true);
   await expect.poll(() => pinkPixels(page)).toBe(0);
   expect(JSON.stringify(await save(page))).not.toContain(MINE.id);
   await page.reload();
