@@ -297,4 +297,4 @@ Running list of intended application behaviors.
 - With no plan, or a seasonal climate with no last frost, those three show "Set your frost dates in the season plan", which opens the Plan screen over them. The tray schedule closes as it opens.
 - Plants those views can't date (no timing data, or no frost date to count from and no date in the plan) are named once each in a "No dates for: …" line.
 - The plant list's next action is the first one dated today or later.
-- A step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)".
+- In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
