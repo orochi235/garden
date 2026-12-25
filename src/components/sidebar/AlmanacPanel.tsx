@@ -1,5 +1,5 @@
+import type { Season } from '../../model/almanacFilter';
 import type { CellSize } from '../../model/nursery';
-import type { Season } from '../../model/species';
 import { useUiStore } from '../../store/uiStore';
 import { LayerSection } from './LayerSection';
 import f from './PropertiesPanel.module.css';

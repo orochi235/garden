@@ -1,15 +1,17 @@
+import { timingFor } from '@eric/planner';
 import type { AlmanacFilters } from '../store/uiStore';
 import type { Cultivar } from './cultivars';
 import { resolveSeedStarting, type SeedStartingFields } from './floraSeedStarting';
 import type { CellSize } from './nursery';
 import type { Species } from './species';
 
+export type Season = 'cool' | 'warm';
+
 /**
  * Should this cultivar pass the active almanac filters?
  *
- * Each criterion uses a "missing data passes" rule: if the underlying species/cultivar
- * does not have data for that criterion, the filter does not exclude it. Only rows with
- * concrete data that fails the criterion are filtered out.
+ * Season and zone come from the planner's timing for the crop. A crop without timing passes both,
+ * and an annual passes any zone.
  */
 export function passesAlmanacFilters(
   cultivar: Cultivar,
@@ -22,17 +24,22 @@ export function passesAlmanacFilters(
     return false;
   }
 
-  if (filters.seasons.length > 0) {
-    const seasons = species?.seasons ?? null;
-    if (seasons && !seasons.some((s) => filters.seasons.includes(s))) return false;
-  }
+  const season = seasonOf(cultivar);
+  if (filters.seasons.length > 0 && season && !filters.seasons.includes(season)) return false;
 
-  if (filters.usdaZone != null) {
-    const zr = species?.usdaZones;
-    if (zr && (filters.usdaZone < zr.min || filters.usdaZone > zr.max)) return false;
-  }
+  const minZone = timingFor(cultivar.speciesId, cultivar.id)?.minZone;
+  return filters.usdaZone == null || minZone === undefined || filters.usdaZone >= minZone;
+}
 
-  return true;
+/**
+ * Cool when the crop, grown by its default method, goes outdoors before last frost, or by a date
+ * counted from first frost. Otherwise warm.
+ */
+function seasonOf(cultivar: Cultivar): Season | undefined {
+  const timing = timingFor(cultivar.speciesId, cultivar.id);
+  const outdoor = timing?.methods[timing.defaultMethod]?.outdoor;
+  if (!outdoor) return undefined;
+  return outdoor.anchor === 'first-frost' || outdoor.weeks.ideal < 0 ? 'cool' : 'warm';
 }
 
 export function defaultCellSizes(): CellSize[] {

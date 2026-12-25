@@ -1,9 +1,10 @@
+import { CROP_TIMING, timingFor } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
 import type { AlmanacFilters } from '../store/uiStore';
 import { defaultCellSizes, passesAlmanacFilters } from './almanacFilter';
-import type { Cultivar } from './cultivars';
+import { type Cultivar, getAllCultivars } from './cultivars';
 import { DEFAULT_SEED_STARTING_FIELDS } from './floraSeedStarting';
-import type { Species } from './species';
+import { getSpecies, type Species } from './species';
 
 const emptyFilters: AlmanacFilters = {
   cellSizes: [],
@@ -81,76 +82,84 @@ describe('passesAlmanacFilters', () => {
     });
   });
 
+  // By a crop's own timing, so these name real ones.
+  const passes = (cropId: string, filters: Partial<AlmanacFilters>, id = cropId) =>
+    passesAlmanacFilters(makeCultivar({ id, speciesId: cropId }), getSpecies(cropId), {
+      ...emptyFilters,
+      ...filters,
+    });
+
   describe('seasons', () => {
-    it('passes when species season matches', () => {
-      const s = makeSpecies({ seasons: ['cool'] });
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, seasons: ['cool'] })).toBe(
-        true,
-      );
+    it.each([
+      ['spinach', 'its outdoor date is before last frost', 'cool'],
+      ['garlic', 'it counts from first frost', 'cool'],
+      ['brussels-sprouts', 'it counts from first frost', 'cool'],
+      ['tomato', 'its outdoor date is after last frost', 'warm'],
+      ['corn', 'its outdoor date is on last frost', 'warm'],
+    ] as const)('takes %s, as %s, for a %s-season crop', (cropId, _, season) => {
+      const other = season === 'cool' ? 'warm' : 'cool';
+      expect(passes(cropId, { seasons: [season] })).toBe(true);
+      expect(passes(cropId, { seasons: [other] })).toBe(false);
+      expect(passes(cropId, { seasons: ['cool', 'warm'] })).toBe(true);
     });
 
-    it('fails when species season set but does not match', () => {
-      const s = makeSpecies({ seasons: ['warm'] });
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, seasons: ['cool'] })).toBe(
-        false,
-      );
+    it('goes by the default method', () => {
+      const crop = timingFor('tomato', 'tomato');
+      if (!crop) throw new Error('no tomato');
+      const early = { anchor: 'last-frost' as const, weeks: { min: -4, ideal: -2, max: 0 } };
+      CROP_TIMING['tomato.test'] = {
+        ...crop,
+        methods: { ...crop.methods, direct: { outdoor: early } },
+      };
+      try {
+        expect(passes('tomato', { seasons: ['cool'] }, 'tomato.test')).toBe(false);
+        CROP_TIMING['tomato.test'].defaultMethod = 'direct';
+        expect(passes('tomato', { seasons: ['cool'] }, 'tomato.test')).toBe(true);
+      } finally {
+        delete CROP_TIMING['tomato.test'];
+      }
     });
 
-    it('passes when species has no seasons declared (missing data passes)', () => {
-      expect(
-        passesAlmanacFilters(makeCultivar(), makeSpecies(), { ...emptyFilters, seasons: ['cool'] }),
-      ).toBe(true);
+    it('passes a crop without timing', () => {
+      expect(passes('lemongrass', { seasons: ['cool'] })).toBe(true);
+      expect(passes('lemongrass', { seasons: ['warm'] })).toBe(true);
     });
   });
 
   describe('usdaZone', () => {
-    it('passes when zone is in range', () => {
-      const s = makeSpecies({ usdaZones: { min: 4, max: 8 } });
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, usdaZone: 6 })).toBe(true);
+    it("hides a perennial that can't winter there, and only in colder zones", () => {
+      const minZone = timingFor('asparagus', 'asparagus')?.minZone;
+      expect(minZone).toBe(3);
+      expect(passes('asparagus', { usdaZone: 2 })).toBe(false);
+      expect(passes('asparagus', { usdaZone: 3 })).toBe(true);
+      expect(passes('asparagus', { usdaZone: 13 })).toBe(true);
     });
 
-    it('fails when below range', () => {
-      const s = makeSpecies({ usdaZones: { min: 4, max: 8 } });
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, usdaZone: 3 })).toBe(false);
-    });
-
-    it('fails when above range', () => {
-      const s = makeSpecies({ usdaZones: { min: 4, max: 8 } });
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, usdaZone: 9 })).toBe(false);
-    });
-
-    it('passes at boundaries', () => {
-      const s = makeSpecies({ usdaZones: { min: 4, max: 8 } });
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, usdaZone: 4 })).toBe(true);
-      expect(passesAlmanacFilters(makeCultivar(), s, { ...emptyFilters, usdaZone: 8 })).toBe(true);
-    });
-
-    it('passes when species has no usdaZones (missing data passes)', () => {
-      expect(
-        passesAlmanacFilters(makeCultivar(), makeSpecies(), { ...emptyFilters, usdaZone: 6 }),
-      ).toBe(true);
+    it('passes an annual, and a crop without timing, in any zone', () => {
+      for (const cropId of ['tomato', 'lemongrass']) {
+        expect(passes(cropId, { usdaZone: 1 })).toBe(true);
+      }
     });
   });
 
+  it('hides some of the built-in cultivars for each season and a cold zone', () => {
+    const hidden = (filters: Partial<AlmanacFilters>) =>
+      getAllCultivars().filter((c) => !passes(c.speciesId, filters, c.id)).length;
+    for (const filters of [{ seasons: ['cool' as const] }, { seasons: ['warm' as const] }]) {
+      expect(hidden(filters)).toBeGreaterThan(10);
+    }
+    expect(hidden({ usdaZone: 1 })).toBeGreaterThan(0);
+  });
+
   it('combines criteria with AND', () => {
-    const s = makeSpecies({ seasons: ['cool'], usdaZones: { min: 4, max: 8 } });
     const c = makeCultivar({
+      id: 'spinach',
+      speciesId: 'spinach',
       seedStarting: { ...DEFAULT_SEED_STARTING_FIELDS, cellSize: 'small' },
     });
-    expect(
-      passesAlmanacFilters(c, s, {
-        cellSizes: ['small'],
-        seasons: ['cool'],
-        usdaZone: 6,
-      }),
-    ).toBe(true);
-    expect(
-      passesAlmanacFilters(c, s, {
-        cellSizes: ['small'],
-        seasons: ['warm'],
-        usdaZone: 6,
-      }),
-    ).toBe(false);
+    const filters = { cellSizes: ['small' as const], usdaZone: 6 };
+    expect(passesAlmanacFilters(c, undefined, { ...filters, seasons: ['cool'] })).toBe(true);
+    expect(passesAlmanacFilters(c, undefined, { ...filters, seasons: ['warm'] })).toBe(false);
   });
 });
 
