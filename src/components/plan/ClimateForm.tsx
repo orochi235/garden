@@ -2,6 +2,7 @@ import { type Climate, estimateFromZone, type ZoneEstimate } from '@eric/planner
 import { useEffect, useId, useRef, useState } from 'react';
 import { loadStations, STATIONS_FAILED, useStationClimate } from '../../hooks/useStationClimate';
 import styles from './ClimateForm.module.css';
+import { stationName } from './stationName';
 
 interface Props {
   climate: Climate;
@@ -12,28 +13,11 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 // February has 29, because a frost date has no year.
 const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const ZONES = Array.from({ length: 13 }, (_, i) => [`${i + 1}`, `${i + 1}a`, `${i + 1}b`]).flat();
-// Parts of station names that stay in capitals: station kinds and compass directions.
-const CAPITALS = new Set(
-  'AAF AFB AP FH MCAS NAS NWS PWC RS USBR WBAS WFO WSO WTP N S E W NE NW SE SW NNE ENE ESE SSE SSW WSW WNW NNW'.split(
-    ' ',
-  ),
-);
 const FROST_NOTES: Record<Climate['frostPattern'], string | null> = {
   seasonal: null,
   'frost-free': "It rarely freezes here, so set each crop's date yourself.",
   'any-month': "It can freeze in any month here, so set each crop's date yourself.",
 };
-
-/** 'BOSTON LOGAN INTL AP, MA US' as 'Boston Logan Intl AP'. */
-function stationName(raw: string): string {
-  return raw.replace(/, [A-Z]{2} [A-Z]{2}$/, '').replace(/[A-Z0-9']+/g, (word) => {
-    if (CAPITALS.has(word) || /\d/.test(word)) return word;
-    return word.toLowerCase().replace(/^(mc|[od]')?([a-z])/, (_, prefix = '', letter) => {
-      const start = prefix && prefix[0].toUpperCase() + prefix.slice(1);
-      return start + letter.toUpperCase();
-    });
-  });
-}
 
 function distance(miles: number): string {
   const whole = Math.round(miles);

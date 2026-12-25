@@ -1,0 +1,210 @@
+.dialog {
+  width: calc(100vw - 48px);
+  height: calc(100vh - 48px);
+  max-width: none;
+  max-height: none;
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.screen input,
+.screen select {
+  padding: 5px 8px;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 4px;
+}
+
+.toolbar,
+.settings,
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.settings {
+  column-gap: 24px;
+}
+.inline {
+  flex-wrap: nowrap;
+  color: var(--color-text-muted);
+}
+.screen .name {
+  width: 16em;
+}
+.screen .number {
+  width: 4.5em;
+}
+.summary {
+  text-align: left;
+}
+.climate {
+  margin-top: 8px;
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--border-radius);
+}
+
+.error,
+.warning {
+  color: var(--color-danger-text);
+}
+.note {
+  color: var(--color-text-muted);
+}
+.empty {
+  color: var(--color-text-muted);
+  font-style: italic;
+}
+
+.tabs {
+  display: flex;
+  border-bottom: 1px solid var(--color-panel-border);
+}
+.tab {
+  padding: 6px 14px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--color-text-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+}
+.tab:hover,
+.tab[aria-selected="true"] {
+  color: var(--color-text);
+}
+.tab[aria-selected="true"] {
+  border-bottom-color: var(--color-text);
+  font-weight: 600;
+}
+
+.crops {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(560px, 100%), 1fr));
+  align-items: start;
+  gap: 12px;
+  width: 100%;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--border-radius);
+}
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.cardTitle {
+  flex: 1;
+  font-size: 15px;
+}
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+}
+/* Label, date, and how it was counted, in columns that line up across cards. */
+.step {
+  display: grid;
+  grid-template-columns: 10.5em 10em 1fr;
+  align-items: center;
+  column-gap: 12px;
+}
+.date,
+.dateInput {
+  font-variant-numeric: tabular-nums;
+}
+.screen .dateInput {
+  width: 100%;
+  padding: 2px 6px;
+}
+.basis {
+  color: var(--color-text-muted);
+}
+.past {
+  opacity: 0.5;
+}
+.reset {
+  grid-column: 3;
+  justify-self: start;
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text);
+  background: none;
+  border: none;
+  text-decoration: underline;
+}
+
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--border-radius);
+}
+.pickerHeader {
+  display: flex;
+  gap: 8px;
+}
+.screen .search {
+  flex: 1;
+}
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 2px;
+  max-height: 160px;
+  overflow: auto;
+}
+.result {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+}
+.result:hover {
+  background: var(--color-panel-hover);
+}
+.result[aria-selected="true"] {
+  background: var(--color-input-bg);
+  border-color: var(--color-panel-border);
+}
+.added {
+  color: var(--color-leaf-light);
+}
+
+.byDate {
+  max-width: 720px;
+}
+.screen .calendar {
+  width: 100%;
+  max-width: 960px;
+  align-self: center;
+  margin: 0 auto;
+}

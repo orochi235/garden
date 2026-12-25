@@ -1,10 +1,10 @@
+import type { ResolvedAction, Schedule } from '@eric/planner';
 import { useMemo, useState } from 'react';
-import type { ResolvedAction, Schedule } from '../../../model/scheduler';
 import type { SchedulePlantInput } from '../ScheduleView';
 import type { ColorEncoding } from './barColors';
 import styles from './CalendarView.module.css';
 import { CellPopover, type Selection } from './CellPopover';
-import { monthsCoveringActions, todayIso } from './calendarLayout';
+import { actionsCoveringDate, monthsCoveringActions, todayIso } from './calendarLayout';
 import { MonthGrid } from './MonthGrid';
 
 type ViewScope = 'month' | 'season';
@@ -27,9 +27,15 @@ const MONTH_NAMES = [
 export interface CalendarViewProps {
   schedule: Schedule;
   plantsById: Map<string, SchedulePlantInput>;
+  className?: string;
+  /** Leads each bar with its plant's label, for telling several apart. */
+  nameBars?: boolean;
 }
 
-export function CalendarView({ schedule, plantsById }: CalendarViewProps) {
+export function CalendarView({ schedule, plantsById, className, nameBars }: CalendarViewProps) {
+  const barLabel = nameBars
+    ? (a: ResolvedAction) => `${plantsById.get(a.plantId)?.label ?? a.cultivarId} · ${a.label}`
+    : undefined;
   const seasonMonths = useMemo(() => monthsCoveringActions(schedule.actions), [schedule.actions]);
   const seasonHasMultiple = seasonMonths.length > 1;
 
@@ -50,7 +56,7 @@ export function CalendarView({ schedule, plantsById }: CalendarViewProps) {
   const monthsToRender = viewScope === 'season' ? seasonMonths : [focused];
 
   function onSelectDay(date: string) {
-    const actionsOnDay = schedule.actions.filter((a) => date >= a.earliest && date <= a.latest);
+    const actionsOnDay = actionsCoveringDate(schedule.actions, date);
     setSelection({ kind: 'day', date, actions: actionsOnDay });
   }
 
@@ -92,7 +98,7 @@ export function CalendarView({ schedule, plantsById }: CalendarViewProps) {
   }
 
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} ${className ?? ''}`}>
       <div className={styles.controls}>
         <span className={styles.scope}>
           <ScopeBtn
@@ -169,6 +175,7 @@ export function CalendarView({ schedule, plantsById }: CalendarViewProps) {
             collapseWhenEmpty={viewScope === 'season'}
             onSelectDay={onSelectDay}
             onSelectBar={onSelectBar}
+            barLabel={barLabel}
           />
         ))}
         {selection && (

@@ -1,5 +1,6 @@
+import type { ResolvedAction } from '@eric/planner';
 import type { Cultivar } from '../../../model/cultivars';
-import type { ResolvedAction } from '../../../model/scheduler';
+import { barSpan } from './calendarLayout';
 
 export type ColorEncoding = 'by-action' | 'by-plant' | 'by-urgency' | 'mono';
 
@@ -18,7 +19,10 @@ const MONO: BarColor = { bg: '#4A7C59', fg: '#ffffff' };
 const NEUTRAL: BarColor = { bg: '#4a4a4a', fg: '#dddddd' };
 
 const ACTION_COLORS: Record<string, BarColor> = {
+  order: { bg: '#8b6914', fg: '#ffffff' },
   sow: { bg: '#4A7C59', fg: '#ffffff' },
+  'sow-outdoors': { bg: '#7fb069', fg: '#1a1a1a' },
+  'plant-out': { bg: '#d4734a', fg: '#1a1a1a' },
   'harden-off': { bg: '#7A9F87', fg: '#1a1a1a' },
   transplant: { bg: '#6a8fb4', fg: '#ffffff' },
   water: { bg: '#c5a44e', fg: '#1a1a1a' },
@@ -30,7 +34,6 @@ const ACTION_COLORS: Record<string, BarColor> = {
 
 const URGENCY_OVERDUE: BarColor = { bg: '#c54a4a', fg: '#ffffff' };
 const URGENCY_TODAY: BarColor = { bg: '#c5a44e', fg: '#1a1a1a' };
-const URGENCY_WINDOW: BarColor = { bg: '#4A7C59', fg: '#ffffff' };
 const URGENCY_FUTURE: BarColor = { bg: '#4a4a4a', fg: '#dddddd' };
 
 export function barColor(encoding: ColorEncoding, inputs: ColorInputs): BarColor {
@@ -43,12 +46,11 @@ export function barColor(encoding: ColorEncoding, inputs: ColorInputs): BarColor
       return { bg: c, fg: pickContrast(c) };
     }
     case 'by-urgency': {
-      const { earliest, latest } = inputs.action;
+      const { from, to } = barSpan(inputs.action);
       const t = inputs.today;
-      if (latest < t) return URGENCY_OVERDUE;
-      if (earliest <= t && t <= latest) return URGENCY_TODAY;
-      if (earliest > t) return URGENCY_FUTURE;
-      return URGENCY_WINDOW;
+      if (to < t) return URGENCY_OVERDUE;
+      if (from <= t) return URGENCY_TODAY;
+      return URGENCY_FUTURE;
     }
     case 'mono':
       return MONO;

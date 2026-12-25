@@ -9,6 +9,8 @@ interface Props {
 export function WelcomeModal({ onClose }: Props) {
   const setCollectionEditorOpen = useUiStore((s) => s.setCollectionEditorOpen);
 
+  const setPlanOpen = useUiStore((s) => s.setPlanOpen);
+
   function close() {
     markWelcomeSeen();
     onClose();
@@ -22,6 +24,16 @@ export function WelcomeModal({ onClose }: Props) {
         <>
           <button type="button" className={modalStyles.button} onClick={close}>
             Not now
+          </button>
+          <button
+            type="button"
+            className={modalStyles.button}
+            onClick={() => {
+              close();
+              setPlanOpen(true);
+            }}
+          >
+            Plan a season
           </button>
           <button
             type="button"

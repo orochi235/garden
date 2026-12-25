@@ -174,10 +174,10 @@ interface UiStore {
   /** Almanac panel filters that constrain which seedables show in the palette. */
   almanacFilters: AlmanacFilters;
   collectionEditorOpen: boolean;
-  scheduleOpen: boolean;
+  planOpen: boolean;
   plantsModalOpen: boolean;
   setCollectionEditorOpen: (open: boolean) => void;
-  setScheduleOpen: (open: boolean) => void;
+  setPlanOpen: (open: boolean) => void;
   setPlantsModalOpen: (open: boolean) => void;
   setShowSeedlingWarnings: (show: boolean) => void;
   setHighlightOpacity: (opacity: number) => void;
@@ -296,7 +296,7 @@ function defaultState() {
       lastFrostDate: null,
     } as AlmanacFilters,
     collectionEditorOpen: readCollectionParam(),
-    scheduleOpen: false,
+    planOpen: false,
     plantsModalOpen: false,
   };
 }
@@ -366,7 +366,7 @@ export const useUiStore = create<UiStore>((set) => ({
     set({
       almanacFilters: { cellSizes: [], seasons: [], usdaZone: null, lastFrostDate: null },
     }),
-  setScheduleOpen: (open) => set({ scheduleOpen: open }),
+  setPlanOpen: (open) => set({ planOpen: open }),
   setPlantsModalOpen: (open) => set({ plantsModalOpen: open }),
   setCollectionEditorOpen: (open) => {
     if (typeof window !== 'undefined') {

@@ -1,12 +1,19 @@
-import type { ResolvedAction } from '../../../model/scheduler';
+import type { ResolvedAction } from '@eric/planner';
 
 export const MAX_VISIBLE_BARS = 3;
 
+/** The days an action's bar covers: its window, or only its date when that falls outside. */
+export function barSpan({ date, earliest, latest }: ResolvedAction): { from: string; to: string } {
+  return date >= earliest && date <= latest
+    ? { from: earliest, to: latest }
+    : { from: date, to: date };
+}
+
 export interface CellPlacement {
   action: ResolvedAction;
-  /** Window started before this cell. */
+  /** The bar started before this cell. */
   continuationLeft: boolean;
-  /** Window ends after this cell. */
+  /** The bar ends after this cell. */
   continuationRight: boolean;
 }
 
@@ -22,7 +29,7 @@ export interface DayLayout {
   /** Any action in this cell has a non-empty `conflicts` array. */
   hasConflict: boolean;
   isToday: boolean;
-  /** Any action whose `latest` is before today. */
+  /** Any action whose bar ends before today. */
   isOverdue: boolean;
 }
 
@@ -76,14 +83,13 @@ export function layoutMonth(
       }
       const dayActions = actionsCoveringDate(actions, iso);
       actionCount += dayActions.length;
-      const visible = dayActions.slice(0, MAX_VISIBLE_BARS).map((a) => ({
-        action: a,
-        continuationLeft: a.earliest < iso,
-        continuationRight: a.latest > iso,
-      }));
+      const visible = dayActions.slice(0, MAX_VISIBLE_BARS).map((a) => {
+        const { from, to } = barSpan(a);
+        return { action: a, continuationLeft: from < iso, continuationRight: to > iso };
+      });
       const hiddenCount = Math.max(0, dayActions.length - MAX_VISIBLE_BARS);
       const hasConflict = dayActions.some((a) => a.conflicts.length > 0);
-      const isOverdue = dayActions.some((a) => a.latest < today);
+      const isOverdue = dayActions.some((a) => barSpan(a).to < today);
       row.push({
         date: iso,
         inMonth: true,
@@ -100,19 +106,19 @@ export function layoutMonth(
 }
 
 /**
- * Compute the inclusive [startYear-Month, endYear-Month] span covering every
- * action in the schedule, then enumerate every month in that range. Used by
+ * Every month from the first bar in the schedule to the last. Used by
  * `viewScope === 'season'`.
  */
 export function monthsCoveringActions(
   actions: readonly ResolvedAction[],
 ): Array<{ year: number; month: number }> {
   if (actions.length === 0) return [];
-  let minIso = actions[0].earliest;
-  let maxIso = actions[0].latest;
-  for (const a of actions) {
-    if (a.earliest < minIso) minIso = a.earliest;
-    if (a.latest > maxIso) maxIso = a.latest;
+  const spans = actions.map(barSpan);
+  let minIso = spans[0].from;
+  let maxIso = spans[0].to;
+  for (const { from, to } of spans) {
+    if (from < minIso) minIso = from;
+    if (to > maxIso) maxIso = to;
   }
   const start = parseIso(minIso);
   const end = parseIso(maxIso);
@@ -121,10 +127,9 @@ export function monthsCoveringActions(
   let m = start.getMonth();
   const endY = end.getFullYear();
   const endM = end.getMonth();
-  // Cap to 12 months to keep the DOM bounded (gardening schedules rarely span
-  // more than a single growing season; if they do, the user can scroll month-
-  // by-month).
-  const MAX_MONTHS = 12;
+  // Capped to keep the DOM bounded. A plan runs from ordering in one winter to
+  // garlic the next fall, so the cap is two years.
+  const MAX_MONTHS = 24;
   while ((y < endY || (y === endY && m <= endM)) && out.length < MAX_MONTHS) {
     out.push({ year: y, month: m });
     m++;
@@ -136,15 +141,14 @@ export function monthsCoveringActions(
   return out;
 }
 
-function actionsCoveringDate(actions: readonly ResolvedAction[], iso: string): ResolvedAction[] {
-  const out: ResolvedAction[] = [];
-  for (const a of actions) {
-    const lo = a.earliest;
-    // biome-ignore lint/complexity/useMathMinMax: ISO date strings, which Math.max turns into NaN
-    const hi = a.latest < a.earliest ? a.earliest : a.latest; // clamp data bug
-    if (iso >= lo && iso <= hi) out.push(a);
-  }
-  return out;
+export function actionsCoveringDate(
+  actions: readonly ResolvedAction[],
+  iso: string,
+): ResolvedAction[] {
+  return actions.filter((a) => {
+    const { from, to } = barSpan(a);
+    return iso >= from && iso <= to;
+  });
 }
 
 function toIso(d: Date): string {

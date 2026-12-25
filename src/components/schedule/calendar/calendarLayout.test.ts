@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import type { ResolvedAction } from '../../../model/scheduler';
-import { layoutMonth, MAX_VISIBLE_BARS, monthsCoveringActions } from './calendarLayout';
+import type { ResolvedAction } from '@eric/planner';
+import { describe, expect, it } from 'vitest';
+import { barSpan, layoutMonth, MAX_VISIBLE_BARS, monthsCoveringActions } from './calendarLayout';
 
 function mkAction(partial: Partial<ResolvedAction>): ResolvedAction {
   return {
@@ -8,6 +8,7 @@ function mkAction(partial: Partial<ResolvedAction>): ResolvedAction {
     cultivarId: partial.cultivarId ?? 'tomato.brandywine',
     actionId: partial.actionId ?? 'sow',
     label: partial.label ?? 'Sow indoors',
+    date: partial.date ?? partial.earliest ?? '2026-05-10',
     earliest: partial.earliest ?? '2026-05-10',
     latest: partial.latest ?? partial.earliest ?? '2026-05-10',
     conflicts: partial.conflicts ?? [],
@@ -110,7 +111,7 @@ describe('layoutMonth', () => {
     expect(findCell(m, '2026-05-14').isToday).toBe(false);
   });
 
-  it('isOverdue when latest < today', () => {
+  it('isOverdue when the bar ends before today', () => {
     const a = mkAction({ earliest: '2026-05-10', latest: '2026-05-10' });
     const m = layoutMonth(2026, 4, [a], '2026-05-20');
     expect(findCell(m, '2026-05-10').isOverdue).toBe(true);
@@ -120,15 +121,12 @@ describe('layoutMonth', () => {
     expect(findCell(m2, '2026-05-25').isOverdue).toBe(false);
   });
 
-  it('clamps an inverted window (latest < earliest) without throwing and logs a console.warn-free path', () => {
-    // The model isn't supposed to produce this, but defend.
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('draws only the date of an inverted window (latest < earliest)', () => {
+    // A plan produces this when its bounds conflict.
     const a = mkAction({ earliest: '2026-05-12', latest: '2026-05-10' });
     const m = layoutMonth(2026, 4, [a], '2026-05-01');
-    // Action is anchored at earliest only because latest < earliest is clamped to earliest
     expect(findCell(m, '2026-05-12').visible.length).toBe(1);
     expect(findCell(m, '2026-05-11').visible.length).toBe(0);
-    warn.mockRestore();
   });
 
   it('actionCount reflects per-day intersections (multi-day window counts per covered day)', () => {
@@ -161,12 +159,17 @@ describe('monthsCoveringActions', () => {
     expect(monthsCoveringActions(actions)).toEqual([{ year: 2026, month: 4 }]);
   });
 
-  it('caps to 12 months', () => {
+  it('caps to 24 months', () => {
     const actions = [
       mkAction({ earliest: '2025-01-01', latest: '2025-01-01' }),
-      mkAction({ earliest: '2027-12-01', latest: '2027-12-01', plantId: 'p2' }),
+      mkAction({ earliest: '2028-12-01', latest: '2028-12-01', plantId: 'p2' }),
     ];
-    expect(monthsCoveringActions(actions).length).toBe(12);
+    expect(monthsCoveringActions(actions).length).toBe(24);
+  });
+
+  it('runs to a date outside its window, not to the window', () => {
+    const action = mkAction({ date: '2026-07-01', earliest: '2026-04-01', latest: '2026-04-10' });
+    expect(monthsCoveringActions([action])).toEqual([{ year: 2026, month: 6 }]);
   });
 
   it('wraps year correctly', () => {
@@ -180,6 +183,31 @@ describe('monthsCoveringActions', () => {
       { year: 2027, month: 0 },
       { year: 2027, month: 1 },
     ]);
+  });
+});
+
+describe('barSpan', () => {
+  const window = { earliest: '2026-05-01', latest: '2026-05-15' };
+
+  it('covers the window when the date is inside it, ends included', () => {
+    for (const date of ['2026-05-01', '2026-05-08', '2026-05-15']) {
+      expect(barSpan(mkAction({ ...window, date }))).toEqual({
+        from: '2026-05-01',
+        to: '2026-05-15',
+      });
+    }
+  });
+
+  it('covers only the date when it falls outside the window', () => {
+    for (const date of ['2026-04-30', '2026-05-16']) {
+      expect(barSpan(mkAction({ ...window, date }))).toEqual({ from: date, to: date });
+    }
+  });
+
+  it('puts a late date in its own day cell and none of the window', () => {
+    const m = layoutMonth(2026, 4, [mkAction({ ...window, date: '2026-05-20' })], '2026-05-01');
+    expect(findCell(m, '2026-05-20').visible.length).toBe(1);
+    expect(findCell(m, '2026-05-10').visible.length).toBe(0);
   });
 });
 

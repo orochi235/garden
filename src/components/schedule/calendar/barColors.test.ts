@@ -1,6 +1,6 @@
+import type { ResolvedAction } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
 import type { Cultivar } from '../../../model/cultivars';
-import type { ResolvedAction } from '../../../model/scheduler';
 import { barColor } from './barColors';
 
 function mkAction(p: Partial<ResolvedAction> = {}): ResolvedAction {
@@ -9,6 +9,7 @@ function mkAction(p: Partial<ResolvedAction> = {}): ResolvedAction {
     cultivarId: 'tomato.brandywine',
     actionId: 'sow',
     label: 'Sow indoors',
+    date: '2026-05-01',
     earliest: '2026-05-01',
     latest: '2026-05-01',
     conflicts: [],
@@ -50,6 +51,15 @@ describe('barColor', () => {
     expect(out.bg).toMatch(/^#[0-9a-f]{6}$/i);
   });
 
+  it('by-action colors the planner steps', () => {
+    const color = (actionId: string) =>
+      barColor('by-action', { action: mkAction({ actionId }), cultivar: null, today: '2026-05-01' })
+        .bg;
+    for (const id of ['order', 'sow-outdoors', 'plant-out']) {
+      expect(color(id)).not.toBe(color('unknown'));
+    }
+  });
+
   it('by-plant uses the cultivar palette color when available', () => {
     const out = barColor('by-plant', {
       action: mkAction(),
@@ -86,7 +96,7 @@ describe('barColor', () => {
 
   it('by-urgency: overdue', () => {
     const out = barColor('by-urgency', {
-      action: mkAction({ earliest: '2026-04-01', latest: '2026-04-10' }),
+      action: mkAction({ date: '2026-04-01', earliest: '2026-04-01', latest: '2026-04-10' }),
       cultivar: null,
       today: '2026-05-01',
     });
@@ -95,16 +105,25 @@ describe('barColor', () => {
 
   it('by-urgency: today-in-window', () => {
     const out = barColor('by-urgency', {
-      action: mkAction({ earliest: '2026-04-25', latest: '2026-05-05' }),
+      action: mkAction({ date: '2026-04-25', earliest: '2026-04-25', latest: '2026-05-05' }),
       cultivar: null,
       today: '2026-05-01',
     });
     expect(out.bg).toBe('#c5a44e');
   });
 
+  it('by-urgency: a date outside its window counts on its own', () => {
+    const out = barColor('by-urgency', {
+      action: mkAction({ date: '2026-06-01', earliest: '2026-04-01', latest: '2026-04-10' }),
+      cultivar: null,
+      today: '2026-05-01',
+    });
+    expect(out.bg).toBe('#4a4a4a');
+  });
+
   it('by-urgency: future', () => {
     const out = barColor('by-urgency', {
-      action: mkAction({ earliest: '2026-06-01', latest: '2026-06-10' }),
+      action: mkAction({ date: '2026-06-01', earliest: '2026-06-01', latest: '2026-06-10' }),
       cultivar: null,
       today: '2026-05-01',
     });

@@ -285,3 +285,11 @@ Running list of intended application behaviors.
 
 - Arrangement supports five new strategies: `square-foot`, `hex`, `trellised-back`, `banded-rows`, `multi`. `computeSlots` accepts an optional `cultivars` arg used by hex (auto-pitch) and trellised-back (front-band routing). The `multi` strategy tags each slot with its source `regionId` so drops route to the correct sub-region.
 - The bed-layout optimizer is invoked explicitly from `OptimizePanel` (sidebar) or `OptimizerWizard` (modal). It runs in a Web Worker, returns up to 3 ranked candidates, and applies the user's choice as a single undoable batch. The optimizer module under `src/optimizer/` does not depend on any project types and is designed for later extraction.
+
+## Season plan (2026-12-24)
+
+- The 📅 button, or "Plan a season" in the welcome dialog, opens the Plan screen. With no plans, one is created, so deleting the last plan leaves a fresh one.
+- A year or order lead that couldn't be saved (not a whole number, or out of range) changes nothing; leaving the field shows the saved value again.
+- A planting date that is half typed changes nothing. Clearing it returns to the ideal date.
+- A date outside its usual window draws on the calendar as that one day, not the window.
+- Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.

@@ -1,8 +1,9 @@
+import type { Schedule } from '@eric/planner';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS_SINGULAR, getCultivar } from '../../model/cultivars';
 import { defaultActionsForCultivar } from '../../model/defaultActions';
-import { buildSchedule, type Schedule } from '../../model/scheduler';
+import { buildSchedule } from '../../model/scheduler';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { defaultTargetDate } from '../schedule/scheduleViewModel';
@@ -61,7 +62,7 @@ const COLUMNS: ColumnDef[] = [
     id: 'nextAction',
     label: 'Next action',
     defaultVisible: true,
-    render: (r) => (r.nextAction ? `${r.nextAction.name} (${r.nextAction.earliest})` : '—'),
+    render: (r) => (r.nextAction ? `${r.nextAction.name} (${r.nextAction.date})` : '—'),
   },
   { id: 'rowId', label: 'ID', defaultVisible: false, render: (r) => r.id },
   { id: 'cultivarId', label: 'Cultivar ID', defaultVisible: false, render: (r) => r.cultivarId },
@@ -87,7 +88,7 @@ const COLUMNS: ColumnDef[] = [
     render: (r) =>
       r.allActions.length === 0
         ? '—'
-        : r.allActions.map((a) => `${a.label} @ ${a.earliest}`).join('; '),
+        : r.allActions.map((a) => `${a.label} @ ${a.date}`).join('; '),
   },
 ];
 
@@ -130,7 +131,7 @@ function compareRows(a: PlantRow, b: PlantRow, columnId: string): number {
       case 'footprint':
         return r.footprintFt;
       case 'nextAction':
-        return r.nextAction?.earliest ?? '';
+        return r.nextAction?.date ?? '';
       case 'rowId':
         return r.id;
       case 'cultivarId':
@@ -189,11 +190,12 @@ export function PlantsListView() {
         };
       })
       .filter((p): p is NonNullable<typeof p> => p !== null);
-    return buildSchedule({
+    const built = buildSchedule({
       plants,
       targetTransplantDate: almanacLastFrost ?? defaultTargetDate(),
       lastFrostDate: almanacLastFrost ?? undefined,
     });
+    return { ...built, actions: built.actions.map((a) => ({ ...a, date: a.earliest })) };
   }, [garden, almanacLastFrost]);
 
   const rows: PlantRow[] = useMemo(() => buildPlantRows(garden, schedule), [garden, schedule]);

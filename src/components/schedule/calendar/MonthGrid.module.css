@@ -52,6 +52,8 @@
   box-shadow: inset 0 0 0 2px var(--color-sky);
 }
 .cellBusy {
+  /* Room for the "+N more" chip, which would otherwise cover the last bar. */
+  padding-bottom: 18px;
   background: #2a1e1a;
 }
 .cellBusy:hover {

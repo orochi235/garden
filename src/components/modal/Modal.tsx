@@ -14,16 +14,17 @@ interface Props {
   children: ReactNode;
 }
 
-// Open modals, innermost last: Escape closes only the top one.
+// Open dialogs, popovers, and menus, topmost last: Escape closes only the top one.
 const stack: object[] = [];
 
-export function Modal({ title, onClose, className, headerExtra, actions, children }: Props) {
-  const titleId = useId();
+/** Calls `onClose` on an Escape that nothing above this layer has taken. */
+export function useEscapeLayer(onClose: () => void, active = true) {
   const token = useRef({}).current;
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
   useEffect(() => {
+    if (!active) return;
     stack.push(token);
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented || stack[stack.length - 1] !== token) return;
@@ -35,7 +36,12 @@ export function Modal({ title, onClose, className, headerExtra, actions, childre
       document.removeEventListener('keydown', onKey);
       stack.splice(stack.indexOf(token), 1);
     };
-  }, [token]);
+  }, [token, active]);
+}
+
+export function Modal({ title, onClose, className, headerExtra, actions, children }: Props) {
+  const titleId = useId();
+  useEscapeLayer(onClose);
 
   return createPortal(
     <div

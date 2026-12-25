@@ -34,7 +34,7 @@ export function MenuBar() {
   }, [devOpen]);
   const collectionEditorOpen = useUiStore((s) => s.collectionEditorOpen);
   const setCollectionEditorOpen = useUiStore((s) => s.setCollectionEditorOpen);
-  const setScheduleOpen = useUiStore((s) => s.setScheduleOpen);
+  const setPlanOpen = useUiStore((s) => s.setPlanOpen);
   const setPlantsModalOpen = useUiStore((s) => s.setPlantsModalOpen);
   const appMode = useUiStore((s) => s.appMode);
   const setAppMode = useUiStore((s) => s.setAppMode);
@@ -104,9 +104,9 @@ export function MenuBar() {
         </button>
         <button
           type="button"
-          onClick={() => setScheduleOpen(true)}
-          aria-label="Schedule"
-          title="Schedule"
+          onClick={() => setPlanOpen(true)}
+          aria-label="Season plan"
+          title="Season plan"
           className={styles.iconButton}
         >
           📅

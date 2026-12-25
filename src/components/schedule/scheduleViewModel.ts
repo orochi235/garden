@@ -1,4 +1,4 @@
-import type { ResolvedAction } from '../../model/scheduler';
+import type { ResolvedAction } from '@eric/planner';
 
 export interface DateGroup {
   date: string;
@@ -12,15 +12,15 @@ export interface PlantGroup {
 }
 
 /**
- * Group actions by their `earliest` date. Input is assumed already sorted
- * by the engine (earliest, then plantId).
+ * Group actions by their `date`. Input is assumed already sorted by the
+ * engine (date, then plantId).
  */
 export function groupByDate(actions: ResolvedAction[]): DateGroup[] {
   const out: DateGroup[] = [];
   let current: DateGroup | null = null;
   for (const a of actions) {
-    if (!current || current.date !== a.earliest) {
-      current = { date: a.earliest, actions: [] };
+    if (!current || current.date !== a.date) {
+      current = { date: a.date, actions: [] };
       out.push(current);
     }
     current.actions.push(a);

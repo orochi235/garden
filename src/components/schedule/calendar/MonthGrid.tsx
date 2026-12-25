@@ -1,8 +1,8 @@
+import type { ResolvedAction } from '@eric/planner';
 import { useMemo, useState } from 'react';
 import { getCultivar } from '../../../model/cultivars';
-import type { ResolvedAction } from '../../../model/scheduler';
 import { barColor, type ColorEncoding } from './barColors';
-import { type CellPlacement, type DayLayout, layoutMonth } from './calendarLayout';
+import { barSpan, type CellPlacement, type DayLayout, layoutMonth } from './calendarLayout';
 import styles from './MonthGrid.module.css';
 
 const MONTH_NAMES = [
@@ -30,6 +30,8 @@ export interface MonthGridProps {
   colorEncoding: ColorEncoding;
   /** When false, an empty month renders as a collapsed strip; click expands. */
   collapseWhenEmpty?: boolean;
+  /** What a bar says. The action's label, unless given. */
+  barLabel?: (action: ResolvedAction) => string;
   onSelectDay: (date: string) => void;
   onSelectBar: (action: ResolvedAction) => void;
 }
@@ -43,6 +45,7 @@ export function MonthGrid({
   collapseWhenEmpty = true,
   onSelectDay,
   onSelectBar,
+  barLabel = (action) => action.label,
 }: MonthGridProps) {
   const layout = useMemo(
     () => layoutMonth(year, month, actions, today),
@@ -91,6 +94,7 @@ export function MonthGrid({
             colorEncoding={colorEncoding}
             onSelectDay={onSelectDay}
             onSelectBar={onSelectBar}
+            barLabel={barLabel}
           />
         ))}
       </div>
@@ -104,9 +108,10 @@ interface CellProps {
   colorEncoding: ColorEncoding;
   onSelectDay: (date: string) => void;
   onSelectBar: (action: ResolvedAction) => void;
+  barLabel: (action: ResolvedAction) => string;
 }
 
-function Cell({ cell, today, colorEncoding, onSelectDay, onSelectBar }: CellProps) {
+function Cell({ cell, today, colorEncoding, onSelectDay, onSelectBar, barLabel }: CellProps) {
   if (!cell.inMonth) {
     return <div className={`${styles.cell} ${styles.cellPad}`} />;
   }
@@ -144,6 +149,7 @@ function Cell({ cell, today, colorEncoding, onSelectDay, onSelectBar }: CellProp
           today={today}
           colorEncoding={colorEncoding}
           onSelect={onSelectBar}
+          label={barLabel(p.action)}
         />
       ))}
       {busy && <div className={styles.busyHint}>+{cell.hiddenCount} more</div>}
@@ -156,13 +162,14 @@ interface BarProps {
   today: string;
   colorEncoding: ColorEncoding;
   onSelect: (action: ResolvedAction) => void;
+  label: string;
 }
 
-function Bar({ placement, today, colorEncoding, onSelect }: BarProps) {
+function Bar({ placement, today, colorEncoding, onSelect, label }: BarProps) {
   const { action, continuationLeft, continuationRight } = placement;
   const cultivar = getCultivar(action.cultivarId) ?? null;
   const color = barColor(colorEncoding, { action, cultivar, today });
-  const overdue = action.latest < today;
+  const overdue = barSpan(action).to < today;
   const classes = [
     styles.bar,
     overdue && styles.barOverdue,
@@ -175,14 +182,14 @@ function Bar({ placement, today, colorEncoding, onSelect }: BarProps) {
     <div
       className={classes}
       style={{ background: color.bg, color: color.fg }}
-      title={action.label}
+      title={label}
       onClick={(e) => {
         e.stopPropagation();
         onSelect(action);
       }}
     >
       {continuationLeft ? '…' : ''}
-      {action.label}
+      {label}
       {continuationRight ? '…' : ''}
     </div>
   );

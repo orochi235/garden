@@ -1,5 +1,5 @@
+import type { ResolvedAction, Schedule } from '@eric/planner';
 import { type CultivarCategory, getCultivar } from '../../model/cultivars';
-import type { ResolvedAction, Schedule } from '../../model/scheduler';
 import { type Garden, structureTypeLabel } from '../../model/types';
 
 export interface PlantRow {
@@ -20,7 +20,7 @@ export interface PlantRow {
   iconImage: string | null;
   x: number | null;
   y: number | null;
-  nextAction: { name: string; earliest: string } | null;
+  nextAction: { name: string; date: string } | null;
   allActions: ResolvedAction[];
 }
 
@@ -37,11 +37,11 @@ function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): 
   return schedule.actions.filter((a) => a.plantId === plantId);
 }
 
-function nextActionFor(actions: ResolvedAction[]): { name: string; earliest: string } | null {
+function nextActionFor(actions: ResolvedAction[]): { name: string; date: string } | null {
   if (actions.length === 0) return null;
-  // schedule.actions is pre-sorted by earliest; first match is the next action.
+  // schedule.actions is pre-sorted by date; first match is the next action.
   const a = actions[0];
-  return { name: a.label, earliest: a.earliest };
+  return { name: a.label, date: a.date };
 }
 
 export function buildPlantRows(garden: Garden, schedule: Pick<Schedule, 'actions'>): PlantRow[] {

@@ -1,5 +1,5 @@
+import type { ResolvedAction } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
-import type { ResolvedAction } from '../../model/scheduler';
 import { formatWindow, groupByDate, groupByPlant } from './scheduleViewModel';
 
 const ACTIONS: ResolvedAction[] = [
@@ -8,6 +8,7 @@ const ACTIONS: ResolvedAction[] = [
     cultivarId: 'tomato',
     actionId: 'sow',
     label: 'Sow',
+    date: '2026-03-19',
     earliest: '2026-03-19',
     latest: '2026-04-02',
     conflicts: [],
@@ -17,6 +18,7 @@ const ACTIONS: ResolvedAction[] = [
     cultivarId: 'basil',
     actionId: 'sow',
     label: 'Sow',
+    date: '2026-03-19',
     earliest: '2026-03-19',
     latest: '2026-03-19',
     conflicts: [],
@@ -26,6 +28,7 @@ const ACTIONS: ResolvedAction[] = [
     cultivarId: 'tomato',
     actionId: 'transplant',
     label: 'Transplant',
+    date: '2026-05-15',
     earliest: '2026-05-15',
     latest: '2026-05-15',
     conflicts: [],
@@ -33,7 +36,7 @@ const ACTIONS: ResolvedAction[] = [
 ];
 
 describe('groupByDate', () => {
-  it('groups actions by their earliest date', () => {
+  it('groups actions by their date', () => {
     const groups = groupByDate(ACTIONS);
     expect(groups).toHaveLength(2);
     expect(groups[0].date).toBe('2026-03-19');

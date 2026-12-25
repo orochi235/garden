@@ -19,9 +19,9 @@ import { MenuBar } from './MenuBar';
 import { NurseryPalette } from './palette/NurseryPalette';
 import { ObjectPalette } from './palette/ObjectPalette';
 import type { PaletteEntry } from './palette/paletteData';
+import { PlanScreen } from './plan/PlanScreen';
 import { PlantsModal } from './plants/PlantsModal';
 import { StatusBar } from './StatusBar';
-import { ScheduleModal } from './schedule/ScheduleModal';
 import { Sidebar } from './sidebar/Sidebar';
 import { ViewToolbar } from './ViewToolbar';
 import { WelcomeModal } from './WelcomeModal';
@@ -41,7 +41,7 @@ export function App() {
   const setCollection = useGardenStore((s) => s.setCollection);
   const appMode = useUiStore((s) => s.appMode);
   const setAppMode = useUiStore((s) => s.setAppMode);
-  const scheduleOpen = useUiStore((s) => s.scheduleOpen);
+  const planOpen = useUiStore((s) => s.planOpen);
   const plantsModalOpen = useUiStore((s) => s.plantsModalOpen);
   const collectionEditorOpen = useUiStore((s) => s.collectionEditorOpen);
   const [showWelcome, setShowWelcome] = useState(false);
@@ -99,12 +99,12 @@ export function App() {
     if (appMode !== 'nursery') return;
     function onKey(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
-      if (scheduleOpen || plantsModalOpen || collectionEditorOpen) return;
+      if (planOpen || plantsModalOpen || collectionEditorOpen) return;
       setAppMode('garden');
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [appMode, scheduleOpen, plantsModalOpen, collectionEditorOpen, setAppMode]);
+  }, [appMode, planOpen, plantsModalOpen, collectionEditorOpen, setAppMode]);
 
   useEffect(() => {
     // Skip the autosave/seed restore when a fixture was loaded — the fixture
@@ -299,7 +299,7 @@ export function App() {
         <StatusBar />
       </div>
       {showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
-      {scheduleOpen && <ScheduleModal />}
+      {planOpen && <PlanScreen />}
       {plantsModalOpen && <PlantsModal />}
     </div>
   );

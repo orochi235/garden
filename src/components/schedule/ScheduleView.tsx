@@ -1,7 +1,8 @@
+import type { Schedule } from '@eric/planner';
 import { useMemo, useState } from 'react';
 import { getCultivar } from '../../model/cultivars';
 import { defaultActionsForCultivar } from '../../model/defaultActions';
-import { buildSchedule, type Schedule } from '../../model/scheduler';
+import { buildSchedule } from '../../model/scheduler';
 import { useUiStore } from '../../store/uiStore';
 import { CalendarView } from './calendar/CalendarView';
 import { ListView } from './ListView';
@@ -49,12 +50,14 @@ export function ScheduleView({
         };
       })
       .filter((p): p is NonNullable<typeof p> => p !== null);
-    return buildSchedule({
+    const built = buildSchedule({
       plants: enriched,
       targetTransplantDate: targetDate,
       lastFrostDate: lastFrostDate ?? almanacLastFrost ?? undefined,
       firstFrostDate,
     });
+    // The old engine has no ideal date; its window opens on the day to act.
+    return { ...built, actions: built.actions.map((a) => ({ ...a, date: a.earliest })) };
   }, [plants, targetDate, lastFrostDate, firstFrostDate, almanacLastFrost]);
 
   const plantsById = useMemo(() => new Map(plants.map((p) => [p.id, p])), [plants]);
