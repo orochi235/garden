@@ -1,0 +1,76 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+/* Out of the flow, so it adds no gap, but still there to announce what arrives. */
+.form [role="status"]:empty {
+  position: absolute;
+}
+
+.button {
+  padding: 6px 14px;
+  border-radius: 4px;
+  border: 1px solid var(--color-panel-border);
+  background: var(--color-input-bg);
+  color: inherit;
+  cursor: pointer;
+}
+.button:hover {
+  border-color: var(--color-text-muted);
+}
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-text-muted);
+}
+.field input,
+.field select {
+  padding: 4px 8px;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 4px;
+}
+.field .day {
+  width: 5em;
+}
+.field input[aria-invalid="true"] {
+  border-color: var(--color-danger);
+}
+
+.date {
+  border: 1px solid var(--color-panel-border);
+  border-radius: 4px;
+  padding: 8px 12px 12px;
+}
+.date legend {
+  padding: 0 4px;
+}
+
+.error {
+  margin-top: 4px;
+  color: var(--color-danger-text);
+}
