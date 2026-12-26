@@ -143,6 +143,18 @@ describe("a garden's custom cultivars", () => {
     expect(drawnWidth()).toBe(1.75);
   });
 
+  it('come back with a seedling that uses them', () => {
+    const tray = createTray({ rows: 1, cols: 1, cellSize: 'medium', label: 'Tray 1' });
+    store().addTray(tray);
+    store().setCollection([MINE]);
+    store().sowCell(tray.id, 0, 0, MINE.id);
+    store().clearCell(tray.id, 0, 0);
+    store().setCollection([]);
+    store().undo();
+    expect(store().garden.collection).toEqual([MINE]);
+    expect(getCultivar(MINE.id)?.color).toBe('#123456');
+  });
+
   it('name and size a plant added from the palette', () => {
     const garden = gardenWith(MINE);
     store().loadGarden({ ...garden, plantings: [] });

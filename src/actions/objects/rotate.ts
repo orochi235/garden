@@ -4,33 +4,23 @@ import type { ActionDescriptor } from '../types';
 import { animateRotation } from './animateRotation';
 
 function rotate(ccw: boolean): void {
-  const ids = useUiStore.getState().selectedIds;
-  if (ids.length === 0) return;
-  const { garden } = useGardenStore.getState();
+  const { selectedIds, layerLocked } = useUiStore.getState();
+  const { garden, checkpoint } = useGardenStore.getState();
+  const inSelection = ({ id }: { id: string }) => selectedIds.includes(id);
+  const structures = layerLocked.structures
+    ? []
+    : garden.structures.filter((s) => inSelection(s) && s.shape !== 'circle');
+  const zones = layerLocked.zones ? [] : garden.zones.filter(inSelection);
+  if (structures.length + zones.length === 0) return;
 
-  useGardenStore.getState().checkpoint();
+  checkpoint();
 
-  for (const id of ids) {
-    const structure = garden.structures.find((s) => s.id === id);
-    if (structure && structure.shape !== 'circle') {
-      const newRotation = ccw
-        ? (structure.rotation - 90 + 360) % 360
-        : (structure.rotation + 90) % 360;
-      animateRotation(
-        id,
-        'structures',
-        structure.width,
-        structure.length,
-        structure.length,
-        structure.width,
-        newRotation,
-      );
-      continue;
-    }
-    const zone = garden.zones.find((z) => z.id === id);
-    if (zone) {
-      animateRotation(id, 'zones', zone.width, zone.length, zone.length, zone.width, 0);
-    }
+  for (const s of structures) {
+    const rotation = (s.rotation + (ccw ? 270 : 90)) % 360;
+    animateRotation(s.id, 'structures', s.width, s.length, s.length, s.width, rotation);
+  }
+  for (const z of zones) {
+    animateRotation(z.id, 'zones', z.width, z.length, z.length, z.width, 0);
   }
 }
 

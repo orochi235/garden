@@ -49,7 +49,6 @@ describe('useSeedlingMoveGesture gutter-affordance overlay', () => {
   beforeEach(() => {
     useUiStore.getState().reset();
     useGardenStore.getState().loadGarden(blankGarden());
-    // Seedling-move is a nursery-mode flow; undo/redo route by appMode.
     useUiStore.getState().setAppMode('nursery');
   });
 
@@ -146,20 +145,28 @@ describe('useSeedlingMoveGesture gutter-affordance overlay', () => {
     expect(fills).toContain('#ffd27a');
   });
 
-  it('a seedling dragged to a gutter fills with its own plan entry', () => {
+  it('a seedling dragged to a gutter fills with its own plan entry, in one undo step', () => {
     const tray = createTray({ rows: 2, cols: 3, cellSize: 'medium', label: 't' });
     useGardenStore.getState().addTray(tray);
     useGardenStore.getState().sowCell(tray.id, 0, 0, 'tomato', { planEntryId: 'e1' });
+    const [{ id }] = useGardenStore.getState().garden.nursery.seedlings;
 
     const off = trayInteriorOffsetIn(tray);
     const half = tray.cellPitchIn / 2;
     const handle = renderTool().result.current.gesture.start(at(off.x + half, off.y + half));
-    const row = getTrayDropTargets(tray).find((t) => t.meta.kind === 'row')!.pose;
+    // The second row, which the seedling isn't in.
+    const row = getTrayDropTargets(tray).filter((t) => t.meta.kind === 'row')[1].pose;
     handle?.move(at(row.x, row.y));
     handle?.end(at(row.x, row.y));
 
-    const { seedlings } = useGardenStore.getState().garden.nursery;
-    expect(seedlings.map((s) => s.planEntryId)).toEqual(['e1', 'e1', 'e1']);
+    const { seedlings, trays } = useGardenStore.getState().garden.nursery;
+    expect(seedlings.map((s) => [s.row, s.planEntryId])).toEqual([1, 1, 1].map((r) => [r, 'e1']));
+    expect(trays[0].slots.map((s) => s.state === 'sown')).toEqual(
+      [0, 0, 0, 1, 1, 1].map((sown) => sown === 1),
+    );
+
+    useGardenStore.getState().undo();
+    expect(useGardenStore.getState().garden.nursery.seedlings.map((s) => s.id)).toEqual([id]);
   });
 
   it('overlay does not draw markers during a multi-seedling (group) drag', () => {

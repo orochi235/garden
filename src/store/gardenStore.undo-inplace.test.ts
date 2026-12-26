@@ -26,23 +26,28 @@ describe('gardenStore — Phase 4 in-place undo/redo', () => {
     );
   });
 
-  it('undo reverts a base field (name) but NOT live nursery edits (overlay trick)', () => {
+  it('undo reverts a base field (name)', () => {
+    const { name } = useGardenStore.getState().garden;
     useGardenStore.getState().updateGarden({ name: 'After' });
-    const id = useGardenStore.getState().garden.structures[0].id;
-    const x0 = useGardenStore.getState().garden.structures[0].x;
-    useGardenStore.getState().commitStructureUpdate(id, { x: x0 + 1 });
-
-    // Nursery edit AFTER the last garden snapshot (stays in nursery mode's own history).
-    useUiStore.getState().setAppMode('nursery');
-    useGardenStore.getState().addTray(instantiatePreset('1020-36')!);
-    const traysAfter = useGardenStore.getState().garden.nursery.trays.length;
-
-    // Switch back to garden mode and undo the spatial change.
-    useUiStore.getState().setAppMode('garden');
     useGardenStore.getState().undo();
-    expect(useGardenStore.getState().garden.structures.find((s) => s.id === id)!.x).toBe(x0);
-    // Nursery tray must survive the garden undo (overlay trick).
-    expect(useGardenStore.getState().garden.nursery.trays.length).toBe(traysAfter);
+    expect(useGardenStore.getState().garden.name).toBe(name);
+    useGardenStore.getState().redo();
+    expect(useGardenStore.getState().garden.name).toBe('After');
+  });
+
+  it('keeps the scene instances', () => {
+    const store = useGardenStore.getState();
+    const scenes = () => [store.getScene(), store.getNurseryScene()];
+    const [garden, nursery] = scenes();
+    const same = () => scenes()[0] === garden && scenes()[1] === nursery;
+    store.commitStructureUpdate(store.garden.structures[0].id, { x: 1 });
+    useUiStore.getState().setAppMode('nursery');
+    store.addTray(instantiatePreset('1020-36')!);
+    for (const go of [store.undo, store.undo, store.redo, store.redo]) {
+      go();
+      expect(same()).toBe(true);
+    }
+    expect(nursery.nodes.size).toBe(1);
   });
 
   it('survives many consecutive undo/redo cycles', () => {

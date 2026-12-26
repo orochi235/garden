@@ -123,4 +123,13 @@ describe('createHistoryStack', () => {
     expect(h.canUndo()).toBe(false);
     expect(h.canRedo()).toBe(false);
   });
+
+  it('says what comes next each way without going there', () => {
+    const h = createHistoryStack<{ n: number }>();
+    expect([h.nextUndo(), h.nextRedo()]).toEqual([null, null]);
+    h.push({ n: 1 }, ['a']);
+    expect(h.nextUndo()).toEqual({ value: { n: 1 }, selectedIds: ['a'] });
+    expect(h.undo({ n: 2 }, ['b'])).toEqual({ value: { n: 1 }, selectedIds: ['a'] });
+    expect([h.nextUndo(), h.nextRedo()]).toEqual([null, { value: { n: 2 }, selectedIds: ['b'] }]);
+  });
 });

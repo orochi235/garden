@@ -9,6 +9,10 @@ export interface HistoryStack<T> {
   push(value: T, selectedIds?: string[]): void;
   undo(current: T, currentSelectedIds?: string[]): HistorySnapshot<T> | null;
   redo(current: T, currentSelectedIds?: string[]): HistorySnapshot<T> | null;
+  /** What `undo` would return, without undoing. */
+  nextUndo(): HistorySnapshot<T> | null;
+  /** What `redo` would return, without redoing. */
+  nextRedo(): HistorySnapshot<T> | null;
   canUndo(): boolean;
   canRedo(): boolean;
   clear(): void;
@@ -33,6 +37,8 @@ export function createHistoryStack<T>(): HistoryStack<T> {
       past.push({ value: structuredClone(current), selectedIds: [...currentSelectedIds] });
       return future.pop()!;
     },
+    nextUndo: () => past.at(-1) ?? null,
+    nextRedo: () => future.at(-1) ?? null,
     canUndo: () => past.length > 0,
     canRedo: () => future.length > 0,
     clear: () => {

@@ -143,7 +143,6 @@ describe('nursery scene-backed facade', () => {
   it('nursery undo restores prior state and does not touch garden', () => {
     const store = useGardenStore.getState();
     const beforeStructures = store.garden.structures.length;
-    // Nursery undo only fires in nursery mode (see undo()'s appMode branch).
     useUiStore.getState().setAppMode('nursery');
     store.addTray(createTray({ rows: 2, cols: 2, cellSize: 'medium', label: 'A' }));
     expect(useGardenStore.getState().garden.nursery.trays).toHaveLength(1);

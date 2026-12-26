@@ -42,17 +42,22 @@ import {
   splitNurseryBase,
 } from '../scene/nurseryScene';
 import { reconcileNurseryScene } from '../scene/reconcileNurseryScene';
-import { reconcileScene } from '../scene/reconcileScene';
+import { reconcileScene, sameFields } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
 import { createHistoryStack } from './history';
-import { useUiStore } from './uiStore';
+import { type AppMode, useUiStore } from './uiStore';
 
 interface SowOptions {
   /** Overwrite cells already sown. */
   replace?: boolean;
   /** The plan entry to link to, saved as given. */
   planEntryId?: string;
+}
+
+interface FillOptions extends SowOptions {
+  /** The id of a seedling that the new ones take the place of. */
+  insteadOf?: string;
 }
 
 interface GardenStore {
@@ -131,8 +136,8 @@ interface GardenStore {
   commitPlantingUpdate: (id: string, updates: Partial<Omit<Planting, 'id'>>) => void;
   removePlanting: (id: string) => void;
   /**
-   * Link plantings and seedlings to a plan entry. Each kind is an undo step in its own view. Does
-   * nothing when there are plantings among them and their layer is locked.
+   * Link plantings and seedlings to a plan entry, in one undo step. Does nothing when there are
+   * plantings among them and their layer is locked.
    */
   linkPlants: (ids: string[], planEntryId: string) => void;
   /** Set the day plantings were planted, or with null, make them planned again. One undo step. */
@@ -185,11 +190,17 @@ interface GardenStore {
       toCol: number;
     }>,
   ) => void;
-  fillTray: (trayId: string, cultivarId: string, opts?: SowOptions) => void;
-  fillRow: (trayId: string, row: number, cultivarId: string, opts?: SowOptions) => void;
-  fillColumn: (trayId: string, col: number, cultivarId: string, opts?: SowOptions) => void;
+  fillTray: (trayId: string, cultivarId: string, opts?: FillOptions) => void;
+  fillRow: (trayId: string, row: number, cultivarId: string, opts?: FillOptions) => void;
+  fillColumn: (trayId: string, col: number, cultivarId: string, opts?: FillOptions) => void;
+  /** Record an undo step before a change made with `applyGardenPatch` or the `update` actions. */
   checkpoint: () => void;
+  /**
+   * Take back the last change to the garden or the trays, in the view it was made in. Its tray
+   * becomes the current one.
+   */
   undo: () => void;
+  /** Repeat the last change taken back, in the view it was made in. */
   redo: () => void;
   canUndo: () => boolean;
   canRedo: () => boolean;
@@ -320,22 +331,46 @@ export function scrubSelection(ids: string[], garden: Garden): string[] {
 //
 // patch() (and thus commitGarden/commitNursery/applyGardenPatch) routes spatial
 // changes through fine-grained in-place reconcileScene ops (Phase 3 / seam #2)
-// — the Scene instance is never recreated on a normal mutation. Nursery
-// undo/redo also reconcile in place via patch({ nursery }). Garden undo/redo/
-// loadGarden/reset still recreate via adoptGarden.
+// — the Scene instance is never recreated on a normal mutation. Undo, redo,
+// loadGarden, and reset refill both scenes in place via fillScenes.
 
 const SPATIAL_KEYS = ['structures', 'zones', 'plantings'] as const;
 
-/** A garden-mode undo entry: the serialized spatial scene plus the non-spatial
- *  base. The live nursery is overlaid on restore (garden undo never reverts
- *  nursery edits — see restoreSnapshot). */
-interface GardenSnapshot {
+/** The garden and trays before a change, or for redo, after it. */
+interface UndoStep {
   scene: GardenSerializedScene;
   base: GardenBase;
+  nursery: NurseryState;
+  /** Where the change was made. */
+  view: AppMode;
+  /** The current tray at the time, to go back to when the change's own tray is gone. */
+  trayId: string | null;
 }
 
-const gardenHistory = createHistoryStack<GardenSnapshot>();
-const nurseryHistory = createHistoryStack<NurseryState>();
+const history = createHistoryStack<UndoStep>();
+
+/**
+ * The tray that shows a change from one nursery to another: one the change was in, or any when it was
+ * in none that is left. The current tray comes first, then `openThen`, then the first there is.
+ */
+function trayToShow(
+  from: NurseryState,
+  to: NurseryState,
+  current: string | null,
+  openThen: string | null,
+): string | null {
+  const seedlingWas = new Map(from.seedlings.map((s) => [s.id, s]));
+  const trayWas = new Map(from.trays.map((t) => [t.id, t]));
+  const replanted = new Set(
+    to.seedlings.filter((s) => !sameFields(seedlingWas.get(s.id), s)).map((s) => s.trayId),
+  );
+  const ids = to.trays.map((t) => t.id);
+  const changed = to.trays
+    .filter((t) => replanted.has(t.id) || !sameFields(trayWas.get(t.id), t))
+    .map((t) => t.id);
+  const shown = changed.length > 0 ? changed : ids;
+  return [current, openThen].find((id) => id !== null && shown.includes(id)) ?? shown[0] ?? null;
+}
 
 let scene: GardenScene = createGardenScene([]);
 let base: GardenBase = splitBase(blankGarden());
@@ -438,7 +473,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * Undo starts afresh. If any of it throws, the open garden is put back whole.
    */
   function adoptGarden(next: Garden) {
-    const open = { ...currentGardenSnapshot(), nursery: composeNursery() };
+    const open = currentStep();
     try {
       setBase(splitBase(next));
       // After the base, whose custom cultivars size the plants.
@@ -448,8 +483,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       fillScenes(open.scene, open.nursery);
       throw error;
     }
-    gardenHistory.clear();
-    nurseryHistory.clear();
+    history.clear();
   }
 
   /** Replace what is in the live scenes, beside a base already set. */
@@ -462,29 +496,53 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     set({ garden: composeGarden() });
   }
 
-  /** Snapshot the live spatial scene + current base for the garden undo stack. */
-  function currentGardenSnapshot(): GardenSnapshot {
-    return { scene: scene.toJSON(), base };
+  /** The garden and trays as they are, and where the gardener is. */
+  function currentStep(): UndoStep {
+    const { appMode, currentTrayId } = useUiStore.getState();
+    return {
+      scene: scene.toJSON(),
+      base,
+      nursery: composeNursery(),
+      view: appMode,
+      trayId: currentTrayId,
+    };
   }
 
   /**
-   * Restore a garden-mode undo/redo snapshot IN PLACE. Swaps base then loads
-   * the serialized scene into the existing instance via loadState. Base is set
-   * before loadState so the subscription's recompose sees the new base. The
-   * nursery is NOT touched here — it is backed by its own scene with its own
-   * undo stack, so a garden undo never reverts nursery edits. Nor does it revert
-   * the collection, except for bringing back a custom cultivar that a restored
-   * plant uses.
+   * Put the garden and trays back as they were at a step, IN PLACE. The collection stays as it is,
+   * except for bringing back a custom cultivar that a restored plant uses.
    */
-  function restoreSnapshot(snap: GardenSnapshot) {
+  function restoreStep(step: UndoStep) {
     const { collection } = base;
-    const theirs = snap.base.collection;
-    // Before the scene, whose plants they size.
-    setBase({ ...snap.base, collection: addToCollection(collection, theirs) });
-    scene.loadState(snap.scene);
+    const theirs = step.base.collection;
+    // Before the scenes, whose plants they size.
+    setBase({ ...step.base, collection: addToCollection(collection, theirs) });
+    fillScenes(step.scene, step.nursery);
     const planted = keepPlantedCustoms([], { ...composeGarden(), collection: theirs });
-    setBase({ ...snap.base, collection: addToCollection(collection, planted) });
+    setBase({ ...step.base, collection: addToCollection(collection, planted) });
     set({ garden: composeGarden() });
+  }
+
+  /** Undo or redo one step, and show where. */
+  function travel(way: 'undo' | 'redo') {
+    const target = way === 'undo' ? history.nextUndo() : history.nextRedo();
+    if (!target) return;
+    const { view, nursery, trayId } = target.value;
+    const ui = useUiStore.getState();
+    const now = currentStep();
+    // What is selected now goes with the change only if that is where the gardener is.
+    const isThere =
+      ui.appMode === view &&
+      (view === 'garden' ||
+        ui.currentTrayId === trayToShow(nursery, now.nursery, ui.currentTrayId, null));
+    history[way]({ ...now, view }, isThere ? ui.selectedIds : target.selectedIds);
+    restoreStep(target.value);
+    // Before the selection, which changing the view or the tray clears.
+    ui.setAppMode(view);
+    if (view === 'nursery') {
+      ui.setCurrentTrayId(trayToShow(now.nursery, nursery, ui.currentTrayId, trayId));
+    }
+    ui.setSelection(scrubSelection(target.selectedIds, get().garden));
   }
 
   /**
@@ -493,9 +551,8 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * spatial keys (structures/zones/plantings) are reconciled against the
    * existing Scene instance — the instance is never recreated here. The nursery
    * key is its own scene channel: it reconciles in place via
-   * reconcileNurseryScene (so nursery undo/redo route through patch({ nursery })
-   * directly, never recreating the NurseryScene). Garden undo/redo/loadGarden/
-   * reset still go through adoptGarden.
+   * reconcileNurseryScene. Undo, redo, loadGarden, and reset go through
+   * fillScenes instead.
    */
   function patch(updates: Partial<Garden>) {
     const baseUpdates: Record<string, unknown> = {};
@@ -536,16 +593,22 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     set({ garden: composeGarden() });
   }
 
-  /** Push current garden state to the garden undo stack, then patch. */
-  function commitGarden(updates: Partial<Garden>) {
-    gardenHistory.push(currentGardenSnapshot(), useUiStore.getState().selectedIds);
+  function checkpoint() {
+    history.push(currentStep(), useUiStore.getState().selectedIds);
+  }
+
+  /** Change the garden, the trays, or both, in one undo step. */
+  function commitBoth(updates: Partial<Garden>) {
+    checkpoint();
     patch(updates);
   }
 
-  /** Push current nursery state to the nursery undo stack, then patch. */
-  function commitNursery(next: NurseryState) {
-    nurseryHistory.push(get().garden.nursery, useUiStore.getState().selectedIds);
-    patch({ nursery: next });
+  function commitGarden(updates: Omit<Partial<Garden>, 'nursery'>) {
+    commitBoth(updates);
+  }
+
+  function commitNursery(nursery: NurseryState) {
+    commitBoth({ nursery });
   }
 
   /**
@@ -555,7 +618,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   function fillCells(
     trayId: string,
     cultivarId: string,
-    opts: SowOptions | undefined,
+    opts: FillOptions | undefined,
     selector: (row: number, col: number) => boolean,
     limit = Number.POSITIVE_INFINITY,
   ): number {
@@ -565,6 +628,11 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     let updatedTray = tray;
     const newSeedlings: Seedling[] = [];
     const removedIds = new Set<string>();
+    const old = nursery.seedlings.find((s) => s.id === opts?.insteadOf && s.trayId === trayId);
+    if (old && old.row !== null && old.col !== null) {
+      removedIds.add(old.id);
+      updatedTray = setCell(tray, old.row, old.col, { state: 'empty', seedlingId: null });
+    }
     for (let r = 0; r < tray.rows; r++) {
       for (let c = 0; c < tray.cols; c++) {
         if (newSeedlings.length >= limit || !selector(r, c)) continue;
@@ -881,15 +949,15 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       if (isLocked('plantings') && plantings.some((p) => wanted.has(p.id))) return;
       const toLink = (plant: Planting | Seedling) =>
         wanted.has(plant.id) && plant.planEntryId !== planEntryId;
+      const updates: Partial<Garden> = {};
       if (plantings.some(toLink)) {
-        commitGarden({ plantings: plantings.map((p) => (toLink(p) ? { ...p, planEntryId } : p)) });
+        updates.plantings = plantings.map((p) => (toLink(p) ? { ...p, planEntryId } : p));
       }
       if (nursery.seedlings.some(toLink)) {
-        commitNursery({
-          ...nursery,
-          seedlings: nursery.seedlings.map((s) => (toLink(s) ? { ...s, planEntryId } : s)),
-        });
+        const seedlings = nursery.seedlings.map((s) => (toLink(s) ? { ...s, planEntryId } : s));
+        updates.nursery = { ...nursery, seedlings };
       }
+      if (updates.plantings || updates.nursery) commitBoth(updates);
     },
 
     markPlanted: (plantingIds, date) => {
@@ -1171,55 +1239,10 @@ export const useGardenStore = create<GardenStore>((set, get) => {
 
     // --- History ---
 
-    checkpoint: () => {
-      if (useUiStore.getState().appMode === 'nursery') {
-        nurseryHistory.push(get().garden.nursery, useUiStore.getState().selectedIds);
-      } else {
-        gardenHistory.push(currentGardenSnapshot(), useUiStore.getState().selectedIds);
-      }
-    },
-
-    undo: () => {
-      const sel = useUiStore.getState().selectedIds;
-      if (useUiStore.getState().appMode === 'nursery') {
-        const prev = nurseryHistory.undo(get().garden.nursery, sel);
-        if (prev) {
-          patch({ nursery: prev.value });
-          useUiStore.getState().setSelection(scrubSelection(prev.selectedIds, get().garden));
-        }
-      } else {
-        const prev = gardenHistory.undo(currentGardenSnapshot(), sel);
-        if (prev) {
-          restoreSnapshot(prev.value);
-          useUiStore.getState().setSelection(scrubSelection(prev.selectedIds, get().garden));
-        }
-      }
-    },
-
-    redo: () => {
-      const sel = useUiStore.getState().selectedIds;
-      if (useUiStore.getState().appMode === 'nursery') {
-        const next = nurseryHistory.redo(get().garden.nursery, sel);
-        if (next) {
-          patch({ nursery: next.value });
-          useUiStore.getState().setSelection(scrubSelection(next.selectedIds, get().garden));
-        }
-      } else {
-        const next = gardenHistory.redo(currentGardenSnapshot(), sel);
-        if (next) {
-          restoreSnapshot(next.value);
-          useUiStore.getState().setSelection(scrubSelection(next.selectedIds, get().garden));
-        }
-      }
-    },
-
-    canUndo: () =>
-      useUiStore.getState().appMode === 'nursery'
-        ? nurseryHistory.canUndo()
-        : gardenHistory.canUndo(),
-    canRedo: () =>
-      useUiStore.getState().appMode === 'nursery'
-        ? nurseryHistory.canRedo()
-        : gardenHistory.canRedo(),
+    checkpoint,
+    undo: () => travel('undo'),
+    redo: () => travel('redo'),
+    canUndo: history.canUndo,
+    canRedo: history.canRedo,
   };
 });

@@ -260,7 +260,7 @@ describe('gardenStore', () => {
 });
 
 import { snapshotCultivar } from '../model/collection';
-import { getAllCultivars } from '../model/cultivars';
+import { getAllCultivars, getCultivar } from '../model/cultivars';
 
 describe('setCollection', () => {
   beforeEach(() => {
@@ -295,7 +295,6 @@ import { instantiatePreset } from '../model/trayCatalog';
 describe('nursery actions', () => {
   beforeEach(() => {
     useGardenStore.getState().reset();
-    // Nursery edits can only happen in nursery mode; undo/redo route by appMode.
     useUiStore.getState().setAppMode('nursery');
   });
   afterEach(() => useUiStore.getState().setAppMode('garden'));
@@ -756,46 +755,222 @@ describe('collection orphan tolerance', () => {
   });
 });
 
-describe('separate undo histories (garden vs nursery)', () => {
-  afterEach(() => useUiStore.getState().setAppMode('garden'));
+describe('one undo history', () => {
+  const store = () => useGardenStore.getState();
+  const ui = () => useUiStore.getState();
+  const beds = () => store().garden.structures.length;
+  const trays = () => store().garden.nursery.trays;
+  const seedlings = () => store().garden.nursery.seedlings;
+  const addBed = (x = 0) =>
+    store().addStructure({ type: 'raised-bed', x, y: 0, width: 4, length: 8 });
+  /** Adds a tray and goes to it, as the tray menu does. */
+  const addTray = () => {
+    const tray = instantiatePreset('1020-36')!;
+    store().addTray(tray);
+    ui().setCurrentTrayId(tray.id);
+    return tray.id;
+  };
+  const where = () => [ui().appMode, ui().currentTrayId];
 
-  it('garden and nursery edits undo independently (separate histories)', () => {
-    useGardenStore.getState().reset();
-    useGardenStore.getState().loadGarden(blankGarden());
+  beforeEach(() => {
+    ui().reset();
+    store().loadGarden(blankGarden());
+  });
+  afterEach(() => ui().reset());
 
-    useUiStore.getState().setAppMode('garden');
-    useGardenStore.getState().addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 8 });
-    expect(useGardenStore.getState().garden.structures).toHaveLength(1);
+  it('undoes changes in the order they were made, across views', () => {
+    const counts = () => [beds(), trays().length, seedlings().length];
+    addBed();
+    ui().setAppMode('nursery');
+    const tray = addTray();
+    ui().setAppMode('garden');
+    addBed(10);
+    ui().setAppMode('nursery');
+    store().sowCell(tray, 0, 0, 'basil');
 
-    useUiStore.getState().setAppMode('nursery');
-    useGardenStore.getState().addTray(instantiatePreset('1020-36')!);
-    expect(useGardenStore.getState().garden.nursery.trays).toHaveLength(1);
-
-    useGardenStore.getState().undo(); // nursery mode -> nursery stack
-    expect(useGardenStore.getState().garden.nursery.trays).toHaveLength(0);
-    expect(useGardenStore.getState().garden.structures).toHaveLength(1); // garden untouched
-
-    useUiStore.getState().setAppMode('garden');
-    useGardenStore.getState().undo(); // garden mode -> garden stack
-    expect(useGardenStore.getState().garden.structures).toHaveLength(0);
+    const seen = [counts()];
+    while (store().canUndo()) {
+      store().undo();
+      seen.push(counts());
+    }
+    expect(seen).toEqual([
+      [2, 1, 1],
+      [2, 1, 0],
+      [1, 1, 0],
+      [1, 0, 0],
+      [0, 0, 0],
+    ]);
+    const again = [counts()];
+    while (store().canRedo()) {
+      store().redo();
+      again.push(counts());
+    }
+    expect(again).toEqual(seen.reverse());
   });
 
-  it('a garden undo preserves a later nursery edit (live-nursery overlay)', () => {
-    useGardenStore.getState().reset();
-    useGardenStore.getState().loadGarden(blankGarden());
+  it('switches to the view a change was made in, on undo and on redo', () => {
+    addBed();
+    ui().setAppMode('nursery');
+    const tray = addTray();
+    store().sowCell(tray, 0, 0, 'basil');
 
-    useUiStore.getState().setAppMode('garden');
-    useGardenStore.getState().addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 8 });
-    expect(useGardenStore.getState().garden.structures).toHaveLength(1);
+    ui().setAppMode('garden');
+    store().undo();
+    expect(where()).toEqual(['nursery', tray]);
+    store().undo();
+    store().undo();
+    expect(ui().appMode).toBe('garden');
 
-    useUiStore.getState().setAppMode('nursery');
-    useGardenStore.getState().addTray(instantiatePreset('1020-36')!);
-    expect(useGardenStore.getState().garden.nursery.trays).toHaveLength(1);
+    ui().setAppMode('nursery');
+    store().redo();
+    expect([ui().appMode, beds()]).toEqual(['garden', 1]);
+    store().redo();
+    expect(where()).toEqual(['nursery', tray]);
+    ui().setAppMode('garden');
+    store().redo();
+    expect(where()).toEqual(['nursery', tray]);
+    expect(seedlings()).toHaveLength(1);
+  });
 
-    // Garden-mode undo of the structure must NOT revert the later nursery edit.
-    useUiStore.getState().setAppMode('garden');
-    useGardenStore.getState().undo();
-    expect(useGardenStore.getState().garden.structures).toHaveLength(0); // structure reverted
-    expect(useGardenStore.getState().garden.nursery.trays).toHaveLength(1); // tray preserved
+  it('undoes tray work from the garden view', () => {
+    ui().setAppMode('nursery');
+    addTray();
+    ui().setAppMode('garden');
+    expect(store().canUndo()).toBe(true);
+    store().undo();
+    expect(trays()).toHaveLength(0);
+    ui().setAppMode('garden');
+    expect(store().canRedo()).toBe(true);
+    store().redo();
+    expect(trays()).toHaveLength(1);
+  });
+
+  it('restores the selection that went with the step', () => {
+    addBed();
+    const [bed] = store().garden.structures;
+    ui().select(bed.id);
+    store().commitStructureUpdate(bed.id, { x: 2 });
+    ui().setAppMode('nursery');
+    const tray = addTray();
+    store().sowCell(tray, 0, 0, 'basil');
+    const [seedling] = seedlings();
+    ui().select(seedling.id);
+    store().moveSeedling(tray, 0, 0, 1, 1);
+
+    ui().setAppMode('garden');
+    store().undo();
+    expect(ui().selectedIds).toEqual([seedling.id]);
+    for (let i = 0; i < 3; i++) store().undo();
+    expect([ui().appMode, ui().selectedIds]).toEqual(['garden', [bed.id]]);
+  });
+
+  it('selects on redo what went with the change, not what was selected in another view', () => {
+    addBed();
+    const [bed] = store().garden.structures;
+    ui().select(bed.id);
+    store().commitStructureUpdate(bed.id, { x: 2 });
+    ui().setAppMode('nursery');
+    const tray = instantiatePreset('1020-36')!;
+    store().addTraySilent(tray);
+    ui().setCurrentTrayId(tray.id);
+    ui().select('a seedling');
+    store().undo();
+    store().redo();
+    expect([ui().appMode, ui().selectedIds]).toEqual(['garden', [bed.id]]);
+  });
+
+  describe('the tray it shows', () => {
+    beforeEach(() => ui().setAppMode('nursery'));
+
+    it('is the one the change was in, with the selection from there', () => {
+      const [a, b] = [addTray(), addTray()];
+      store().sowCell(b, 0, 0, 'basil');
+      ui().setCurrentTrayId(a);
+      store().sowCell(a, 0, 0, 'basil');
+      const inA = seedlings().find((s) => s.trayId === a)!;
+      const inB = seedlings().find((s) => s.trayId === b)!;
+      ui().select(inA.id);
+      store().linkPlants([inA.id], 'e1');
+
+      ui().setCurrentTrayId(b);
+      ui().select(inB.id);
+      store().undo();
+      expect([ui().currentTrayId, ui().selectedIds]).toEqual([a, [inA.id]]);
+      ui().setCurrentTrayId(b);
+      store().redo();
+      expect([ui().currentTrayId, ui().selectedIds]).toEqual([a, [inA.id]]);
+      expect(seedlings().find((s) => s.id === inA.id)?.planEntryId).toBe('e1');
+    });
+
+    it('is the one sown in from a dialog, though another was open', () => {
+      const [a, b] = [addTray(), addTray()];
+      store().sowMany(a, 'basil', 3);
+      expect(ui().currentTrayId).toBe(b);
+      store().undo();
+      expect(ui().currentTrayId).toBe(a);
+    });
+
+    it('stays when a seedling was dragged from it to another, or back', () => {
+      const [a, b] = [addTray(), addTray()];
+      store().sowCell(b, 0, 0, 'basil');
+      const [{ id }] = seedlings();
+      store().moveSeedlingsAcrossTrays([
+        { seedlingId: id, fromTrayId: b, toTrayId: a, toRow: 0, toCol: 0 },
+      ]);
+      store().undo();
+      expect(ui().currentTrayId).toBe(b);
+      ui().setCurrentTrayId(a);
+      store().redo();
+      expect(ui().currentTrayId).toBe(a);
+    });
+
+    it('is the one that was open before a tray was added, and then the added one', () => {
+      const [a] = [addTray(), addTray()];
+      ui().setCurrentTrayId(a);
+      const added = addTray();
+      store().undo();
+      expect(ui().currentTrayId).toBe(a);
+      store().redo();
+      expect(ui().currentTrayId).toBe(added);
+    });
+
+    it('is none when there are none left', () => {
+      addTray();
+      store().undo();
+      expect(where()).toEqual(['nursery', null]);
+    });
+
+    it('stays when the change was in no tray', () => {
+      const [, b] = [addTray(), addTray()];
+      addTray();
+      ui().setCurrentTrayId(b);
+      store().reorderTrays(0, 2);
+      store().undo();
+      expect(ui().currentTrayId).toBe(b);
+    });
+  });
+
+  it('leaves the collection alone', () => {
+    const [tomato, basil] = ['tomato', 'basil'].map((id) => getCultivar(id)!);
+    store().setCollection([tomato]);
+    ui().setAppMode('nursery');
+    addTray();
+    store().setCollection([basil]);
+    store().undo();
+    expect(store().garden.collection).toEqual([basil]);
+    store().redo();
+    expect(store().garden.collection).toEqual([basil]);
+  });
+
+  it('starts afresh when a garden is loaded', () => {
+    addBed();
+    ui().setAppMode('nursery');
+    addTray();
+    addTray();
+    store().undo();
+    store().loadGarden(blankGarden());
+    expect([store().canUndo(), store().canRedo()]).toEqual([false, false]);
+    store().undo();
+    expect([ui().appMode, beds(), trays().length]).toEqual(['nursery', 0, 0]);
   });
 });

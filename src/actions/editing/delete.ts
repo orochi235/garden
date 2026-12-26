@@ -10,6 +10,7 @@ export const deleteAction: ActionDescriptor = {
   shortcut: [{ key: 'Delete' }, { key: 'Backspace' }],
   scope: 'canvas',
   targets: ['selection', 'objects'],
+  transient: true,
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => {
     const sel = useUiStore.getState().selectedIds;

@@ -37,13 +37,23 @@ it('links several plantings in one undo step', () => {
   expect(store().canUndo()).toBe(false);
 });
 
-it('links a seedling, undone in the tray view', () => {
+it('links a seedling, undone from either view', () => {
   store().linkPlants([store().garden.nursery.seedlings[0].id], 'e1');
   expect(links()).toEqual([undefined, undefined, undefined, 'e1']);
-  expect(store().canUndo()).toBe(false);
   useUiStore.getState().setAppMode('nursery');
   store().undo();
   expect(links()[3]).toBeUndefined();
+});
+
+it('links plantings and seedlings together in one undo step', () => {
+  const [{ id }] = plantings();
+  store().linkPlants([id, store().garden.nursery.seedlings[0].id], 'e1');
+  expect(links()).toEqual(['e1', undefined, undefined, 'e1']);
+  store().undo();
+  expect(links()).toEqual([undefined, undefined, undefined, undefined]);
+  expect(store().canUndo()).toBe(false);
+  store().redo();
+  expect(links()).toEqual(['e1', undefined, undefined, 'e1']);
 });
 
 it('marks plantings planted, changes the date, and takes it back, each one undo step', () => {

@@ -1,5 +1,13 @@
+import {
+  createStructure,
+  createZone,
+  numberedLabel,
+  objectLabels,
+  structureTypeLabel,
+} from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { structuresCollide } from '../../utils/collision';
 import type { ActionDescriptor } from '../types';
 
 export const duplicateAction: ActionDescriptor = {
@@ -8,42 +16,43 @@ export const duplicateAction: ActionDescriptor = {
   shortcut: { key: 'd', meta: true },
   scope: 'canvas',
   targets: ['selection'],
+  transient: true,
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => {
-    const ids = useUiStore.getState().selectedIds;
-    const { garden, addStructure, addZone } = useGardenStore.getState();
-    const cellSize = garden.gridCellSizeFt;
+    const { selectedIds, layerLocked, setSelection } = useUiStore.getState();
+    const { garden, checkpoint, applyGardenPatch } = useGardenStore.getState();
+    const { gridCellSizeFt: cellSize } = garden;
+    let { structures, zones } = garden;
+    const nextLabel = (base: string) => numberedLabel(base, objectLabels({ structures, zones }));
 
-    const pastedIds: string[] = [];
-    for (const id of ids) {
+    const copyIds: string[] = [];
+    for (const id of selectedIds) {
       const s = garden.structures.find((st) => st.id === id);
-      if (s) {
-        const offsetX = Math.max(cellSize, s.width);
-        const offsetY = Math.max(cellSize, s.length);
-        addStructure({
+      if (s && !layerLocked.structures) {
+        const copy = createStructure({
           type: s.type,
-          x: s.x + offsetX,
-          y: s.y + offsetY,
+          x: s.x + Math.max(cellSize, s.width),
+          y: s.y + Math.max(cellSize, s.length),
           width: s.width,
           length: s.length,
+          label: nextLabel(structureTypeLabel(s.type)),
         });
-        const newStructures = useGardenStore.getState().garden.structures;
-        pastedIds.push(newStructures[newStructures.length - 1].id);
-        continue;
+        if (structuresCollide(copy, structures)) continue;
+        structures = [...structures, copy];
+        copyIds.push(copy.id);
       }
       const z = garden.zones.find((zn) => zn.id === id);
-      if (z) {
-        addZone({ x: z.x + cellSize, y: z.y + cellSize, width: z.width, length: z.length });
-        const newZones = useGardenStore.getState().garden.zones;
-        pastedIds.push(newZones[newZones.length - 1].id);
+      if (z && !layerLocked.zones) {
+        const { width, length } = z;
+        const at = { x: z.x + cellSize, y: z.y + cellSize };
+        const copy = createZone({ ...at, width, length, label: nextLabel('Zone') });
+        zones = [...zones, copy];
+        copyIds.push(copy.id);
       }
     }
-
-    if (pastedIds.length > 0) {
-      useUiStore.getState().select(pastedIds[0]);
-      for (let i = 1; i < pastedIds.length; i++) {
-        useUiStore.getState().addToSelection(pastedIds[i]);
-      }
-    }
+    if (copyIds.length === 0) return;
+    checkpoint();
+    applyGardenPatch({ structures, zones });
+    setSelection(copyIds);
   },
 };

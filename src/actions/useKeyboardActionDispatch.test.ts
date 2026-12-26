@@ -2,6 +2,7 @@ import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Modal, useEscapeLayer } from '../components/modal/Modal';
+import { createSeedling } from '../model/nursery';
 import { blankGarden, useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { useKeyboardActionDispatch } from './useKeyboardActionDispatch';
@@ -232,7 +233,7 @@ describe('useKeyboardActionDispatch', () => {
     expect(useGardenStore.getState().garden.structures).toHaveLength(1);
   });
 
-  it('auto-checkpoints non-transient actions', () => {
+  it('records one undo step for a delete', () => {
     useGardenStore.getState().addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
     const id = useGardenStore.getState().garden.structures[0].id;
     useUiStore.getState().select(id);
@@ -242,5 +243,53 @@ describe('useKeyboardActionDispatch', () => {
 
     useGardenStore.getState().undo();
     expect(useGardenStore.getState().garden.structures).toHaveLength(1);
+    useGardenStore.getState().undo();
+    expect(useGardenStore.getState().garden.structures).toHaveLength(0);
+  });
+
+  it('records one undo step for duplicating several objects, and none for no copy', () => {
+    const { addStructure, addZone, canUndo, loadGarden, undo } = useGardenStore.getState();
+    const objects = () => {
+      const { structures, zones } = useGardenStore.getState().garden;
+      return [...structures, ...zones];
+    };
+    addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    addStructure({ type: 'pot', x: 10, y: 0, width: 2, length: 2 });
+    addZone({ x: 0, y: 10, width: 4, length: 4 });
+    loadGarden(useGardenStore.getState().garden);
+    const before = objects().map((o) => o.id);
+    useUiStore.getState().setSelection(before);
+    setup();
+    fireKey('d', { metaKey: true });
+    const copies = objects().filter((o) => !before.includes(o.id));
+    expect(copies.map((o) => o.label)).toEqual(['Raised Bed 2', 'Pot 2', 'Zone 2']);
+    expect(useUiStore.getState().selectedIds).toEqual(copies.map((o) => o.id));
+    undo();
+    expect(objects().map((o) => o.id)).toEqual(before);
+    expect(canUndo()).toBe(false);
+
+    // Each copy would land where the last one is.
+    fireKey('d', { metaKey: true });
+    loadGarden(useGardenStore.getState().garden);
+    useUiStore.getState().setSelection(before.slice(0, 2));
+    fireKey('d', { metaKey: true });
+    expect(canUndo()).toBe(false);
+  });
+
+  it('records no undo step for turning what does not turn', () => {
+    const { addStructure, canUndo, garden, loadGarden } = useGardenStore.getState();
+    const seedling = createSeedling({ cultivarId: 'basil', trayId: null, row: null, col: null });
+    loadGarden({ ...garden, nursery: { trays: [], seedlings: [seedling] } });
+    setup();
+    useUiStore.getState().select(seedling.id);
+    fireKey('r');
+    expect(canUndo()).toBe(false);
+
+    addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 2 });
+    loadGarden(useGardenStore.getState().garden);
+    useUiStore.getState().select(useGardenStore.getState().garden.structures[0].id);
+    useUiStore.getState().setLayerLocked('structures', true);
+    fireKey('r');
+    expect(canUndo()).toBe(false);
   });
 });

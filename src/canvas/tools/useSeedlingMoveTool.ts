@@ -287,8 +287,7 @@ function onDragEnd(st: MoveDragState): void {
     const cultivarId = st.scratch.cultivarId!;
     // The fill replaces the dragged seedling, so its link goes to the ones that take its place.
     const { planEntryId } = ss.seedlings.find((s) => s.id === st.scratch.draggedId) ?? {};
-    const opts = { replace: true, planEntryId };
-    gs.clearCell(trayId, st.scratch.anchorFromRow, st.scratch.anchorFromCol);
+    const opts = { replace: true, planEntryId, insteadOf: st.scratch.draggedId ?? undefined };
     const aff = st.scratch.affordance;
     if (aff.kind === 'all') gs.fillTray(trayId, cultivarId, opts);
     else if (aff.kind === 'row') gs.fillRow(trayId, aff.row, cultivarId, opts);
