@@ -182,6 +182,16 @@ describe('uiStore', () => {
       useUiStore.getState().setCurrentTrayId('tray-1');
       expect(useUiStore.getState().currentTrayId).toBe('tray-1');
     });
+
+    it('clears the selection when the current tray changes, and only then', () => {
+      const ui = useUiStore.getState;
+      ui().setCurrentTrayId('tray-1');
+      ui().setSelection(['s1']);
+      ui().setCurrentTrayId('tray-1');
+      expect(ui().selectedIds).toEqual(['s1']);
+      ui().setCurrentTrayId('tray-2');
+      expect(ui().selectedIds).toEqual([]);
+    });
   });
 
   describe('nursery view signals', () => {

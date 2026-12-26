@@ -6,11 +6,12 @@ import { entryFor, type PlantRef, plantName, plantRefs } from '../../model/planL
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
-import { DateField, EntryDateFields } from '../plan/EntryDateFields';
+import { EntryDateFields } from '../plan/EntryDateFields';
 import { sowingNames } from '../plan/jobText';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
 import { NO_PLAN } from '../schedule/usePlacedSchedule';
+import { FinishedDateField } from './FinishedDateField';
 import { NextJobs } from './NextJobs';
 import styles from './PlantPlan.module.css';
 import f from './PropertiesPanel.module.css';
@@ -192,12 +193,12 @@ function Planted({ plants }: { plants: PlantRef[] }) {
       {planted.length > 0 && (
         <div className={styles.row}>
           <span>{some ? `${planted.length} of ${total} planted` : 'Planted'}</span>
-          <DateField
+          <FinishedDateField
             key={planted.join()}
             label="Planted date"
             value={date ?? ''}
             disabled={locked}
-            onChange={(day) => day && markPlanted(planted, day)}
+            onChange={(day) => markPlanted(planted, day)}
           />
         </div>
       )}

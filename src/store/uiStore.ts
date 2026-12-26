@@ -188,6 +188,7 @@ interface UiStore {
   setHighlightOpacity: (opacity: number) => void;
   setShowFootprintCircles: (show: boolean) => void;
   setAppMode: (mode: AppMode) => void;
+  /** Changing the current tray clears the selection, as changing the mode does. */
   setCurrentTrayId: (id: string | null) => void;
   setPalettePointerPayload: (payload: UiStore['palettePointerPayload']) => void;
   bumpNurseryViewResetTick: () => void;
@@ -360,7 +361,8 @@ export const useUiStore = create<UiStore>((set) => ({
   setShowSeedlingWarnings: (show) => set({ showSeedlingWarnings: show }),
   setHighlightOpacity: (opacity) => set({ highlightOpacity: opacity }),
   setShowFootprintCircles: (show) => set({ showFootprintCircles: show }),
-  setCurrentTrayId: (id) => set({ currentTrayId: id }),
+  setCurrentTrayId: (id) =>
+    set((s) => (s.currentTrayId === id ? {} : { currentTrayId: id, selectedIds: [] })),
   setPalettePointerPayload: (payload) => set({ palettePointerPayload: payload }),
   bumpNurseryViewResetTick: () =>
     set((s) => ({ nurseryViewResetTick: s.nurseryViewResetTick + 1 })),

@@ -85,6 +85,27 @@ it('shows only the jobs of seedlings of different cultivars', () => {
   expect(new Set(crops())).toEqual(new Set(['Tomato', 'Basil']));
 });
 
+it("leaves another tray's seedlings when the current tray changes", () => {
+  render(<NurseryPanel />);
+  select(seedlings()[0].id);
+  act(() => useUiStore.getState().setCurrentTrayId(store().garden.nursery.trays[1].id));
+  expect(screen.getByRole('heading', { name: 'Tray 2' })).toBeDefined();
+});
+
+it('stays on a selected seedling dragged to another tray, which is not made current', () => {
+  render(<NurseryPanel />);
+  const { id } = seedlings()[0];
+  const [from, to] = store().garden.nursery.trays;
+  select(id);
+  act(() =>
+    store().moveSeedlingsAcrossTrays([
+      { seedlingId: id, fromTrayId: from.id, toTrayId: to.id, toRow: 0, toCol: 1 },
+    ]),
+  );
+  expect(seedlings().find((s) => s.id === id)?.trayId).toBe(to.id);
+  expect(screen.getByRole('heading', { name: 'Tomato' })).toBeDefined();
+});
+
 it('has nothing to say without a tray', () => {
   act(() => useUiStore.getState().setCurrentTrayId(null));
   render(<NurseryPanel />);

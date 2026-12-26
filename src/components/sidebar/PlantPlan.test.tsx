@@ -185,6 +185,18 @@ describe('a plant in no entry', () => {
 describe('planted', () => {
   const dates = () => garden().plantings.map((p) => p.plantedOn);
   const date = () => screen.getByLabelText<HTMLInputElement>('Planted date');
+  const undo = () => act(() => useGardenStore.getState().undo());
+  /** As a browser does: each key that leaves a whole date in the field sends both events. */
+  function type(...values: string[]) {
+    act(() => date().focus());
+    for (const value of values) {
+      fireEvent.keyDown(date(), { key: '1' });
+      pass(value);
+      fireEvent.change(date());
+    }
+  }
+  /** A date the open calendar passes over. The field gets no keys while it is open. */
+  const pass = (value: string) => fireEvent.input(date(), { target: { value } });
 
   it('marks a plant planted, edits the date, and takes it back', async () => {
     setPlan([TOMATO]);
@@ -196,16 +208,86 @@ describe('planted', () => {
     expect(document.activeElement).toBe(button('Mark as not planted'));
 
     expect(date().value).toBe('2027-05-06');
-    fireEvent.change(date(), { target: { value: '2027-05-01' } });
+    type('2027-05-01');
+    await user.keyboard('{Enter}');
     expect(dates()).toEqual(['2027-05-01', undefined]);
     // Emptying the date isn't how to take it back.
-    fireEvent.change(date(), { target: { value: '' } });
+    type('');
+    await user.tab();
     expect(dates()).toEqual(['2027-05-01', undefined]);
     expect(date().value).toBe('2027-05-01');
 
     await user.click(button('Mark as not planted'));
     expect(garden().plantings[0]).not.toHaveProperty('plantedOn');
     expect(screen.queryByLabelText('Planted date')).toBeNull();
+  });
+
+  describe('typing a date', () => {
+    beforeEach(() => setGarden({ plantedOn: '2027-05-04' }, { plantedOn: '2027-04-01' }));
+    const TWELFTH = ['2027-05-01', '2027-05-12'];
+
+    it.each([
+      ['Enter', () => userEvent.keyboard('{Enter}')],
+      ['Escape', () => userEvent.keyboard('{Escape}')],
+      ['leaving the field', () => userEvent.tab()],
+      ['a click elsewhere', () => userEvent.click(document.body)],
+    ])('saves the last date once, on %s', async (_, finish) => {
+      show(0);
+      type(...TWELFTH);
+      expect(dates()[0]).toBe('2027-05-04');
+      await finish();
+      expect(dates()[0]).toBe('2027-05-12');
+      undo();
+      expect(dates()[0]).toBe('2027-05-04');
+      expect(date().value).toBe('2027-05-04');
+      expect(useGardenStore.getState().canUndo()).toBe(false);
+    });
+
+    it('saves it to the plant it was typed for when another is selected', () => {
+      const { rerender } = render(<Panel which={[0]} />);
+      type(...TWELFTH);
+      rerender(<Panel which={[1]} />);
+      expect(dates()).toEqual(['2027-05-12', '2027-04-01']);
+      expect(date().value).toBe('2027-04-01');
+      undo();
+      expect(dates()).toEqual(['2027-05-04', '2027-04-01']);
+    });
+
+    it('saves it when the panel goes', () => {
+      const { unmount } = render(<Panel which={[0]} />);
+      type(...TWELFTH);
+      unmount();
+      expect(dates()[0]).toBe('2027-05-12');
+    });
+
+    it('saves it before a shortcut, so that undo takes back the typing', () => {
+      show(0);
+      type(...TWELFTH);
+      fireEvent.keyDown(date(), { key: 'Meta', metaKey: true });
+      expect(dates()[0]).toBe('2027-05-12');
+      undo();
+      expect(date().value).toBe('2027-05-04');
+    });
+
+    it('records nothing when the date ends up the same', async () => {
+      show(0);
+      type('2027-05-01', '2027-05-04');
+      await userEvent.tab();
+      expect(useGardenStore.getState().canUndo()).toBe(false);
+    });
+
+    it('saves a date picked from the calendar at once, but not those passed over', () => {
+      show(0);
+      type('2027-05-01');
+      fireEvent.pointerDown(date());
+      pass('2027-05-02');
+      pass('2027-05-09');
+      expect(dates()[0]).toBe('2027-05-04');
+      fireEvent.change(date());
+      expect(dates()[0]).toBe('2027-05-09');
+      undo();
+      expect(dates()[0]).toBe('2027-05-04');
+    });
   });
 
   it('has both controls when only some are planted, each for its own', async () => {

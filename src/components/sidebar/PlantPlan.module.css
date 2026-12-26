@@ -31,8 +31,12 @@
 .row > span {
   flex: 1 1 70px;
 }
-.row > input {
+.row > input,
+.row > .date {
   flex: 0 0 124px;
+}
+.date > input {
+  width: 100%;
 }
 /* The names of sowings need the whole width. */
 .row > select {

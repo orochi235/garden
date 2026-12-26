@@ -128,3 +128,84 @@ test('takes a click on a button that ends a rename', async ({ page }) => {
   await expect(picker.getByRole('option')).toHaveCount(2);
   await expect(picker.getByRole('option', { name: 'Back yard' })).toHaveCount(1);
 });
+
+test('saves a typed planted date once, wherever the gardener goes next', async ({ page }) => {
+  type Stores = {
+    __gardenStore: {
+      getState(): {
+        garden: { plantings: { id: string; plantedOn?: string }[] };
+        markPlanted(ids: string[], date: string): void;
+        undo(): void;
+      };
+    };
+    __uiStore: { getState(): { selectedIds: string[]; setSelection(ids: string[]): void } };
+  };
+  const planted = () =>
+    page.evaluate(
+      () =>
+        (window as unknown as Stores).__gardenStore
+          .getState()
+          .garden.plantings.find((p) => p.id === 'planting-1')?.plantedOn,
+    );
+  const select = (id: string) =>
+    page.evaluate(
+      (id) => (window as unknown as Stores).__uiStore.getState().setSelection([id]),
+      id,
+    );
+  await page.goto('./?fixture=garden-mixed');
+  await page.waitForSelector('[data-canvas-ready="true"]');
+  await page.evaluate(() =>
+    (window as unknown as Stores).__gardenStore
+      .getState()
+      .markPlanted(['planting-1'], '2027-05-04'),
+  );
+  const field = page.getByLabel('Planted date');
+  const type = async (day: string) => {
+    await select('planting-1');
+    const box = (await field.boundingBox())!;
+    await page.mouse.click(box.x + 32, box.y + box.height / 2);
+    await page.keyboard.type(day);
+    await expect(field).toHaveValue(`2027-05-${day}`);
+    expect(await planted()).toBe('2027-05-04');
+  };
+  const undo = async () => {
+    await page.evaluate(() => (window as unknown as Stores).__gardenStore.getState().undo());
+    expect(await planted()).toBe('2027-05-04');
+  };
+
+  await type('12');
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await planted()).toBe('2027-05-04');
+  await expect(field).toHaveValue('2027-05-04');
+
+  await type('12');
+  const canvas = (await page.locator('canvas').first().boundingBox())!;
+  await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + 8);
+  expect(await planted()).toBe('2027-05-12');
+  await undo();
+
+  await type('13');
+  await select('planting-2');
+  await expect.poll(planted).toBe('2027-05-13');
+  await undo();
+
+  await type('14');
+  await page.keyboard.press('Escape');
+  expect(await planted()).toBe('2027-05-14');
+  await undo();
+
+  // Arrow keys in the open calendar pass over dates, and Enter picks one.
+  await select('planting-1');
+  const box = (await field.boundingBox())!;
+  await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
+  await expect(async () => {
+    await page.keyboard.press('ArrowRight');
+    await expect(field).not.toHaveValue('2027-05-04', { timeout: 200 });
+  }).toPass();
+  await page.keyboard.press('ArrowDown');
+  expect(await planted()).toBe('2027-05-04');
+  await page.keyboard.press('Enter');
+  await expect.poll(planted).not.toBe('2027-05-04');
+  expect(await planted()).toBe(await field.inputValue());
+  await undo();
+});
