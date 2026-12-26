@@ -4,25 +4,23 @@
 engine we made and actually connect it to the ui". Then: "assume we're building commercial software here when making
 design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
 
-**State:** all ten tasks of the plan are built and committed on `main`. Tasks 1 to 9 are reviewed; the ledger says
-whether Task 10 is. The build as a whole hasn't been reviewed. None of it is pushed; `git log --oneline @{u}..HEAD`
-lists it. The live site is still the season planner as deployed at `a09c4e6`. With Task 10's code, on 2026-12-26,
-the unit tests (2217), browser tests (44), visual tests (5), build, and lint all passed.
+**State:** the ten tasks of the plan are built and reviewed, the build as a whole is reviewed, and the one round of
+fixes after that review is done, all committed on `main`. The round of fixes hasn't been checked by anyone but the
+agent that made it. None of it is pushed; `git log --oneline @{u}..HEAD` lists it. The live site is still the season
+planner as deployed at `a09c4e6`. At `0206101`, the last commit that changes code, on 2026-12-26, the unit tests
+(2262), browser tests (48), visual tests (5), build, and lint all passed.
 
 **Read first:** the ledger, `.superpowers/sdd/2026-12-25-plan-in-garden/progress.md` (git-ignored, on this machine).
-It has every ruling with its reason, each task's commits, the small findings put off to the end, and the list
-of fixes already decided. `house-rules.md`, `implementer-contract.md`, and `reviewer-contract.md` beside it go to
-every agent.
+It has every ruling with its reason, and each task's commits. Beside it, `final-review.md` is the review of the whole
+build, `final-fix-list.md` is what was to be fixed, and `final-fix-report.md` says what was, by which commit and test.
+`house-rules.md` and `reviewer-contract.md` go to every reviewer.
 
 **Next:**
 
-1. If the ledger doesn't call Task 10 complete, review its commit, "say where each planned crop is, and hand off".
-2. The review of the whole build, `fc85064..HEAD`, by `references/final-review.md` of the skill
-   `superpowers:subagent-driven-development`, on the most capable model. Give the reviewer the ledger's put-off
-   findings to sort.
-3. One round of fixes: what that review finds, and the ledger's "final fix wave" list.
-4. Every test on the fleet, all green in one run.
-5. Ask Mike whether to push. Pushing deploys the site.
+1. A check of the round of fixes, `07c689b..HEAD`, against `final-fix-list.md`.
+2. Tell Mike what is under "Not told to him yet", and ask whether to push. Pushing deploys the site.
+
+What was left out on purpose is in `docs/TODO.md`.
 
 The design is `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Commit on `main`; don't make a worktree
 or a branch.
@@ -48,13 +46,28 @@ He called it "a stupid question" when asked how he would use the feature himself
 - Plants whose footprints only touch no longer count as overlapping.
 - Tab moves on from a control reached by keyboard. After a click it cycles through the garden, as before.
 - The right-hand panel's widths aren't kept over a reload, as before.
-- Select all and paste in the tray view reach the garden out of sight, and redo probably fails on Windows. Both are
-  older, and both get fixed at the end.
+- Select all and paste in the tray view reached the garden out of sight, and redo probably failed on Windows. Both
+  were older, and he was told both would be fixed at the end. They are.
 
-**Not told to him yet:** the flaky saving test pointed to a real bug, older than this build. Someone who left or
-reloaded on a first visit before the default garden arrived never got it. It is fixed: they get it on the next visit.
+**Not told to him yet:**
 
-**Waiting on Mike:** nothing until the fixes are in, then whether to push.
+- The flaky saving test pointed to a real bug, older than this build. Someone who left or reloaded on a first visit
+  before the default garden arrived never got it. It is fixed: they get it on the next visit.
+- On a new page, or after closing a dialog from the keyboard, Tab now moves through the buttons. It used to select
+  things in the garden, so nobody could get to the buttons by keyboard alone. After a click it still selects.
+- In the tray view, Cmd+A selects the seedlings in the tray you're looking at. Paste does nothing there, and Tab
+  moves through the buttons.
+- "Add to plan" still works while the plantings layer is locked, since it changes the plan and not the garden.
+- "Show" for a crop with seedlings in several trays opens the first and selects only the seedlings in it.
+- Beds or trays that share a name are numbered where the plan says where plants are, as in "Small Pot 1" and "Small
+  Pot 2", and "Place…" starts on the selected bed.
+- Cutting and pasting a planted plant still loses its planted date, as he was told. That now counts as a fault to fix.
+- Two older gaps are filed and not fixed: dialogs don't take the keyboard's focus or give it back, and there is no way
+  to select a single seedling by keyboard.
+- After the push, a tab that was already open runs the old version until it is reloaded. If it saves the garden, the
+  links to the plan and the planted dates are lost.
+
+**Waiting on Mike:** whether to push, once the fixes are checked.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
