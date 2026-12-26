@@ -1,6 +1,6 @@
 # The season plan in the garden and tray views
 
-**Status:** draft, waiting on Mike
+**Status:** reviewed for gaps, waiting on Mike's approval
 **Date:** 2026-12-25
 
 ## Intent
@@ -19,16 +19,16 @@ Left, garden view                    Right, a bed selected
 │   transplant May 4     [Place…] │  │  Apr 27  harden off Tomato (4)  │
 │ Basil           not placed      │  │  May 4   transplant Tomato (4)  │
 │   transplant May 11    [Place…] │  │  Jun 15  sow Basil (6)          │
-│ Basil           6 in Bed 2      │  │ [Full schedule]                 │
+│ Basil           6 planned, Bed 2│  │ [Full schedule]                 │
 │   sow Jun 15           [Place…] │  └─────────────────────────────────┘
 │ 3 crops here aren't in the plan │
 │                      [Add them] │  Right, a plant selected
 ├─ Structures ────────────────────┤  ┌─ Tomato, Roma ──────────────────┐
 │ …                               │  │ Planned as [Transplant May 4 ▾] │
 └─────────────────────────────────┘  │ Transplant [2027-05-04]         │
-                                     │ Changes all 16 planned with it  │
+                                     │ Changes the whole sowing        │
 Plan screen card                     └─────────────────────────────────┘
-  Tomato, Roma   12 in Tray 1 · 4 in Raised Bed 2   [Show]
+  Tomato, Roma   12 in Tray 1 · 4 planned in Raised Bed 2   [Show]
 ```
 
 ## Goals
@@ -43,9 +43,11 @@ Plan screen card                     └─────────────�
 
 In the order they would come next:
 
-1. Ticking off jobs as done.
+1. Ticking off jobs one by one. Sowing in a tray and planting in a bed are recorded; ordering and hardening
+   off aren't.
 2. The garden on a chosen date, so one bed can hold peas and then tomatoes. It needs harvest dates, which
-   the timing data doesn't have. Links to plan entries are what it would build on.
+   the timing data doesn't have. Links and planting dates are what it would build on. Until then, starting a
+   new year means clearing a bed or marking it not planted.
 3. How many plants to grow, and choosing beds automatically.
 4. Undo for edits to the plan itself. They have none today.
 
@@ -55,6 +57,7 @@ In the order they would come next:
   nothing of beds or trays.
 - A dialog on every drop.
 - A plant that is in both a tray and a bed, or in neither, after an undo.
+- A "Next" list that asks for work already done, or drops work that is still due.
 
 ## Approaches
 
@@ -82,6 +85,21 @@ So links are never repaired or cleared. Selecting last year's plan, deleting an 
 in a browser without its plan falls back to rule 2 or 3, and going back restores the link. A plant in no
 entry still gets dates by the plan's climate, as today.
 
+**A copied plan keeps its entry ids.** `copyPlanToYear` gives entries new ones today, which would merge two
+sowings of one cultivar every new year. Entry ids need only be unique within a plan.
+
+## Planned and planted
+
+A plant in a bed today can mean "goes here" or "is growing here". `Planting` gains `plantedOn?: string`, an
+ISO date, saved like the link. Without it the plant is **planned**, which is what every plant saved before this
+becomes: its dates stay as they are now. With it the plant is **planted**, and nothing is due for it.
+
+- Moving a seedling into a bed sets it to today.
+- "Mark as planted", on selected plants or a whole bed, sets it for plants sown there or bought. It is editable
+  in the plant's panel, and "Mark as not planted" clears it. Each is an undo step.
+- Copies, pastes, and clones are planned, whatever they were copied from.
+- The canvas draws both alike. The panel, the plan section, and the plan's cards say which is which.
+
 ## Placing planned crops
 
 A section named for the current plan sits at the top of both left palettes, above what is there now, and
@@ -92,8 +110,11 @@ entries started indoors.
   what it places. In the tray view, clicking a row arms it, as clicking a cultivar does.
 - **"Place…"** opens a dialog: which bed (or tray), and how many. It says how many fit. It fills free
   positions in reading order at the crop's spacing, as one undo step. This is the keyboard route.
+- **What the garden view places is planned.** A row whose crop has seedlings also has "Plant out…", which moves
+  those instead (see "From tray to bed").
 - **Placing from the ordinary palette** links to the plan's entry when there is exactly one for that
-  cultivar, and otherwise leaves the plant unlinked. It never asks.
+  cultivar, and otherwise leaves the plant unlinked. In a tray, only entries started indoors count. It never
+  asks.
 - **"N crops here aren't in the plan. Add them"** counts cultivars in the garden and trays that have no entry,
   and adds one entry for each.
 - An entry whose cultivar this garden doesn't have, a custom one from another file, is listed with the
@@ -119,9 +140,25 @@ with a count, and "Full schedule" for the views that exist today.
 | Nothing, tray view | the current tray |
 | A plant or seedling | that plant |
 
-A job is listed until its window ends. Past its date but inside its window it reads "by May 18". Orders keep
-the "Order now" rule. A seedling in a tray has been sown, so its list starts at hardening off; the full
-schedules keep every step.
+**What counts as done:**
+
+- Nothing is due for a planted plant.
+- A seedling has been ordered and sown, so its list starts at hardening off.
+- A seedling and a planned plant of one entry are the same plant at two stages. So an entry's ordering and sowing
+  are due only while it has fewer seedlings than planned plants, for the difference, and its hardening off and
+  transplanting are counted once, for whichever number is larger. A bed's list never counts more plants than
+  it has planned.
+
+**When a job leaves the list:** after its window ends or its own date passes, whichever is later, so a date set
+by hand past the window still shows. Hardening off stays as long as its transplant does. Past its own date, a job
+gives its deadline: "by May 18", the end of its window, or "before transplanting" for hardening off. Orders keep
+the "Order now" rule. The plan section's "next job" follows the same rules. The full schedules keep every step.
+
+**A seedling is always dated as started indoors,** whatever its entry's method, using the entry's outdoor date if
+one is set. If the crop has no indoor timing, the list says "No indoor timing for this crop" and gives no jobs.
+
+**The right-hand panel opens in the tray view.** Today entering that view closes it. Each view keeps its own width,
+and either can still be dragged shut.
 
 ## One plant
 
@@ -130,23 +167,27 @@ Selecting a planting, or a seedling, which has no panel today, shows:
 - **Planned as:** the entry it belongs to. The menu holds the plan's entries for that cultivar, told apart by
   date, and picking one sets the link. With no entry, "Not in your plan" and an "Add to plan" button.
 - **Date and method,** editable with the same controls as the plan's card. They change the entry, and the
-  panel says how many plants that covers when it is more than one.
+  panel says so when other plants belong to it.
+- **Planted:** the date for a planted one, or "Mark as planted". Plantings only.
 
 With several plants of one cultivar selected, "Planned as" applies to all of them.
 
 ## From tray to bed
 
-"Plant out…" appears on selected seedlings and, for a whole tray, in its panel. It opens the "Place…"
-dialog with the beds. Seedlings that fit become plantings with the same cultivar, label, and link, and their
-cells become empty. If only some fit, the dialog says how many before anything moves, and the rest stay.
-Afterward a message says "12 planted in Raised Bed 2", with "Show" and "Undo".
+"Plant out…" appears on selected seedlings, in the current tray's panel for the whole tray, and in the garden
+view's plan section for an entry's seedlings, oldest tray first. It opens the "Place…" dialog with the beds. The
+seedlings become planted, with the same cultivar, label, and link, and their cells become empty. In the chosen bed
+they first take the places of planned plants of the same entry, and then free positions. If only some fit, the
+dialog says how many before anything moves, and the rest stay. Afterward a message says "12 planted in Raised
+Bed 2", with "Show" and "Undo".
 
 If the plantings layer is locked, the button is disabled and says so.
 
-The garden and tray views have separate undo histories. A move is one step in each. Undoing it from either
-view undoes the whole move, and leaves later edits in the other view alone. If a cell has been resown
-since, its seedling goes to the nearest free cell of that tray; if there is none, or the tray is gone, undo
-changes nothing and says why. Redo follows the same rules.
+**One undo history for both views.** Today the garden and trays each have their own, and a move crosses both. With
+two, undoing a move after a later edit in the other view can leave a plant in both places or neither. So they
+become one, in the order things were done. Undoing or redoing a change made in the other view switches to that
+view, so nothing changes out of sight. The collection stays out of undo, as now. The change is visible: undo in
+the garden can now take back tray work, where it used to skip it.
 
 ## Plan screen
 
@@ -156,30 +197,32 @@ ask; the card has already said where they are.
 
 ## Work this touches
 
-- `packages/planner`: nothing, unless a step needs to say when its window ends in a new way.
-- Model and storage: `planEntryId` on both types, the scene converters, loading, copy and paste.
+- `packages/planner`: a copied plan keeps its entry ids.
+- Model and storage: `planEntryId` on both types, `plantedOn` on plantings, the scene converters, loading,
+  copy and paste.
 - `schedulePlacedPlants` matches through the new function, so the existing schedules follow links too.
-- Store: placing with a link, placing many, and the move with its undo.
+- Store: one undo history, placing with a link, placing many, marking as planted, and the move.
 - Screens: both palettes, the properties panel, the plan card, and the dialog.
 
 ## Order of work
 
 Each step leaves the app deployable.
 
-1. The link, the matching function, and saving. Existing schedules follow links.
+1. The link, `plantedOn`, the matching function, copied entry ids, and saving. Existing schedules follow links.
 2. The palette section, and placing by drag.
-3. "Next" and the plant panel.
+3. "Next", the plant panel, "Mark as planted", and the panel in the tray view.
 4. The "Place…" dialog.
-5. Tray to bed, with undo.
+5. One undo history, then tray to bed.
 6. The plan card's placement line.
 
 ## Testing
 
-Unit tests cover matching, a save and load of the link, and undo of a move from both views, with later edits
-in the other. Browser tests cover dragging a planned crop to a bed, sowing one in a tray, planting a tray
-out and undoing it, and doing the last by keyboard alone.
+Unit tests cover matching, a save and load of both fields, what "Next" counts and when jobs leave it, copying a plan
+with two sowings of one cultivar, and undo and redo of a move from both views, with edits in either after it. Browser
+tests cover dragging a planned crop to a bed, sowing one in a tray, planting a tray out and undoing it, and doing
+the last by keyboard alone.
 
 ## Left to the builder
 
-Component layout, styling to match the current sidebars, how the two undo histories are joined for a move,
+Component layout, styling to match the current sidebars, how the one undo history stores its steps,
 and the exact wording of messages not quoted here.

@@ -10,12 +10,13 @@ leftovers (tabs that follow each other's garden, a reset that gives way to chang
 alone, one rule for cultivar ids, and calendar windows drawn as one bar a week). The unit, browser, and visual tests,
 the build, and lint passed on that commit before the push.
 
-**Next:** carry on the design session for linking plan entries to beds and trays. Nothing is built or written up yet.
+**Next:** once Mike approves `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`, write its plan with
+`superpowers:writing-plans`. Nothing is built yet.
 
 **Waiting on Mike:**
 
-- Linking plan entries to beds and trays: he agreed on 2026-12-25 to design it. The design session has started, and the
-  first question is what he wants the link to do for him.
+- Approving that design. He said to connect the scheduling engine to the UI, and to assume commercial software when
+  making design assumptions. The design settles its open points on that basis.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
