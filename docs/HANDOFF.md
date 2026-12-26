@@ -19,10 +19,9 @@ Built in one session, task by task, with a fresh reviewer at the end and no agen
 is part done; 5 to 9 are not begun. `git log --oneline 0fb9642..` shows what has landed.
 
 **Task 2, the harvest numbers,** is sourced by four agents, whose tables and quotes are in
-`.superpowers/sdd/2026-12-26-garden-on-a-date/evidence-*.md` (git-ignored, on this machine), with the brief beside them. Fruits,
-squash, and legumes, roots and alliums, and greens and herbs are finished. The other vegetables and flowers were still being
-sourced when this was written: if `evidence-vegetables-flowers.md` is missing or says "in progress", source that table again from
-the brief. None is checked or entered yet. The plan says to check three records from each against their pages first, and the whole table if one is wrong. Until then
+`.superpowers/sdd/2026-12-26-garden-on-a-date/evidence-*.md` (git-ignored, on this machine), with the brief beside them. All four
+are finished, and none is checked or entered yet. Two or three of the agents shared `/tmp/harv` and overwrote some of each other's
+files for a while, so check quotes against the live pages and not against saved copies. The plan says to check three records from each against their pages first, and the whole table if one is wrong. Until then
 every crop with no `ends` reads as staying. Tests don't depend on the real numbers: `src/testing/knownEndings.ts` gives four crops
 fixed ones.
 
@@ -37,6 +36,8 @@ Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
 - Spinach, mustard, and bok choy started indoors take their number from seed less the 10 to 14 days they spend in trays, the way
   Oklahoma State counts it. The sourced ones made transplants slower than seed.
 - Cilantro started indoors has no sourced number and goes in `HARVEST_GAPS`. So does arugula's length of harvest.
+- Artichoke and Brussels sprouts keep the agents' endings, `stays` and `picked`. Sunflower is `picked`, which fits single-stem kinds.
+- Sweet corn started indoors uses the one farm's days, less the time in trays. Its comment should say so.
 - Watermelon's length of harvest comes from variety trials, the weakest number in the tables. Say so in its comment.
 
 **Decided while building it, and not yet told to him:**
