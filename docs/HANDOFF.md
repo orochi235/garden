@@ -11,31 +11,18 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
    bring you a design to approve before building anything", and he answered "yes to both", the other being the push.
 
 **State:** steps 1 and 2 are done, and pushed on 2026-12-26 at `220ae55` with his yes. That yes was for that push:
-ask before the next one, since pushing deploys the site. Step 3 is at the design stage, with nothing built.
+ask before the next one, since pushing deploys the site. Step 3 has a written design, with nothing built.
 
-**Next:** he was shown the approaches below, with the first recommended, and asked which. Once he picks, write the design
-in `docs/superpowers/specs/`, get his approval, then plan and build.
+**Next:** get his approval of the design, `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`, then plan it
+(superpowers:writing-plans) and build it. Build nothing before he approves.
 
-1. **One garden, and each plant has a time in the ground (recommended).** It starts on its planted date, or the date its
-   sowing is planned for. It ends when the gardener marks it finished, or by the crop's harvest dates, or at first frost
-   for a crop that frost kills. A perennial stays.
-2. **A separate layout for each season,** as tabs. No harvest data, but a tomato that spans two has to be in both, and
-   there is no "Jul 10".
-3. **The first, with end dates typed by hand** and no harvest data. Much less work, but nothing ends until it is typed.
+He was shown three approaches and asked which. His next message was "resume", which picked none, so the design was
+written for the recommended one: one garden, where each plant has a time in the ground. He was told so, and that a layout
+for each season, or end dates typed only by hand, are still open to him. A reviewer read the design as its builder, and the
+seven questions that raised are settled in it.
 
-What the first needs, from reading the code:
-
-- **Harvest data** for about 70 crops in `packages/planner/src/crops`: days from the outdoor date to first harvest, and how
-  long picking lasts. Nothing in the repo has any. Source it by the 19 rules in the season planner's plan, Task 5. This is
-  most of the work.
-- **Space by time.** `freePositions` and `planOut` (`src/model/bedSpace.ts`), `computeOccupancy` and `canPlaceFootprint`
-  (`src/model/cellOccupancy.ts`), and `addPlanting` all take every plant in a bed as there at once. They must compare only
-  plants whose times overlap, or tomatoes after peas show as a clash and "Place…" says the bed is full. "single",
-  "grid", and "snap points" layouts give slots by a plant's position in the list, so they need the same.
-- **Finished** is a new date on `Planting`, handled wherever `plantedOn` is: `src/scene/gardenConverters.ts`,
-  `src/scene/gardenScene.ts`, `src/utils/file.ts`, and copies, which start without it.
-- **The view** shows the whole season, as now, until a date is picked. If it opened on today, a garden planned in
-  winter would look empty. What a date hides must not be selectable or stay selected.
+Found while writing it: only about 36 of the 70 crops need harvest numbers. The others stay until the gardener says, or end at
+first frost.
 
 **Decided on 2026-12-26 for step 2,** ticking off orders and hardening off, and told to him. The rules are in
 `docs/behavior.md`, "Season plan":
