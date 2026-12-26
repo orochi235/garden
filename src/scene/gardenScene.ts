@@ -71,7 +71,14 @@ export type GardenNodeData =
       layout: Layout | null;
       pattern: string | null;
     }
-  | { kind: 'planting'; cultivarId: string; label: string; icon: string | null };
+  | {
+      kind: 'planting';
+      cultivarId: string;
+      label: string;
+      icon: string | null;
+      planEntryId?: string;
+      plantedOn?: string;
+    };
 
 export type GardenScene = Scene<GardenNodeData, GardenLayer, GardenPose>;
 export type GardenAddNodeSpec = AddNodeSpec<GardenNodeData, GardenLayer, GardenPose>;

@@ -1,3 +1,4 @@
+import { isDate } from '@eric/planner';
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import type { Cultivar } from '../model/cultivars';
 import { getBuiltinCultivar } from '../model/cultivars';
@@ -111,13 +112,24 @@ export function deserializeGarden(json: string): Garden {
     const { scene: serialized, nursery, ...base } = data;
     const scene = createGardenScene([]);
     scene.loadState(upgradeGardenSave(serialized));
-    return { ...sceneToGarden(scene, base as GardenBase), nursery };
+    return dropBadPlanFields({ ...sceneToGarden(scene, base as GardenBase), nursery });
   }
 
   // Legacy (garden-array) format.
   migrateLayoutsToCellGrid(data as Garden);
   snapPlantingsToCellGrid(data as Garden);
-  return data as Garden;
+  return dropBadPlanFields(data as Garden);
+}
+
+/** Removes a plan entry or planting date that isn't one. */
+function dropBadPlanFields(garden: Garden): Garden {
+  for (const p of [...garden.plantings, ...(garden.nursery.seedlings ?? [])]) {
+    if (typeof p.planEntryId !== 'string' || !p.planEntryId) delete p.planEntryId;
+  }
+  for (const p of garden.plantings) {
+    if (typeof p.plantedOn !== 'string' || !isDate(p.plantedOn)) delete p.plantedOn;
+  }
+  return garden;
 }
 
 const DEFAULT_CELL_SIZE_FT = 1 / 6; // 2 inches

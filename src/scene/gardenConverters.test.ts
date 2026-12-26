@@ -326,3 +326,29 @@ describe('gardenToSerializedScene', () => {
     expect(out.structures.find((s) => s.id === 's1')).toMatchObject({ x: 1, y: 1 });
   });
 });
+
+describe('plan entries and planting dates', () => {
+  function garden() {
+    const g = createGarden({ name: 'g', widthFt: 10, lengthFt: 10 });
+    g.structures = [struct({ id: 's1' })];
+    g.plantings = [
+      plant({ id: 'p1', parentId: 's1', planEntryId: 'e1', plantedOn: '2027-05-04' }),
+      plant({ id: 'p2', parentId: 's1' }),
+    ];
+    return g;
+  }
+
+  it("keeps a planting's plan entry and planting date through the scene", () => {
+    const g = garden();
+    const back = sceneToGarden(createGardenScene(gardenToScene(g)), splitBase(g));
+    expect(back.plantings[0]).toMatchObject({ planEntryId: 'e1', plantedOn: '2027-05-04' });
+    expect(back.plantings[1]).not.toHaveProperty('planEntryId');
+    expect(back.plantings[1]).not.toHaveProperty('plantedOn');
+  });
+
+  it('puts no key for an absent field in a scene node', () => {
+    const [, , bare] = gardenToSerializedScene(garden()).nodes;
+    expect(bare.data).not.toHaveProperty('planEntryId');
+    expect(bare.data).not.toHaveProperty('plantedOn');
+  });
+});

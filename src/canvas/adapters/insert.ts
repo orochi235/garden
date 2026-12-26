@@ -139,6 +139,7 @@ export function createInsertAdapter(): GardenInsertAdapter {
                 x: worldX - container.x,
                 y: worldY - container.y,
                 cultivarId: p.cultivarId,
+                planEntryId: p.planEntryId,
               }),
             );
           } else {
@@ -148,6 +149,7 @@ export function createInsertAdapter(): GardenInsertAdapter {
                 x: p.x + offset.dx,
                 y: p.y + offset.dy,
                 cultivarId: p.cultivarId,
+                planEntryId: p.planEntryId,
               }),
             );
           }

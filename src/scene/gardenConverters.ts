@@ -130,7 +130,14 @@ export function gardenToScene(garden: Garden): GardenAddNodeSpec[] {
       layer: 'plantings',
       pose: plantingPose(p),
       parent: asNodeId(p.parentId),
-      data: { kind: 'planting', cultivarId: p.cultivarId, label: p.label, icon: p.icon },
+      data: {
+        kind: 'planting',
+        cultivarId: p.cultivarId,
+        label: p.label,
+        icon: p.icon,
+        ...(p.planEntryId !== undefined && { planEntryId: p.planEntryId }),
+        ...(p.plantedOn !== undefined && { plantedOn: p.plantedOn }),
+      },
     });
   }
 
@@ -244,6 +251,8 @@ export function sceneToGarden(scene: GardenScene, base: GardenBase): Omit<Garden
         y: pose.y,
         label: data.label,
         icon: data.icon,
+        ...(data.planEntryId !== undefined && { planEntryId: data.planEntryId }),
+        ...(data.plantedOn !== undefined && { plantedOn: data.plantedOn }),
       });
     }
   }

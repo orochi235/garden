@@ -151,6 +151,7 @@ Running list of intended application behaviors.
   coordinates. (Pre-Phase-3, plantings were silently dropped from clipboard
   contents.)
 - Repeated pastes cascade by one grid cell down-right per paste.
+- A pasted or alt-dragged plant is planned, not planted, whatever it was copied from, and belongs to the same sowing in the season plan.
 
 ## Selection rides on history (2026-05-01)
 
@@ -300,7 +301,7 @@ Running list of intended application behaviors.
 - The 📅 button, or "Plan a season" in the welcome dialog, opens the Plan screen. With no plans, one is created, so deleting the last plan leaves a fresh one.
 - Plans are saved in the browser, apart from the garden file. "Download" saves the current one as a `.plan` file, and "Open" adds a plan from a file and selects it.
 - A plan file, or a stored plan, with repeated entry ids gets new ids for the repeats, and one that gives frost dates to a frost-free or any-month climate is read as seasonal.
-- The toolbar also picks among plans, renames or deletes one (deleting asks first), starts a new one, and copies one to the next year: same climate, crops, and methods, without the dates set by hand.
+- The toolbar also picks among plans, renames or deletes one (deleting asks first), starts a new one, and copies one to the next year: same climate, crops, and methods, without the dates set by hand. Two sowings of one crop stay two in the copy, and a plant that belongs to one of them still does.
 - A new plan is for the coming spring: this year through June, and next year from July. In the south it is this year through November, and next year in December.
 - A new plan starts out northern. Changing its hemisphere moves it to that hemisphere's default year, and changing it back moves it back, unless the gardener chose the year or a crop has a date set by hand. A year counts as chosen once it is typed, once the plan is a copy to a new year, or when a hemisphere change finds it isn't the old hemisphere's default.
 - A plan still named "<year> plan" is renamed when its year changes. A name typed by hand stays.

@@ -431,3 +431,68 @@ describe('files and the custom cultivars of the garden that is open', () => {
     }
   });
 });
+
+describe('plan entries and planting dates', () => {
+  function planned(): Garden {
+    const garden = createGarden({ name: 'g', widthFt: 10, lengthFt: 10 });
+    garden.structures = [struct({ id: 's1' })];
+    garden.plantings = [
+      plant({ id: 'p1', parentId: 's1', planEntryId: 'e1', plantedOn: '2027-05-04' }),
+      plant({ id: 'p2', parentId: 's1', x: 2 }),
+    ];
+    garden.nursery.seedlings = [
+      { ...createSeedling({ cultivarId: 'tomato' }), planEntryId: 'e2' },
+      createSeedling({ cultivarId: 'tomato' }),
+    ];
+    return garden;
+  }
+
+  /** The garden as each format holds it, with `fields` put on its first plant and seedling. */
+  function saved(format: 'scene' | 'array', fields: Record<string, unknown>): string {
+    const garden = planned();
+    const data = JSON.parse(serializeGarden(garden));
+    if (format === 'scene') {
+      Object.assign(data.scene.nodes[1].data, fields);
+    } else {
+      delete data.scene;
+      data.structures = garden.structures;
+      data.zones = [];
+      data.plantings = garden.plantings.map((p, i) => (i === 0 ? { ...p, ...fields } : p));
+    }
+    Object.assign(data.nursery.seedlings[0], fields);
+    return JSON.stringify(data);
+  }
+
+  it('saves and loads plan entries and planting dates', () => {
+    const json = serializeGarden(planned());
+    const back = deserializeGarden(json);
+    expect(back.plantings[0]).toMatchObject({ planEntryId: 'e1', plantedOn: '2027-05-04' });
+    expect(back.nursery.seedlings[0].planEntryId).toBe('e2');
+    expect(back.plantings[1]).not.toHaveProperty('planEntryId');
+    expect(back.plantings[1]).not.toHaveProperty('plantedOn');
+    expect(back.nursery.seedlings[1]).not.toHaveProperty('planEntryId');
+    expect(back.version).toBe(1);
+  });
+
+  it('loads them from the older array format', () => {
+    const back = deserializeGarden(saved('array', {}));
+    expect(back.plantings[0]).toMatchObject({ planEntryId: 'e1', plantedOn: '2027-05-04' });
+    expect(back.nursery.seedlings[0].planEntryId).toBe('e2');
+  });
+
+  describe.each(['scene', 'array'] as const)('in the %s format', (format) => {
+    it.each([42, '', null, {}])('drops a plan entry of %j', (bad) => {
+      const back = deserializeGarden(saved(format, { planEntryId: bad }));
+      expect(back.plantings[0]).not.toHaveProperty('planEntryId');
+      expect(back.nursery.seedlings[0]).not.toHaveProperty('planEntryId');
+    });
+
+    it.each(['2027-02-30', 'soon', 20270504, '', null])(
+      'loads a planting date of %j as planned',
+      (bad) => {
+        const back = deserializeGarden(saved(format, { plantedOn: bad }));
+        expect(back.plantings[0]).not.toHaveProperty('plantedOn');
+      },
+    );
+  });
+});

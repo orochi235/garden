@@ -76,6 +76,10 @@ export interface Planting {
   y: number;
   label: string;
   icon: string | null;
+  /** The season plan entry this plant belongs to. */
+  planEntryId?: string;
+  /** ISO date. A plant without one is planned, not yet in the ground. */
+  plantedOn?: string;
 }
 
 export interface Garden {
@@ -250,6 +254,9 @@ export function createPlanting(opts: {
   x: number;
   y: number;
   cultivarId: string;
+  planEntryId?: string;
+  plantedOn?: string;
+  label?: string;
 }): Planting {
   const cultivar = getCultivar(opts.cultivarId);
   return {
@@ -258,8 +265,10 @@ export function createPlanting(opts: {
     cultivarId: opts.cultivarId,
     x: opts.x,
     y: opts.y,
-    label: cultivar?.name ?? opts.cultivarId,
+    label: opts.label ?? cultivar?.name ?? opts.cultivarId,
     icon: null,
+    ...(opts.planEntryId !== undefined && { planEntryId: opts.planEntryId }),
+    ...(opts.plantedOn !== undefined && { plantedOn: opts.plantedOn }),
   };
 }
 

@@ -110,7 +110,7 @@ describe('copyPlanToYear', () => {
     return () => `new${++n}`;
   };
 
-  it('copies with new ids and no overrides, and leaves the original alone', () => {
+  it('copies under a new plan id with the same entry ids and no overrides, and leaves the original alone', () => {
     const plan = samplePlan();
     const copy = copyPlanToYear(plan, 2028, counter());
     expect(copy).toEqual({
@@ -122,12 +122,13 @@ describe('copyPlanToYear', () => {
       climate,
       orderLeadWeeks: 5,
       entries: [
-        { id: 'new2', cultivarId: 'brandywine', cropId: 'tomato' },
-        { id: 'new3', cultivarId: 'nantes', cropId: 'carrot', method: 'direct' },
-        { id: 'new4', cultivarId: 'music', cropId: 'garlic' },
+        { id: 'e1', cultivarId: 'brandywine', cropId: 'tomato' },
+        { id: 'e2', cultivarId: 'nantes', cropId: 'carrot', method: 'direct' },
+        { id: 'e3', cultivarId: 'music', cropId: 'garlic' },
       ],
     });
     expect(copy.entries[0]).not.toHaveProperty('outdoorDate');
+    expect(copy.entries[0]).not.toBe(plan.entries[0]);
     expect(copy.climate).not.toBe(plan.climate);
     expect(plan).toEqual(samplePlan());
   });

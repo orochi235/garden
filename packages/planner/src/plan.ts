@@ -90,7 +90,8 @@ export function copyPlanToYear(plan: Plan, year: number, newId: () => string): P
     year: planYear(year),
     yearChosen: true,
     climate: { ...plan.climate },
-    entries: plan.entries.map(({ outdoorDate: _, ...entry }) => ({ ...entry, id: newId() })),
+    // Entry ids stay, so plants linked to a sowing stay linked to it.
+    entries: plan.entries.map(({ outdoorDate: _, ...entry }) => ({ ...entry })),
   };
 }
 

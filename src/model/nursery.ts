@@ -35,6 +35,8 @@ export interface Seedling {
   col: number | null;
   /** Optional user-set override for the cell label. */
   labelOverride: string | null;
+  /** The season plan entry this seedling belongs to. */
+  planEntryId?: string;
 }
 
 export interface NurseryState {
@@ -101,6 +103,7 @@ export function createSeedling(opts: {
   trayId?: string | null;
   row?: number | null;
   col?: number | null;
+  planEntryId?: string;
 }): Seedling {
   return {
     id: generateId(),
@@ -109,6 +112,7 @@ export function createSeedling(opts: {
     row: opts.row ?? null,
     col: opts.col ?? null,
     labelOverride: null,
+    ...(opts.planEntryId !== undefined && { planEntryId: opts.planEntryId }),
   };
 }
 
