@@ -4,7 +4,7 @@ import styles from './PlantPlan.module.css';
 
 /**
  * A `DateField` that reports each edit once, when it is finished, so that each is one undo step. A
- * date picked from the calendar is reported at once. A typed one waits for Enter, Escape, a
+ * date picked from a calendar opened by a click or Space is reported at once. A typed one waits for Enter, Escape, a
  * shortcut, or the field being left or removed, since typing 12 passes through 1.
  */
 export function FinishedDateField({
@@ -27,6 +27,10 @@ export function FinishedDateField({
       held.current = undefined;
       if (date) report.current(date);
     };
+    // This comes before `DateField` reports a whole date, and it reports nothing for part of one.
+    const onInput = (e: Event) => {
+      if ((e.target as HTMLInputElement).value !== held.current) held.current = undefined;
+    };
     const onKeyDown = (e: KeyboardEvent) => {
       typing = e.key !== ' '; // Space opens the calendar.
       // A shortcut may be undo, which is to take back this edit and not the one before.
@@ -39,11 +43,13 @@ export function FinishedDateField({
     const onPicked = () => {
       if (!typing) finish();
     };
+    span.addEventListener('input', onInput);
     span.addEventListener('keydown', onKeyDown);
     span.addEventListener('pointerdown', onPointerDown);
     span.addEventListener('change', onPicked);
     span.addEventListener('focusout', finish);
     return () => {
+      span.removeEventListener('input', onInput);
       span.removeEventListener('keydown', onKeyDown);
       span.removeEventListener('pointerdown', onPointerDown);
       span.removeEventListener('change', onPicked);

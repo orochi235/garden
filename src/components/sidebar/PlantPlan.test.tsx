@@ -276,6 +276,28 @@ describe('planted', () => {
       expect(useGardenStore.getState().canUndo()).toBe(false);
     });
 
+    it('forgets a date that the field no longer holds', async () => {
+      show(0);
+      // 1 and then Backspace, in the day.
+      type('2027-05-01');
+      Object.defineProperty(date(), 'validity', {
+        value: { badInput: true },
+        configurable: true,
+      });
+      pass('');
+      await userEvent.tab();
+      expect(dates()[0]).toBe('2027-05-04');
+      expect(useGardenStore.getState().canUndo()).toBe(false);
+    });
+
+    it('forgets it once the year is being typed over, too', async () => {
+      show(0);
+      type('2027-05-01');
+      pass('0002-05-01');
+      await userEvent.tab();
+      expect(dates()[0]).toBe('2027-05-04');
+    });
+
     it('saves a date picked from the calendar at once, but not those passed over', () => {
       show(0);
       type('2027-05-01');

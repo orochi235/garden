@@ -194,6 +194,17 @@ test('saves a typed planted date once, wherever the gardener goes next', async (
   expect(await planted()).toBe('2027-05-14');
   await undo();
 
+  // Typing 1 makes a whole date, and Backspace leaves none, so there is none to save.
+  await select('planting-1');
+  const day = (await field.boundingBox())!;
+  await page.mouse.click(day.x + 32, day.y + day.height / 2);
+  await page.keyboard.type('1');
+  await expect(field).toHaveValue('2027-05-01');
+  await page.keyboard.press('Backspace');
+  await expect(field).toHaveValue('');
+  await page.mouse.click(canvas.x + canvas.width / 2, canvas.y + 8);
+  expect(await planted()).toBe('2027-05-04');
+
   // Arrow keys in the open calendar pass over dates, and Enter picks one.
   await select('planting-1');
   const box = (await field.boundingBox())!;
