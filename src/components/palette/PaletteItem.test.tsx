@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { useUiStore } from '../../store/uiStore';
-import { PlantingLeafRow } from './PaletteItem';
+import { PlantingChildRow, PlantingLeafRow } from './PaletteItem';
 import type { PaletteEntry } from './paletteData';
 
 beforeAll(() => {
@@ -88,5 +88,35 @@ describe('PlantingLeafRow arming', () => {
     const { container } = render(<PlantingLeafRow entry={entry} onDragBegin={() => {}} />);
     fireEvent.click(container.firstChild as HTMLElement);
     expect(useUiStore.getState().armedCultivarId).toBe('tomato');
+  });
+
+  it.each([
+    { name: 'top-level row', Row: PlantingLeafRow },
+    { name: 'row in a group', Row: PlantingChildRow },
+  ])('disarms the row clicked, not another sowing of its cultivar ($name)', ({ Row }) => {
+    useUiStore.getState().setAppMode('nursery');
+    const rows = [entry, { ...entry, planEntryId: 'e1' }, { ...entry, planEntryId: 'e2' }];
+    const { container } = render(
+      rows.map((e) => <Row key={e.planEntryId ?? ''} entry={e} onDragBegin={() => {}} />),
+    );
+    const [plain, first, second] = container.children;
+    const armed = () => {
+      const ui = useUiStore.getState();
+      return [ui.armedCultivarId, ui.armedPlanEntryId];
+    };
+    const ringed = () => [...container.children].filter((row) => /rowArmed/.test(row.className));
+
+    fireEvent.click(first);
+    expect(armed()).toEqual(['tomato', 'e1']);
+    expect(ringed()).toEqual([first]);
+    fireEvent.click(second);
+    expect(armed()).toEqual(['tomato', 'e2']);
+    fireEvent.click(plain);
+    expect(armed()).toEqual(['tomato', null]);
+    expect(ringed()).toEqual([plain]);
+    fireEvent.click(second);
+    fireEvent.click(second);
+    expect(armed()).toEqual([null, null]);
+    expect(ringed()).toEqual([]);
   });
 });

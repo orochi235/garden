@@ -50,6 +50,13 @@ import { worldToLocalForParent } from '../utils/plantingPose';
 import { createHistoryStack } from './history';
 import { useUiStore } from './uiStore';
 
+interface SowOptions {
+  /** Overwrite cells already sown. */
+  replace?: boolean;
+  /** The plan entry to link to, saved as given. */
+  planEntryId?: string;
+}
+
 interface GardenStore {
   garden: Garden;
   /**
@@ -106,7 +113,13 @@ interface GardenStore {
   updateZone: (id: string, updates: Partial<Omit<Zone, 'id'>>) => void;
   commitZoneUpdate: (id: string, updates: Partial<Omit<Zone, 'id'>>) => void;
   removeZone: (id: string) => void;
-  addPlanting: (opts: { parentId: string; x: number; y: number; cultivarId: string }) => void;
+  addPlanting: (opts: {
+    parentId: string;
+    x: number;
+    y: number;
+    cultivarId: string;
+    planEntryId?: string;
+  }) => void;
   updatePlanting: (
     id: string,
     updates: Partial<Omit<Planting, 'id'>>,
@@ -124,7 +137,7 @@ interface GardenStore {
     row: number,
     col: number,
     cultivarId: string,
-    opts?: { replace?: boolean },
+    opts?: SowOptions,
   ) => void;
   clearCell: (trayId: string, row: number, col: number) => void;
   moveSeedling: (
@@ -160,14 +173,9 @@ interface GardenStore {
       toCol: number;
     }>,
   ) => void;
-  fillTray: (trayId: string, cultivarId: string, opts?: { replace?: boolean }) => void;
-  fillRow: (trayId: string, row: number, cultivarId: string, opts?: { replace?: boolean }) => void;
-  fillColumn: (
-    trayId: string,
-    col: number,
-    cultivarId: string,
-    opts?: { replace?: boolean },
-  ) => void;
+  fillTray: (trayId: string, cultivarId: string, opts?: SowOptions) => void;
+  fillRow: (trayId: string, row: number, cultivarId: string, opts?: SowOptions) => void;
+  fillColumn: (trayId: string, col: number, cultivarId: string, opts?: SowOptions) => void;
   checkpoint: () => void;
   undo: () => void;
   redo: () => void;
@@ -532,7 +540,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   function fillCells(
     trayId: string,
     cultivarId: string,
-    replace: boolean,
+    opts: SowOptions | undefined,
     selector: (row: number, col: number) => boolean,
   ) {
     const { nursery } = get().garden;
@@ -546,10 +554,16 @@ export const useGardenStore = create<GardenStore>((set, get) => {
         if (!selector(r, c)) continue;
         const slot = updatedTray.slots[r * tray.cols + c];
         if (slot.state === 'sown') {
-          if (!replace) continue;
+          if (!opts?.replace) continue;
           if (slot.seedlingId) removedIds.add(slot.seedlingId);
         }
-        const seedling = createSeedling({ cultivarId, trayId, row: r, col: c });
+        const seedling = createSeedling({
+          cultivarId,
+          trayId,
+          row: r,
+          col: c,
+          planEntryId: opts?.planEntryId,
+        });
         newSeedlings.push(seedling);
         updatedTray = setCell(updatedTray, r, c, { state: 'sown', seedlingId: seedling.id });
       }
@@ -900,7 +914,13 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       if (!slot) return;
       if (slot.state === 'sown' && !opts?.replace) return;
       const replacedId = slot.state === 'sown' ? slot.seedlingId : null;
-      const seedling = createSeedling({ cultivarId, trayId, row, col });
+      const seedling = createSeedling({
+        cultivarId,
+        trayId,
+        row,
+        col,
+        planEntryId: opts?.planEntryId,
+      });
       const updatedTray = setCell(tray, row, col, { state: 'sown', seedlingId: seedling.id });
       const filteredSeedlings = replacedId
         ? nursery.seedlings.filter((s) => s.id !== replacedId)
@@ -913,21 +933,21 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     },
 
     fillTray: (trayId, cultivarId, opts) => {
-      fillCells(trayId, cultivarId, opts?.replace ?? false, () => true);
+      fillCells(trayId, cultivarId, opts, () => true);
     },
 
     fillRow: (trayId, row, cultivarId, opts) => {
       const { nursery } = get().garden;
       const tray = nursery.trays.find((t) => t.id === trayId);
       if (!tray || row < 0 || row >= tray.rows) return;
-      fillCells(trayId, cultivarId, opts?.replace ?? false, (r, _c) => r === row);
+      fillCells(trayId, cultivarId, opts, (r, _c) => r === row);
     },
 
     fillColumn: (trayId, col, cultivarId, opts) => {
       const { nursery } = get().garden;
       const tray = nursery.trays.find((t) => t.id === trayId);
       if (!tray || col < 0 || col >= tray.cols) return;
-      fillCells(trayId, cultivarId, opts?.replace ?? false, (_r, c) => c === col);
+      fillCells(trayId, cultivarId, opts, (_r, c) => c === col);
     },
 
     moveSeedling: (trayId, fromRow, fromCol, toRow, toCol) => {

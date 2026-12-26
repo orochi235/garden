@@ -285,11 +285,14 @@ function onDragEnd(st: MoveDragState): void {
   if (!st.scratch.isGroup && st.scratch.affordance) {
     const gs = useGardenStore.getState();
     const cultivarId = st.scratch.cultivarId!;
+    // The fill replaces the dragged seedling, so its link goes to the ones that take its place.
+    const { planEntryId } = ss.seedlings.find((s) => s.id === st.scratch.draggedId) ?? {};
+    const opts = { replace: true, planEntryId };
     gs.clearCell(trayId, st.scratch.anchorFromRow, st.scratch.anchorFromCol);
     const aff = st.scratch.affordance;
-    if (aff.kind === 'all') gs.fillTray(trayId, cultivarId, { replace: true });
-    else if (aff.kind === 'row') gs.fillRow(trayId, aff.row, cultivarId, { replace: true });
-    else gs.fillColumn(trayId, aff.col, cultivarId, { replace: true });
+    if (aff.kind === 'all') gs.fillTray(trayId, cultivarId, opts);
+    else if (aff.kind === 'row') gs.fillRow(trayId, aff.row, cultivarId, opts);
+    else gs.fillColumn(trayId, aff.col, cultivarId, opts);
     cleanup();
     return;
   }

@@ -102,6 +102,24 @@ describe('usePaletteDropTool', () => {
     expect(useUiStore.getState().palettePointerPayload).toBeNull();
   });
 
+  it('holds the plan entry of the row dragged, and sows with it', () => {
+    const tray = createTray({ rows: 4, cols: 4, cellSize: 'medium', label: 't' });
+    useGardenStore.getState().addTraySilent(tray);
+    setupHook({ x: 0, y: 0, scale: 50 }, container);
+    const pe = new Event('pointerdown') as PointerEvent;
+    Object.assign(pe, { clientX: 0, clientY: 0, pointerId: 1, shiftKey: false });
+    const entry = { ...cultivarEntry, planEntryId: 'e2' };
+    useUiStore.getState().setPalettePointerPayload({ entry, pointerEvent: pe });
+    expect(useUiStore.getState().seedDragPlanEntryId).toBe('e2');
+
+    dispatchPointer('pointermove', { clientX: 100, clientY: 100 });
+    dispatchPointer('pointerup', { clientX: 100, clientY: 100 });
+    expect(useGardenStore.getState().garden.nursery.seedlings).toMatchObject([
+      { cultivarId: 'tomato', planEntryId: 'e2' },
+    ]);
+    expect(useUiStore.getState().seedDragPlanEntryId).toBeNull();
+  });
+
   it('uses the local viewRef (not uiStore) to compute world coords on commit', () => {
     // Tray big enough that even a small pointer offset lands on a cell.
     const tray = createTray({ rows: 4, cols: 4, cellSize: 'medium', label: 't' });

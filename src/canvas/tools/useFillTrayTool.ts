@@ -1,4 +1,5 @@
 import { useGardenStore } from '../../store/gardenStore';
+import { linkFor } from '../../store/planTargets';
 import { useUiStore } from '../../store/uiStore';
 import { trayWorldOrigin } from '../adapters/nurseryScene';
 import { SEED_FILL_TRAY_DRAG_KIND, type SeedFillPutative } from '../drag/seedFillTrayDrag';
@@ -20,7 +21,7 @@ export const fillTrayGesture: NurseryDragGesture = {
   id: 'seedling-fill',
   start(p: GesturePoint): NurseryDragHandle | null {
     if (!p.shift) return null;
-    const cultivarId = useUiStore.getState().seedDragCultivarId;
+    const { seedDragCultivarId: cultivarId, seedDragPlanEntryId } = useUiStore.getState();
     if (!cultivarId) return null;
     const ss = useGardenStore.getState().garden.nursery;
     const hitTray = ss.trays.find((tray) => {
@@ -47,7 +48,12 @@ export const fillTrayGesture: NurseryDragGesture = {
           return;
         }
         const meta = hit.meta;
-        const base = { trayId: tray.id, cultivarId, replace: true };
+        const base = {
+          trayId: tray.id,
+          cultivarId,
+          planEntryId: seedDragPlanEntryId ?? undefined,
+          replace: true,
+        };
         putative =
           meta.kind === 'all'
             ? { ...base, scope: 'all' }
@@ -63,21 +69,25 @@ export const fillTrayGesture: NurseryDragGesture = {
         clearGhost();
         if (!committed) return;
         const gs = useGardenStore.getState();
-        const replace = committed.replace ?? true;
+        const opts = {
+          replace: committed.replace ?? true,
+          planEntryId: linkFor(committed.cultivarId, {
+            inTray: true,
+            planEntryId: committed.planEntryId,
+          }),
+        };
         switch (committed.scope) {
           case 'all':
-            gs.fillTray(committed.trayId, committed.cultivarId, { replace });
+            gs.fillTray(committed.trayId, committed.cultivarId, opts);
             break;
           case 'row':
-            gs.fillRow(committed.trayId, committed.index, committed.cultivarId, { replace });
+            gs.fillRow(committed.trayId, committed.index, committed.cultivarId, opts);
             break;
           case 'col':
-            gs.fillColumn(committed.trayId, committed.index, committed.cultivarId, { replace });
+            gs.fillColumn(committed.trayId, committed.index, committed.cultivarId, opts);
             break;
           case 'cell':
-            gs.sowCell(committed.trayId, committed.row, committed.col, committed.cultivarId, {
-              replace,
-            });
+            gs.sowCell(committed.trayId, committed.row, committed.col, committed.cultivarId, opts);
             break;
         }
       },

@@ -1,7 +1,9 @@
+import type { PaletteEntry } from '../../components/palette/paletteData';
 import { getCultivar } from '../../model/cultivars';
 import { type Tray, trayInteriorOffsetIn } from '../../model/nursery';
 import { cultivarHasTrayWarning, SEEDLING_WARNING_COLOR } from '../../model/seedlingWarnings';
 import { useGardenStore } from '../../store/gardenStore';
+import { linkFor } from '../../store/planTargets';
 import { useUiStore } from '../../store/uiStore';
 import { trayWorldOrigin } from '../adapters/nurseryScene';
 import { getTrayDropTargets, hitTrayDropTarget } from '../layouts/trayDropTargets';
@@ -18,38 +20,43 @@ import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
  */
 export type SeedFillInput = {
   cultivarId: string;
+  planEntryId?: string;
   world: { x: number; y: number } | null;
   shift: boolean;
 };
 
-export type SeedFillPutative =
-  | { trayId: string; cultivarId: string; scope: 'all'; replace?: boolean }
-  | { trayId: string; cultivarId: string; scope: 'row'; index: number; replace?: boolean }
-  | { trayId: string; cultivarId: string; scope: 'col'; index: number; replace?: boolean }
-  | {
-      trayId: string;
-      cultivarId: string;
-      scope: 'cell';
-      row: number;
-      col: number;
-      replace?: boolean;
-    };
+export type SeedFillPutative = {
+  trayId: string;
+  cultivarId: string;
+  planEntryId?: string;
+  replace?: boolean;
+} & (
+  | { scope: 'all' }
+  | { scope: 'row'; index: number }
+  | { scope: 'col'; index: number }
+  | { scope: 'cell'; row: number; col: number }
+);
 
 export const SEED_FILL_TRAY_DRAG_KIND = 'seed-fill-tray';
 
 export function createSeedFillTrayDrag(opts: {
-  getCultivarId: () => string | null;
+  getEntry: () => Pick<PaletteEntry, 'id' | 'planEntryId'> | null;
 }): Drag<SeedFillInput, SeedFillPutative> {
   return {
     kind: SEED_FILL_TRAY_DRAG_KIND,
 
     read(sample: DragPointerSample, viewport: DragViewport): SeedFillInput {
-      const cultivarId = opts.getCultivarId();
-      if (!cultivarId) {
+      const entry = opts.getEntry();
+      if (!entry) {
         return { cultivarId: '', world: null, shift: sample.modifiers.shift };
       }
       const world = clientToWorld(sample, viewport);
-      return { cultivarId, world, shift: sample.modifiers.shift };
+      return {
+        cultivarId: entry.id,
+        planEntryId: entry.planEntryId,
+        world,
+        shift: sample.modifiers.shift,
+      };
     },
 
     compute(input: SeedFillInput): SeedFillPutative | null {
@@ -61,7 +68,12 @@ export function createSeedFillTrayDrag(opts: {
       const hit = hitTrayDropTarget(getTrayDropTargets(tray), local);
       if (!hit) return null;
       const m = hit.meta;
-      const base = { trayId: tray.id, cultivarId: input.cultivarId, replace };
+      const base = {
+        trayId: tray.id,
+        cultivarId: input.cultivarId,
+        planEntryId: input.planEntryId,
+        replace,
+      };
       if (m.kind === 'all') {
         return { ...base, scope: 'all' };
       }
@@ -100,20 +112,26 @@ export function createSeedFillTrayDrag(opts: {
 
     commit(putative: SeedFillPutative): void {
       const gs = useGardenStore.getState();
-      const replace = !!putative.replace;
+      const opts = {
+        replace: !!putative.replace,
+        planEntryId: linkFor(putative.cultivarId, {
+          inTray: true,
+          planEntryId: putative.planEntryId,
+        }),
+      };
       if (putative.scope === 'all') {
-        gs.fillTray(putative.trayId, putative.cultivarId, { replace });
+        gs.fillTray(putative.trayId, putative.cultivarId, opts);
         return;
       }
       if (putative.scope === 'row') {
-        gs.fillRow(putative.trayId, putative.index, putative.cultivarId, { replace });
+        gs.fillRow(putative.trayId, putative.index, putative.cultivarId, opts);
         return;
       }
       if (putative.scope === 'col') {
-        gs.fillColumn(putative.trayId, putative.index, putative.cultivarId, { replace });
+        gs.fillColumn(putative.trayId, putative.index, putative.cultivarId, opts);
         return;
       }
-      gs.sowCell(putative.trayId, putative.row, putative.col, putative.cultivarId, { replace });
+      gs.sowCell(putative.trayId, putative.row, putative.col, putative.cultivarId, opts);
     },
   };
 }

@@ -1,4 +1,5 @@
 import { type RefObject, useEffect, useMemo, useRef } from 'react';
+import type { PaletteEntry } from '../../components/palette/paletteData';
 import type { Tray } from '../../model/nursery';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
@@ -33,14 +34,11 @@ interface Options {
  * sow / fill tools also activate.
  */
 export function usePaletteDropTool({ containerRef, viewRef }: Options): void {
-  // The drag definition reads the cultivar id from a ref the hook owns; the
+  // The drag definition reads the palette entry from a ref the hook owns; the
   // controller drives read/compute/commit and writes `dragPreview`.
-  const cultivarRef = useRef<string | null>(null);
+  const entryRef = useRef<PaletteEntry | null>(null);
 
-  const drag = useMemo(
-    () => createSeedFillTrayDrag({ getCultivarId: () => cultivarRef.current }),
-    [],
-  );
+  const drag = useMemo(() => createSeedFillTrayDrag({ getEntry: () => entryRef.current }), []);
   const registry = useMemo(() => ({ [drag.kind]: drag }), [drag]);
   const controller = useDragController(registry);
 
@@ -67,17 +65,14 @@ export function usePaletteDropTool({ containerRef, viewRef }: Options): void {
       return garden.nursery.trays.find((t) => t.id === ui.currentTrayId) ?? null;
     }
 
-    function startGesture(
-      entry: { id: string; color?: string; category: string },
-      pe: PointerEvent,
-    ): () => void {
+    function startGesture(entry: PaletteEntry, pe: PointerEvent): () => void {
       const threshold = 4;
       let ghost: ReturnType<typeof createDragGhost> | null = null;
       let unsubIcon: (() => void) | null = null;
 
       // Mirror legacy: arm `seedDragCultivarId` for in-canvas sow/fill tools.
-      cultivarRef.current = entry.id;
-      useUiStore.getState().setSeedDragCultivarId(entry.id);
+      entryRef.current = entry;
+      useUiStore.getState().setSeedDragCultivarId(entry.id, entry.planEntryId);
 
       function ensureGhost() {
         if (ghost) return ghost;
@@ -122,7 +117,7 @@ export function usePaletteDropTool({ containerRef, viewRef }: Options): void {
           },
           onTeardown: () => {
             clearGhost();
-            cultivarRef.current = null;
+            entryRef.current = null;
             useUiStore.getState().setSeedDragCultivarId(null);
             useUiStore.getState().setPalettePointerPayload(null);
           },

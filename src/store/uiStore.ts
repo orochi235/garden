@@ -140,11 +140,15 @@ interface UiStore {
   nurseryViewResetTick: number;
   /** Cultivar being dragged from the seed palette; null when no drag in progress. */
   seedDragCultivarId: string | null;
+  /** The plan entry of the row being dragged; null for a cultivar dragged on its own. */
+  seedDragPlanEntryId: string | null;
   /** Cultivar armed for click-to-sow in nursery mode. Toggled by clicking
    *  a palette planting entry; cleared by clicking it again, by Escape, or by
    *  right-click. Independent of `seedDragCultivarId` (which is set only during
    *  active palette drags). */
   armedCultivarId: string | null;
+  /** The plan entry of the armed row; null for a cultivar armed on its own, or none. */
+  armedPlanEntryId: string | null;
   /**
    * Generic putative-drag preview slot for the framework defined in
    * `src/canvas/drag/putativeDrag.ts`. Single canonical preview surface for
@@ -184,8 +188,8 @@ interface UiStore {
   setCurrentTrayId: (id: string | null) => void;
   setPalettePointerPayload: (payload: UiStore['palettePointerPayload']) => void;
   bumpNurseryViewResetTick: () => void;
-  setSeedDragCultivarId: (id: string | null) => void;
-  setArmedCultivarId: (id: string | null) => void;
+  setSeedDragCultivarId: (id: string | null, planEntryId?: string) => void;
+  setArmedCultivarId: (id: string | null, planEntryId?: string) => void;
   setDragPreview: (preview: ActiveDragPreview | null) => void;
   setHiddenSeedlingIds: (ids: string[]) => void;
   setAlmanacFilters: (filters: Partial<AlmanacFilters>) => void;
@@ -281,7 +285,9 @@ function defaultState() {
     palettePointerPayload: null as UiStore['palettePointerPayload'],
     nurseryViewResetTick: 0,
     seedDragCultivarId: null as string | null,
+    seedDragPlanEntryId: null as string | null,
     armedCultivarId: null as string | null,
+    armedPlanEntryId: null as string | null,
     dragPreview: null as ActiveDragPreview | null,
     hiddenSeedlingIds: [] as string[],
     showSeedlingWarnings: true,
@@ -354,8 +360,13 @@ export const useUiStore = create<UiStore>((set) => ({
   setPalettePointerPayload: (payload) => set({ palettePointerPayload: payload }),
   bumpNurseryViewResetTick: () =>
     set((s) => ({ nurseryViewResetTick: s.nurseryViewResetTick + 1 })),
-  setSeedDragCultivarId: (id) => set({ seedDragCultivarId: id }),
-  setArmedCultivarId: (id) => set({ armedCultivarId: id }),
+  setSeedDragCultivarId: (id, planEntryId) =>
+    set({
+      seedDragCultivarId: id,
+      seedDragPlanEntryId: id === null ? null : (planEntryId ?? null),
+    }),
+  setArmedCultivarId: (id, planEntryId) =>
+    set({ armedCultivarId: id, armedPlanEntryId: id === null ? null : (planEntryId ?? null) }),
   setDragPreview: (preview) => set({ dragPreview: preview }),
   setHiddenSeedlingIds: (ids) => set({ hiddenSeedlingIds: ids }),
   setAlmanacFilters: (patch) => set((s) => ({ almanacFilters: { ...s.almanacFilters, ...patch } })),

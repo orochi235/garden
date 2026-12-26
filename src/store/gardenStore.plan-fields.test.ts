@@ -96,3 +96,42 @@ describe('a seedling keeps its plan entry', () => {
     expect(seedlings()[0]).toMatchObject({ trayId: b.id, planEntryId: 'e1' });
   });
 });
+
+describe('the store saves the link it is given', () => {
+  const tray = createTray({ rows: 2, cols: 2, cellSize: 'medium', label: 'A' });
+  const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+  const links = () => seedlings().map((s) => s.planEntryId);
+
+  beforeEach(() => {
+    store().loadGarden({
+      ...blankGarden(),
+      structures: [bed],
+      nursery: { trays: [tray], seedlings: [] },
+    });
+  });
+
+  it('on a planting', () => {
+    const at = { parentId: bed.id, x: 1, y: 1, cultivarId: 'tomato' };
+    store().addPlanting({ ...at, planEntryId: 'e1' });
+    expect(planting().planEntryId).toBe('e1');
+    store().loadGarden({ ...blankGarden(), structures: [bed] });
+    store().addPlanting(at);
+    expect(planting()).not.toHaveProperty('planEntryId');
+  });
+
+  it('on a seedling, and on one that replaces another', () => {
+    store().sowCell(tray.id, 0, 0, 'tomato');
+    expect(seedlings()[0]).not.toHaveProperty('planEntryId');
+    store().sowCell(tray.id, 0, 0, 'tomato', { replace: true, planEntryId: 'e1' });
+    expect(links()).toEqual(['e1']);
+  });
+
+  it('on every seedling of a filled row, column, and tray', () => {
+    store().fillRow(tray.id, 0, 'tomato', { planEntryId: 'e1' });
+    expect(links()).toEqual(['e1', 'e1']);
+    store().fillColumn(tray.id, 0, 'tomato', { planEntryId: 'e2' });
+    expect(links()).toEqual(['e1', 'e1', 'e2']);
+    store().fillTray(tray.id, 'tomato', { planEntryId: 'e3' });
+    expect(links()).toEqual(['e1', 'e1', 'e2', 'e3']);
+  });
+});

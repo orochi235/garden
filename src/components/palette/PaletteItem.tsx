@@ -113,26 +113,40 @@ function SmallPlantIcon({ cultivarId, color }: { cultivarId: string; color: stri
   return <canvas ref={canvasRef} className={styles.rowPlantIcon} width={32} height={32} />;
 }
 
+/**
+ * Whether an entry is armed for click-to-sow, and a click handler that arms or disarms it. A
+ * cultivar and each of its sowings in the plan are armed separately.
+ */
+function useArming(entry: PaletteEntry): { armed: boolean; toggleArmed: () => void } {
+  const inNursery = useUiStore((s) => s.appMode === 'nursery');
+  const isInHand = useUiStore(
+    (s) => s.armedCultivarId === entry.id && s.armedPlanEntryId === (entry.planEntryId ?? null),
+  );
+  const setArmedCultivarId = useUiStore((s) => s.setArmedCultivarId);
+  return {
+    armed: inNursery && isInHand,
+    toggleArmed: () => {
+      if (!inNursery) return;
+      if (isInHand) setArmedCultivarId(null);
+      else setArmedCultivarId(entry.id, entry.planEntryId);
+    },
+  };
+}
+
 interface LeafRowProps {
   entry: PaletteEntry;
   onDragBegin: (entry: PaletteEntry, e: React.PointerEvent) => void;
 }
 
 export function PlantingLeafRow({ entry, onDragBegin }: LeafRowProps) {
-  const appMode = useUiStore((s) => s.appMode);
-  const armedCultivarId = useUiStore((s) => s.armedCultivarId);
-  const setArmedCultivarId = useUiStore((s) => s.setArmedCultivarId);
-  const armed = appMode === 'nursery' && armedCultivarId === entry.id;
+  const { armed, toggleArmed } = useArming(entry);
   return (
     <div
       className={`${styles.row} ${armed ? styles.rowArmed : ''}`}
       onPointerDown={(e) => {
         if (e.button === 0) onDragBegin(entry, e);
       }}
-      onClick={() => {
-        if (appMode !== 'nursery') return;
-        setArmedCultivarId(armedCultivarId === entry.id ? null : entry.id);
-      }}
+      onClick={toggleArmed}
     >
       <div className={styles.rowIconCol}>
         <SmallPlantIcon cultivarId={entry.id} color={entry.color} />
@@ -190,20 +204,14 @@ interface ChildRowProps {
 }
 
 export function PlantingChildRow({ entry, onDragBegin }: ChildRowProps) {
-  const appMode = useUiStore((s) => s.appMode);
-  const armedCultivarId = useUiStore((s) => s.armedCultivarId);
-  const setArmedCultivarId = useUiStore((s) => s.setArmedCultivarId);
-  const armed = appMode === 'nursery' && armedCultivarId === entry.id;
+  const { armed, toggleArmed } = useArming(entry);
   return (
     <div
       className={`${styles.row} ${styles.rowChild} ${armed ? styles.rowArmed : ''}`}
       onPointerDown={(e) => {
         if (e.button === 0) onDragBegin(entry, e);
       }}
-      onClick={() => {
-        if (appMode !== 'nursery') return;
-        setArmedCultivarId(armedCultivarId === entry.id ? null : entry.id);
-      }}
+      onClick={toggleArmed}
     >
       <div className={styles.rowIconCol}>
         <SmallPlantIcon cultivarId={entry.id} color={entry.color} />

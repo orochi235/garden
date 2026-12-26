@@ -110,8 +110,8 @@ export function NurseryCanvas() {
     // the registry. The seed-fill-tray drag owns its own rendering as of
     // the 2026-05-11 close-out; no legacy fill-preview layer remains.
     const dragPreviewRegistry = {
-      [createSeedFillTrayDrag({ getCultivarId: () => null }).kind]: createSeedFillTrayDrag({
-        getCultivarId: () => null,
+      [createSeedFillTrayDrag({ getEntry: () => null }).kind]: createSeedFillTrayDrag({
+        getEntry: () => null,
       }),
       [createSeedlingMoveDrag().kind]: createSeedlingMoveDrag(),
       [createAreaSelectDrag().kind]: createAreaSelectDrag(),

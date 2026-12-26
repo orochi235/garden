@@ -146,6 +146,22 @@ describe('useSeedlingMoveGesture gutter-affordance overlay', () => {
     expect(fills).toContain('#ffd27a');
   });
 
+  it('a seedling dragged to a gutter fills with its own plan entry', () => {
+    const tray = createTray({ rows: 2, cols: 3, cellSize: 'medium', label: 't' });
+    useGardenStore.getState().addTray(tray);
+    useGardenStore.getState().sowCell(tray.id, 0, 0, 'tomato', { planEntryId: 'e1' });
+
+    const off = trayInteriorOffsetIn(tray);
+    const half = tray.cellPitchIn / 2;
+    const handle = renderTool().result.current.gesture.start(at(off.x + half, off.y + half));
+    const row = getTrayDropTargets(tray).find((t) => t.meta.kind === 'row')!.pose;
+    handle?.move(at(row.x, row.y));
+    handle?.end(at(row.x, row.y));
+
+    const { seedlings } = useGardenStore.getState().garden.nursery;
+    expect(seedlings.map((s) => s.planEntryId)).toEqual(['e1', 'e1', 'e1']);
+  });
+
   it('overlay does not draw markers during a multi-seedling (group) drag', () => {
     const tray = createTray({ rows: 2, cols: 3, cellSize: 'medium', label: 't' });
     useGardenStore.getState().addTray(tray);

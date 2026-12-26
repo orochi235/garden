@@ -1,4 +1,5 @@
 import { useGardenStore } from '../../store/gardenStore';
+import { linkFor } from '../../store/planTargets';
 import { useUiStore } from '../../store/uiStore';
 import { trayWorldOrigin } from '../adapters/nurseryScene';
 import { hitTestCellInches } from '../nurseryHitTest';
@@ -18,7 +19,10 @@ export const sowCellGesture: NurseryClickGesture = {
   id: 'seedling-sow',
   click(p: GesturePoint): boolean {
     const ui = useUiStore.getState();
-    const cultivarId = ui.seedDragCultivarId ?? ui.armedCultivarId;
+    const [cultivarId, planEntryId] =
+      ui.seedDragCultivarId !== null
+        ? [ui.seedDragCultivarId, ui.seedDragPlanEntryId]
+        : [ui.armedCultivarId, ui.armedPlanEntryId];
     if (!cultivarId) return false;
     const ss = useGardenStore.getState().garden.nursery;
     for (const tray of ss.trays) {
@@ -28,9 +32,10 @@ export const sowCellGesture: NurseryClickGesture = {
       const slot = tray.slots[cell.row * tray.cols + cell.col];
       // An occupied cell is only overwritten with shift held.
       if (slot.state === 'sown' && !p.shift) return false;
-      useGardenStore
-        .getState()
-        .sowCell(tray.id, cell.row, cell.col, cultivarId, { replace: p.shift });
+      useGardenStore.getState().sowCell(tray.id, cell.row, cell.col, cultivarId, {
+        replace: p.shift,
+        planEntryId: linkFor(cultivarId, { inTray: true, planEntryId: planEntryId ?? undefined }),
+      });
       return true;
     }
     return false;

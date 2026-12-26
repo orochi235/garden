@@ -1,6 +1,7 @@
 import type { PaletteEntry } from '../../components/palette/paletteData';
 import { getCultivar } from '../../model/cultivars';
 import { useGardenStore } from '../../store/gardenStore';
+import { linkFor } from '../../store/planTargets';
 import { getPlantingPosition } from '../../utils/planting';
 import { plantDrawCommands } from '../plantRenderers';
 import type { DrawCommand } from '../util/weaselLocal';
@@ -14,8 +15,8 @@ import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
  * (only the floating HTML ghost icon); migrating those is its own follow-up
  * (the "plot (rectangle drag)" item in the Phase 2+ TODO).
  *
- * `TInput` is the cultivar id, palette color, and the world-coord cursor +
- * shift state. `TPutative` is the resolved planting ghost pose: parent
+ * `TInput` is the cultivar id, plan entry, palette color, and the world-coord
+ * cursor + shift state. `TPutative` is the resolved planting ghost pose: parent
  * container/zone id, world position (after `getPlantingPosition` snapping),
  * and footprint radius for the ghost.
  *
@@ -31,6 +32,7 @@ import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
  */
 export interface GardenPaletteInput {
   cultivarId: string;
+  planEntryId?: string;
   color?: string;
   /** World-coord cursor pose. `null` when the viewport rect isn't readable. */
   world: { x: number; y: number } | null;
@@ -39,6 +41,7 @@ export interface GardenPaletteInput {
 
 export interface GardenPalettePutative {
   cultivarId: string;
+  planEntryId?: string;
   color: string;
   parentId: string;
   /** World position the planting will be added at (post-`getPlantingPosition`). */
@@ -64,6 +67,7 @@ export function createGardenPaletteDrag(opts: {
       const world = clientToWorld(sample, viewport);
       return {
         cultivarId: entry.id,
+        planEntryId: entry.planEntryId,
         color: entry.color,
         world,
         shift: sample.modifiers.shift,
@@ -101,6 +105,7 @@ export function createGardenPaletteDrag(opts: {
       const footprintFt = cultivar?.footprintFt ?? 0.5;
       return {
         cultivarId: input.cultivarId,
+        planEntryId: input.planEntryId,
         color: input.color ?? '#888',
         parentId: parent.id,
         // Putative coords are WORLD-space — that's what `renderPreview` and
@@ -147,6 +152,10 @@ export function createGardenPaletteDrag(opts: {
         x: putative.x - parent.x,
         y: putative.y - parent.y,
         cultivarId: putative.cultivarId,
+        planEntryId: linkFor(putative.cultivarId, {
+          inTray: false,
+          planEntryId: putative.planEntryId,
+        }),
       });
     },
   };

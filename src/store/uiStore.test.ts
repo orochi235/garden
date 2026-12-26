@@ -288,6 +288,24 @@ describe('uiStore', () => {
     });
   });
 
+  it.each([
+    ['setArmedCultivarId', 'armedPlanEntryId'],
+    ['setSeedDragCultivarId', 'seedDragPlanEntryId'],
+  ] as const)('%s sets a plan entry with the cultivar, and never without one', (setter, field) => {
+    const ui = () => useUiStore.getState();
+    ui().reset();
+    ui()[setter]('basil', 'e1');
+    expect(ui()[field]).toBe('e1');
+    ui()[setter]('basil');
+    expect(ui()[field]).toBeNull();
+    ui()[setter]('basil', 'e1');
+    ui()[setter](null, 'e1');
+    expect(ui()[field]).toBeNull();
+    ui()[setter]('basil', 'e1');
+    ui().reset();
+    expect(ui()[field]).toBeNull();
+  });
+
   describe('collectionEditorOpen', () => {
     it('defaults to false and toggles', () => {
       useUiStore.getState().reset();

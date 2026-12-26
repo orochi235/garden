@@ -16,6 +16,8 @@ export interface PaletteEntry {
   defaultLength: number;
   color: string;
   pattern?: string | null;
+  /** The plan entry to link what this places to. Set only on a row of the season plan. */
+  planEntryId?: string;
 }
 
 const STRUCTURE_AND_ZONE_ITEMS: PaletteEntry[] = [
@@ -114,7 +116,7 @@ const STRUCTURE_AND_ZONE_ITEMS: PaletteEntry[] = [
   },
 ];
 
-function plantingEntry(c: Cultivar): PaletteEntry {
+export function plantingEntry(c: Cultivar): PaletteEntry {
   const species = getSpecies(c.speciesId);
   return {
     id: c.id,

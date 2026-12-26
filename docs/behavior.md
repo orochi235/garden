@@ -321,6 +321,8 @@ Running list of intended application behaviors.
 - While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
 - The tray schedule, the properties panel's schedule, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan entry it is linked to. With no link, or a link to an entry that isn't in this plan or is for another cultivar, it takes the plan's first entry for its cultivar, and a seedling the first that is started indoors, if there is one. They have no date field of their own.
+- A plant placed by hand is linked to the current plan's entry for its cultivar when there is exactly one, and otherwise has no link. That covers dragging into a bed or zone, sowing a cell by click or drag, and filling a row, column, or tray, which links every seedling it sows. In a tray, only entries started indoors count.
+- A seedling dragged onto a row, column, or tray target fills it with seedlings of its own plan entry, or of none if it has none.
 - A seedling is always dated as started indoors, whatever its entry's method, on the entry's date if one is set. If its crop has no indoor timing, it has no dates.
 - With no plan, or a seasonal climate with no last frost, those three show "Set your frost dates in the season plan", which opens the Plan screen over them. The tray schedule closes as it opens.
 - Plants those views can't date (no timing data, or no frost date to count from and no date in the plan) are named once each in a "No dates for: …" line.

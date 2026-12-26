@@ -1,8 +1,10 @@
+import { createPlan, type PlanEntry } from '@eric/planner';
 import { renderHook } from '@testing-library/react';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { PaletteEntry } from '../../components/palette/paletteData';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
+import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { useGardenPaletteDropTool } from './useGardenPaletteDropTool';
 
@@ -93,6 +95,22 @@ const plantingEntry: PaletteEntry = {
   color: '#e63946',
 };
 
+/** Makes a plan of these tomato entries, named e1, e2, and so on. None means no plan. */
+function planTomatoes(...entries: Partial<PlanEntry>[]) {
+  const plan = {
+    ...createPlan({ id: 'plan', name: 'Test', year: 2027 }),
+    entries: entries.map((e, i) => ({
+      id: `e${i + 1}`,
+      cultivarId: 'tomato',
+      cropId: 'tomato',
+      ...e,
+    })),
+  };
+  usePlanStore.setState(
+    entries.length ? { plans: [plan], currentPlanId: 'plan' } : { plans: [], currentPlanId: null },
+  );
+}
+
 describe('useGardenPaletteDropTool', () => {
   let container: HTMLDivElement;
 
@@ -100,6 +118,7 @@ describe('useGardenPaletteDropTool', () => {
     useGardenStore.getState().reset();
     useGardenStore.getState().loadGarden(blankGarden());
     useUiStore.getState().reset();
+    planTomatoes();
     useUiStore.getState().setAppMode('garden');
     // The view comes from the local viewRef passed to the hook (TEST_VIEW =
     // 30 px/ft, no pan). Mirror it into the store too in case any UI sibling
@@ -231,6 +250,41 @@ describe('useGardenPaletteDropTool', () => {
       expect(plantings).toHaveLength(1);
       expect(plantings[0].cultivarId).toBe('tomato');
       expect(useUiStore.getState().palettePointerPayload).toBeNull();
+    });
+
+    /** Drags an entry from the palette into a zone, and gives the plant it makes. */
+    function drop(entry: PaletteEntry) {
+      setupHook(container);
+      addFreeZone();
+      const pe = new Event('pointerdown') as PointerEvent;
+      Object.assign(pe, { clientX: 60, clientY: 60, pointerId: 1, shiftKey: false });
+      useUiStore.getState().setPalettePointerPayload({ entry, pointerEvent: pe });
+      dispatchPointer('pointermove', { clientX: 90, clientY: 90 });
+      dispatchPointer('pointerup', { clientX: 90, clientY: 90 });
+      const { plantings } = useGardenStore.getState().garden;
+      expect(plantings).toHaveLength(1);
+      return plantings[0];
+    }
+
+    it('links an ordinary drop to the only entry for its cultivar', () => {
+      planTomatoes({ method: 'direct' });
+      expect(drop(plantingEntry).planEntryId).toBe('e1');
+    });
+
+    it.each([
+      { name: 'two entries', entries: [{}, {}] },
+      { name: 'no plan', entries: [] },
+    ])(
+      'leaves an ordinary drop unlinked when there are two entries, or no plan ($name)',
+      ({ entries }) => {
+        planTomatoes(...entries);
+        expect(drop(plantingEntry)).not.toHaveProperty('planEntryId');
+      },
+    );
+
+    it('keeps the entry a plan row was dragged from', () => {
+      planTomatoes({}, {});
+      expect(drop({ ...plantingEntry, planEntryId: 'e2' }).planEntryId).toBe('e2');
     });
 
     it('cancel clears the preview without committing', () => {
