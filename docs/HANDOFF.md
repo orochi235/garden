@@ -1,15 +1,38 @@
 # Handoff
 
+**Request,** Mike, 2026-12-26: he asked "what should we do next?", was offered the three steps below with the
+recommendation to do step 1, then go straight on to step 2, and said "go".
+
+1. Fix the faults a customer would hit in normal use, and alongside them settle the six open UI questions (`docs/TODO.md`,
+   "Needs a decision") the way a paying customer would expect, telling him what was chosen.
+2. Let gardeners mark seeds ordered and trays hardening off ("Ordering seeds and hardening off can't be ticked off" in
+   `docs/TODO.md`).
+3. Show the garden on a chosen date. He hasn't said go on this one: it needs harvest dates, and a design he approves.
+
+**State:** the faults in step 1 are fixed and committed on `main`, and not pushed (`git log --oneline @{u}..HEAD`). Pushing
+deploys the site, so ask first. The unit, browser, and visual tests, typecheck, and lint all passed on the last commit that
+changes code.
+
+**Next:** the six UI questions, then step 2. Neither is started. For step 2, start from `src/model/dueJobs.ts`, which
+drops those jobs only by date, or once the crop is sown or planted.
+
+**Decided on 2026-12-26 without asking him,** during step 1:
+
+- A label, size, or position still changes the garden as it is typed, but is one undo step until the field is left or Enter
+  is pressed. An empty or too small size changes nothing; before, clearing a width made the bed 0.1 ft wide.
+- Pasting something that is no longer in the garden moves it. A cut plant keeps its planted date and label, and a cut bed
+  comes back with its plants, name, color, and layout, which it used to lose. A bed that is copied still comes without its
+  plants.
+- The tray made by the first visit to the tray view stays when older changes are undone.
+- Any other change finishes a bed's turn first. Pressing R twice quickly used to leave the bed the wrong size.
+- Every dialog takes the focus as it opens and gives it back as it closes.
+
+## The plan-in-garden build before it
+
 **Request,** Mike, 2026-12-25, about linking the season plan to beds and trays: "the point is to take the scheduling
 engine we made and actually connect it to the ui". Then: "assume we're building commercial software here when making
-design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
-
-**State:** done and live. Mike said to push on 2026-12-26, and the site was deployed at `4ce5597` the same day. The live
-page opened with the plan section and "Next" list and no console errors. At `0206101`, the last commit that changes
-code, the unit tests (2262), browser tests (48), visual tests (5), build, and lint all passed.
-
-**Next:** nothing is in progress. What was left out on purpose, and the small faults the reviews found and left, are in
-`docs/TODO.md`.
+design assumptions". It is live: the site was deployed at `4ce5597` on 2026-12-26. What was left out on purpose, and the
+small faults the reviews left, are in `docs/TODO.md`.
 
 The design is `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Commit on `main`; don't make a worktree
 or a branch.
@@ -28,7 +51,6 @@ He called it "a stupid question" when asked how he would use the feature himself
 
 **Settled during the build, and told to him** as it went. He hasn't objected or confirmed:
 
-- Cutting and pasting a planted plant makes it planned again, like any paste.
 - Where only one next job shows, ordering and hardening off give way once the job after them reaches its date.
 - Two sowings of one crop have the same name in the full schedules, told apart by their dates.
 - "Place…" plants in straight rows when they hold as many as asked for, and otherwise fills the bed.
@@ -50,9 +72,7 @@ He called it "a stupid question" when asked how he would use the feature himself
 - "Show" for a crop with seedlings in several trays opens the first and selects only the seedlings in it.
 - Beds or trays that share a name are numbered where the plan says where plants are, as in "Small Pot 1" and "Small
   Pot 2", and "Place…" starts on the selected bed.
-- Cutting and pasting a planted plant still loses its planted date, as he was told. That now counts as a fault to fix.
-- Two older gaps are filed and not fixed: dialogs don't take the keyboard's focus or give it back, and there is no way
-  to select a single seedling by keyboard.
+- An older gap is filed and not fixed: there is no way to select a single seedling by keyboard.
 - After the push, a tab that was already open runs the old version until it is reloaded. If it saves the garden, the
   links to the plan and the planted dates are lost.
 
@@ -104,6 +124,9 @@ wait until later: "for now just a good scheduler is enough". The planner stays "
 
 - Finished work is committed on `main` without asking. Pushing deploys the site, so ask first.
 - A machine hook refuses local lint, `tsc`, build, and some multi-file test runs. Run those through
-  `onto do`, and full suites through `onto test`.
+  `onto do` (it needs `--kind`, `--task`, and `--expect`), and full suites through `onto test --spread 3`. Launch them
+  side by side.
+- A failure of nearly all of `App.test.tsx` at once means its first test timed out on a busy machine. Run it on an idle
+  node before looking for a bug.
 - Run `npm run test:e2e` through `onto do --gui` after any weasel bump: typecheck and unit tests passed
   while drawing beds and wheel zoom were broken.

@@ -445,14 +445,15 @@ test('shows a crop from its card, and reaches its plants, by keyboard alone', as
 
 test('moves on with Tab after a dialog is closed from the keyboard', async ({ page }) => {
   await open(page, 'fixture=garden-mixed');
-  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
+  const opener = page.getByRole('button', { name: 'Season plan', exact: true });
+  await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Season plan' });
   await dialog.getByRole('button', { name: 'Close' }).focus();
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
-  await expect(page.locator('body')).toBeFocused();
+  await expect(opener).toBeFocused();
   expect(await tabTwice(page)).toEqual([[], []]);
-  await expect(page.locator('body')).not.toBeFocused();
+  await expect(opener).not.toBeFocused();
 });
 
 test('selects and deletes only what is in the tray on Cmd+A in the tray view', async ({ page }) => {

@@ -332,7 +332,7 @@ Running list of intended application behaviors.
 - A year or order lead that couldn't be saved (not a whole number, or out of range) changes nothing; leaving the field shows the saved value again.
 - A planting date that is half typed changes nothing. Clearing it returns to the ideal date, where there is one.
 - A date outside its usual window draws on the calendar as that one day, not the window.
-- In the garden view, Tab cycles the selection after a click, on the canvas, on a button, or on what takes no focus, however often it is pressed. It moves on to the next control while the keyboard has the focus on one, the canvas included, and when nothing has the focus and no click left it so, as on a new page or after closing a dialog from the keyboard. In a text field or a menu it always moves on.
+- In the garden view, Tab cycles the selection after a click, on the canvas, on a button, or on what takes no focus, however often it is pressed. It moves on to the next control while the keyboard has the focus on one, the canvas included, or on the button that a dialog closed from the keyboard gave it back to, and when nothing has the focus and no click left it so, as on a new page. In a text field or a menu it always moves on.
 - While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Every dialog takes the focus as it opens, on the control it starts with if it has one, so Tab goes on inside it. As it closes, the focus goes back to where it was, unless closing it leads somewhere else.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
