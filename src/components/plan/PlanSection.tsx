@@ -19,7 +19,7 @@ import { todayIso } from '../schedule/calendar/calendarLayout';
 import { needsFrostDates } from '../schedule/usePlacedSchedule';
 import { LockedNote } from '../sidebar/PlantPlan';
 import { jobTexts } from './jobText';
-import { PlaceDialog, type PlaceRequest } from './PlaceDialog';
+import { PlaceButton } from './PlaceDialog';
 import styles from './PlanSection.module.css';
 
 const COLLAPSED_KEY = 'garden-planner-plan-section';
@@ -214,6 +214,7 @@ function EntryRow({
   onDragBegin,
 }: EntryRowProps) {
   const jobId = useId();
+  const placeButton = useRef<HTMLButtonElement>(null);
   const cultivar = findCultivar(collection, entry.cultivarId);
   const text = (
     <span className={styles.text}>
@@ -244,6 +245,11 @@ function EntryRow({
       {text}
     </>
   );
+  const seedlingIds =
+    view === 'garden' ? placements.flatMap((p) => (p.stage === 'seedling' ? p.plantIds : [])) : [];
+  // The job is what tells two sowings of one crop apart.
+  const describedBy = lockedNoteId ?? jobId;
+  const disabled = lockedNoteId !== undefined;
   const actions = (
     <div className={styles.actions}>
       <PlaceButton
@@ -252,10 +258,21 @@ function EntryRow({
           cultivarId: cultivar.id,
           planEntryId: entry.id,
         }}
-        name={cultivar.name}
-        // The job is what tells two sowings of one crop apart.
-        describedBy={lockedNoteId ?? jobId}
-        disabled={lockedNoteId !== undefined}
+        text="Place…"
+        name={`Place ${cultivar.name}…`}
+        describedBy={describedBy}
+        disabled={disabled}
+        className={styles.button}
+        buttonRef={placeButton}
+      />
+      <PlaceButton
+        request={seedlingIds.length > 0 ? { kind: 'plant-out', seedlingIds } : null}
+        text="Plant out…"
+        name={`Plant out ${cultivar.name}…`}
+        describedBy={describedBy}
+        disabled={disabled}
+        className={styles.button}
+        fallback={placeButton}
       />
     </div>
   );
@@ -270,46 +287,6 @@ function EntryRow({
       </div>
       {actions}
     </li>
-  );
-}
-
-/** Opens the dialog that places a row's crop, and takes the focus back when it closes. */
-function PlaceButton({
-  request,
-  name,
-  describedBy,
-  disabled,
-}: {
-  request: PlaceRequest;
-  name: string;
-  describedBy: string;
-  disabled: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      <button
-        ref={button}
-        type="button"
-        className={styles.button}
-        aria-label={`Place ${name}…`}
-        aria-describedby={describedBy}
-        disabled={disabled}
-        onClick={() => setOpen(true)}
-      >
-        Place…
-      </button>
-      {open && (
-        <PlaceDialog
-          request={request}
-          onClose={() => {
-            setOpen(false);
-            button.current?.focus();
-          }}
-        />
-      )}
-    </>
   );
 }
 

@@ -13,6 +13,7 @@ interface Plant {
   id: string;
   cultivarId: string;
   planEntryId?: string;
+  plantedOn?: string;
   parentId?: string;
   row?: number;
   col?: number;
@@ -21,7 +22,10 @@ interface Plant {
 interface Stores {
   __gardenStore?: {
     getState(): {
-      garden: { plantings: Plant[]; nursery: { seedlings: Plant[] } };
+      garden: {
+        plantings: Plant[];
+        nursery: { seedlings: Plant[]; trays: { slots: { state: string }[] }[] };
+      };
       setCollection(collection: { id: string }[]): void;
     };
   };
@@ -31,6 +35,8 @@ interface Stores {
       gardenPanX: number;
       gardenPanY: number;
       selectedIds: string[];
+      appMode: string;
+      setSelection(ids: string[]): void;
     };
   };
 }
@@ -203,19 +209,20 @@ test('sows from a plan row armed by click, by Enter, and by Space', async ({ pag
   }
 });
 
+async function tabTo(page: Page, target: Locator, presses = 40) {
+  for (let i = 0; i < presses; i++) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press('Tab');
+  }
+  throw new Error('Tab never reached it');
+}
+
 test('places several of a crop by keyboard alone', async ({ page }) => {
   await open(page, 'fixture=garden-mixed');
   const place = page.getByRole('button', { name: 'Place Tomato…' });
-  const tabTo = async (target: Locator) => {
-    for (let i = 0; i < 40; i++) {
-      if (await target.evaluate((element) => element === document.activeElement)) return;
-      await page.keyboard.press('Tab');
-    }
-    throw new Error('Tab never reached it');
-  };
   // Where Tab enters the page from the address bar, which a test can't do.
   await page.getByRole('button').first().focus();
-  await tabTo(place);
+  await tabTo(page, place);
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Place Tomato' });
   const bed = dialog.getByRole('combobox', { name: 'Bed' });
@@ -331,4 +338,130 @@ test('leaves the palette in reach of a long plan', async ({ page }) => {
     await editCollection.scrollIntoViewIfNeeded();
     await expect(editCollection).toBeInViewport({ ratio: 1 });
   }
+});
+
+/** What is in the beds and trays. */
+const contents = (page: Page) =>
+  page.evaluate(() => {
+    const { __gardenStore, __uiStore } = window as unknown as Required<Stores>;
+    const { plantings, nursery } = __gardenStore.getState().garden;
+    return {
+      view: __uiStore.getState().appMode,
+      planned: plantings.filter((p) => !p.plantedOn).length,
+      planted: plantings.filter((p) => p.plantedOn).length,
+      seedlings: nursery.seedlings.length,
+      sownCells: nursery.trays.flatMap((t) => t.slots).filter((s) => s.state === 'sown').length,
+    };
+  });
+
+/** Opens a garden with two planned tomatoes in its zone, and sows four in a new tray. */
+async function sowFour(page: Page) {
+  await open(page, 'fixture=garden-mixed');
+  await page.getByRole('button', { name: 'Nursery mode' }).click();
+  await page.getByRole('button', { name: 'Place Tomato…' }).click();
+  await page.getByRole('spinbutton', { name: 'How many' }).fill('4');
+  await page.keyboard.press('Enter');
+  const before = await contents(page);
+  expect(before).toEqual({ view: 'nursery', planned: 6, planted: 0, seedlings: 4, sownCells: 4 });
+  return before;
+}
+
+const status = (page: Page) => page.getByRole('status').filter({ hasText: /planted in/ });
+
+test('plants a tray out into a bed, shows it, and undoes it', async ({ page }) => {
+  const before = await sowFour(page);
+  await page.getByRole('button', { name: 'Plant out…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Plant out Tomato (4)' });
+  // The bed where the plan has them.
+  const bed = dialog.getByRole('combobox', { name: 'Bed' });
+  await expect(bed.locator('option:checked')).toHaveText('Sunny Patch (all 4 fit)');
+  await bed.selectOption({ label: 'Raised Bed (all 4 fit)' });
+  await dialog.getByRole('button', { name: 'Plant out 4' }).click();
+
+  await expect(status(page)).toContainText('4 planted in Raised Bed');
+  const after = { ...before, planted: 4, seedlings: 0, sownCells: 0 };
+  expect(await contents(page)).toEqual(after);
+  // The tray's button has gone, and the focus is on its panel.
+  await expect(page.locator(':focus')).toContainText('Nothing due.');
+
+  await status(page).getByRole('button', { name: 'Show' }).click();
+  expect(await contents(page)).toEqual({ ...after, view: 'garden' });
+  expect(await selected(page)).toHaveLength(4);
+  await expect(status(page)).toBeHidden();
+  await expect(page.locator(':focus')).toContainText('Mark as not planted');
+
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await contents(page)).toEqual(before);
+});
+
+test('plants out and undoes it by keyboard alone', async ({ page }) => {
+  await sowFour(page);
+  // By key, because Tab cycles the selection after a click.
+  await page.getByRole('button', { name: 'Nursery mode' }).focus();
+  await page.keyboard.press('Enter');
+  const before = await contents(page);
+  await page.getByRole('button').first().focus();
+  await tabTo(page, page.getByRole('button', { name: 'Plant out Tomato…' }));
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Plant out Tomato (4)' });
+  await expect(dialog.getByRole('combobox', { name: 'Bed' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  // Two took the places planned for them.
+  expect(await contents(page)).toEqual({
+    view: 'garden',
+    planned: 4,
+    planted: 4,
+    seedlings: 0,
+    sownCells: 0,
+  });
+  await expect(page.getByRole('button', { name: 'Place Tomato…' })).toBeFocused();
+
+  await tabTo(page, status(page).getByRole('button', { name: 'Undo' }), 120);
+  await page.keyboard.press('Enter');
+  expect(await contents(page)).toEqual(before);
+  await expect(status(page)).toBeHidden();
+  await expect(page.locator('body')).not.toBeFocused();
+});
+
+test('does not undo a date that a click on "Undo" saves', async ({ page }) => {
+  await sowFour(page);
+  await page.getByRole('button', { name: 'Nursery mode' }).click();
+  const place = async () => {
+    await page.getByRole('button', { name: 'Plant out Tomato…' }).click();
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('1');
+    await page.keyboard.press('Enter');
+    await expect(status(page)).toContainText('1 planted in Sunny Patch');
+  };
+  await place();
+  await place();
+  const [first] = await page.evaluate(() =>
+    (window as unknown as Required<Stores>).__gardenStore
+      .getState()
+      .garden.plantings.filter((p) => p.plantedOn)
+      .map((p) => p.id),
+  );
+  const plantedOn = () =>
+    page.evaluate(
+      (id) =>
+        (window as unknown as Required<Stores>).__gardenStore
+          .getState()
+          .garden.plantings.find((p) => p.id === id)?.plantedOn,
+      first,
+    );
+  await page.evaluate(
+    (id) => (window as unknown as Required<Stores>).__uiStore.getState().setSelection([id]),
+    first,
+  );
+  await page.getByLabel('Planted date').focus();
+  await page.keyboard.type('0412');
+  expect(await plantedOn()).toBe('2027-01-01');
+
+  const undo = (await status(page).getByRole('button', { name: 'Undo' }).boundingBox())!;
+  await page.mouse.click(undo.x + undo.width / 2, undo.y + undo.height / 2);
+  await expect(status(page)).toBeHidden();
+  expect(await plantedOn()).toBe('2027-04-12');
+  expect(await contents(page)).toMatchObject({ planted: 2, seedlings: 2 });
 });

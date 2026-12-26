@@ -1,10 +1,11 @@
+import type { Plan } from '@eric/planner';
 import { create } from 'zustand';
-import { freePositions, layoutSlots, plantableParents } from '../model/bedSpace';
+import { freePositions, layoutSlots, planOut, plantableParents } from '../model/bedSpace';
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
-import type { NurseryState, Seedling, Tray } from '../model/nursery';
+import type { NurseryState, Seedling, Tray, TraySlot } from '../model/nursery';
 import { createSeedling, emptyNurseryState, getCell, setCell } from '../model/nursery';
 import type { Blueprint, Garden, LayerId, Planting, Structure, Zone } from '../model/types';
 import {
@@ -142,6 +143,11 @@ interface GardenStore {
   linkPlants: (ids: string[], planEntryId: string) => void;
   /** Set the day plantings were planted, or with null, make them planned again. One undo step. */
   markPlanted: (plantingIds: string[], date: string | null) => void;
+  /**
+   * Move seedlings from their trays into a bed, planted on `today`, in one undo step. Moves those
+   * that `planOut` finds a place for, and leaves the rest. Returns the ids of the plantings.
+   */
+  plantOut: (seedlingIds: string[], parentId: string, plan: Plan | null, today: string) => string[];
   addTray: (tray: Tray) => void;
   addTraySilent: (tray: Tray) => void;
   removeTray: (trayId: string) => void;
@@ -594,6 +600,8 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   }
 
   function checkpoint() {
+    // Its "Undo" is for the last step only. Without this, a step that changes nothing would keep it.
+    useUiStore.getState().setNotice(null);
     history.push(currentStep(), useUiStore.getState().selectedIds);
   }
 
@@ -970,6 +978,68 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       commitGarden({ plantings: plantings.map((p) => (toMark(p) ? { ...p, plantedOn } : p)) });
     },
 
+    plantOut: (seedlingIds, parentId, plan, today) => {
+      if (isLocked('plantings')) return [];
+      const { garden } = get();
+      const { nursery } = garden;
+      const parent = plantableParents(garden).find((p) => p.id === parentId);
+      const moves = planOut(garden, seedlingIds, parentId, plan);
+      if (!parent || moves.length === 0) return [];
+
+      const seedlings = new Map(nursery.seedlings.map((s) => [s.id, s]));
+      const planned = new Map(garden.plantings.map((p) => [p.id, p]));
+      const added: Planting[] = [];
+      const ids = moves.map(({ seedlingId, replaces, at }) => {
+        const { cultivarId, labelOverride, planEntryId } = seedlings.get(seedlingId)!;
+        const planting = createPlanting({
+          parentId,
+          cultivarId,
+          x: at?.x ?? 0,
+          y: at?.y ?? 0,
+          label: labelOverride || undefined,
+          planEntryId,
+          plantedOn: today,
+        });
+        if (replaces === undefined) {
+          added.push(planting);
+          return planting.id;
+        }
+        const old = planned.get(replaces)!;
+        planned.set(replaces, {
+          ...old,
+          label: planting.label,
+          plantedOn: today,
+          planEntryId: planEntryId ?? old.planEntryId,
+        });
+        return replaces;
+      });
+      const plantings = [...planned.values(), ...added];
+
+      const gone = new Set(moves.map((m) => m.seedlingId));
+      const isGone = (slot: TraySlot) => slot.seedlingId !== null && gone.has(slot.seedlingId);
+      commitBoth({
+        // Plants that only take places leave the others where they are.
+        plantings: added.length > 0 ? rearrangePlantings(plantings, parentId, parent) : plantings,
+        nursery: {
+          ...nursery,
+          trays: nursery.trays.map((tray) =>
+            tray.slots.some(isGone)
+              ? {
+                  ...tray,
+                  slots: tray.slots.map((slot) =>
+                    isGone(slot) ? { state: 'empty', seedlingId: null } : slot,
+                  ),
+                }
+              : tray,
+          ),
+          seedlings: nursery.seedlings.filter((s) => !gone.has(s.id)),
+        },
+      });
+      const ui = useUiStore.getState();
+      ui.setSelection(scrubSelection(ui.selectedIds, get().garden));
+      return ids;
+    },
+
     // --- Nursery ---
 
     addTray: (tray) => {
@@ -1245,4 +1315,9 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     canUndo: history.canUndo,
     canRedo: history.canRedo,
   };
+});
+
+// Any change to the garden, one with no undo step included, ends what the last move had to say.
+useGardenStore.subscribe((state, before) => {
+  if (state.garden !== before.garden) useUiStore.getState().setNotice(null);
 });

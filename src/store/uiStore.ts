@@ -180,6 +180,9 @@ interface UiStore {
   /** The part of the Plan screen to open, which the screen reads once and clears. */
   planFocus: 'climate' | 'crops' | null;
   plantsModalOpen: boolean;
+  /** What a move just did. The next change to the garden clears it, so its "Undo" is for that move. */
+  notice: { text: string; plantIds: string[] } | null;
+  setNotice: (notice: UiStore['notice']) => void;
   setCollectionEditorOpen: (open: boolean) => void;
   setPlanOpen: (open: boolean) => void;
   openPlan: (focus?: 'climate' | 'crops') => void;
@@ -306,6 +309,7 @@ function defaultState() {
     planOpen: false,
     planFocus: null as UiStore['planFocus'],
     plantsModalOpen: false,
+    notice: null as UiStore['notice'],
   };
 }
 
@@ -383,6 +387,7 @@ export const useUiStore = create<UiStore>((set) => ({
   setPlanOpen: (open) => set({ planOpen: open }),
   openPlan: (focus) => set({ planOpen: true, planFocus: focus ?? null }),
   setPlantsModalOpen: (open) => set({ plantsModalOpen: open }),
+  setNotice: (notice) => set((s) => (s.notice === notice ? s : { notice })),
   setCollectionEditorOpen: (open) => {
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);

@@ -1,0 +1,31 @@
+/* Under the view toolbar, clear of the save notices along the bottom of the window. */
+.place {
+  position: absolute;
+  top: 58px;
+  left: 50%;
+  z-index: 11;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+}
+.notice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: max-content;
+  max-width: 100%;
+  padding: 8px 8px 8px 16px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--color-text);
+  background: var(--color-panel);
+  border: 1px solid var(--color-panel-border);
+  border-radius: var(--border-radius);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.6);
+}
+.notice > p {
+  margin-right: 8px;
+  overflow-wrap: anywhere;
+}
+.notice > button {
+  flex-shrink: 0;
+}

@@ -20,6 +20,7 @@ import {
 } from '../utils/file';
 import { followOtherTabs } from '../utils/otherTabs';
 import { seedFirstVisit } from '../utils/seedFirstVisit';
+import { ActionNotice } from './ActionNotice';
 import styles from './App.module.css';
 import { KeepCollectionDialog } from './collection/KeepCollectionDialog';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -61,6 +62,7 @@ export function App() {
     nursery: DEFAULT_PANEL,
   });
   const rightWidth = rightWidths[appMode];
+  const sidebar = useRef<HTMLDivElement>(null);
   const dragging = useRef<'left' | 'right' | null>(null);
   const dragStartX = useRef(0);
   const dragStartWidth = useRef(0);
@@ -287,12 +289,13 @@ export function App() {
         <ErrorBoundary label="Layer selector">
           <LayerSelector />
         </ErrorBoundary>
+        <ActionNotice returnFocus={sidebar} />
       </div>
       <div
         className={`${styles.resizeHandle} ${styles.rightHandle}`}
         onMouseDown={(e) => handleResizeStart('right', e)}
       />
-      <div className={styles.sidebar}>
+      <div ref={sidebar} className={styles.sidebar} tabIndex={-1}>
         <ErrorBoundary label="Sidebar">
           <Sidebar />
         </ErrorBoundary>

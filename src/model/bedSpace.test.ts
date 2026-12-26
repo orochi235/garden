@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { freePositions, layoutSlots, plantableParents } from './bedSpace';
+import { freePositions, layoutSlots, planOut, plantableParents } from './bedSpace';
 import { computeOccupancy, resolveFootprint } from './cellOccupancy';
 import { getAllCultivars, getCultivar } from './cultivars';
 import type { Layout } from './layout';
+import { createSeedling, createTray } from './nursery';
 import {
   createGarden,
   createPlanting,
@@ -230,4 +231,79 @@ it('leaves out paths, fences, and exclusion zones', () => {
     zones: [exclusion, zone],
   };
   expect(plantableParents(garden)).toEqual([raised, round, zone]);
+});
+
+describe('planOut', () => {
+  /** A garden with this bed, what is in it, and a tray of seedlings of these cultivars. */
+  function gardenWith(parent: Structure, there: Planting[], cultivarIds: string[]) {
+    const tray = createTray({ rows: 1, cols: 72, cellSize: 'small', label: 'Tray 1' });
+    return {
+      ...createGarden({ name: 'G', widthFt: 40, lengthFt: 40 }),
+      structures: [parent],
+      plantings: there,
+      nursery: {
+        trays: [tray],
+        seedlings: cultivarIds.map((cultivarId, col) =>
+          createSeedling({ cultivarId, trayId: tray.id, row: 0, col }),
+        ),
+      },
+    };
+  }
+  const idsIn = (garden: ReturnType<typeof gardenWith>) =>
+    garden.nursery.seedlings.map((s) => s.id);
+  /** More of three crops than a bed holds, by turns. */
+  const MIXED = Array.from(
+    { length: 48 },
+    (_, i) => ['pepper-sweet.bell', 'basil', 'tomato'][i % 3],
+  );
+
+  it('gives no two seedlings one place, whatever they are', () => {
+    const parent = sized(4, 8);
+    const garden = gardenWith(parent, [], MIXED);
+    const moves = planOut(garden, idsIn(garden), parent.id, null);
+    expect(moves.length).toBeGreaterThan(10);
+    const crops = new Map(garden.nursery.seedlings.map((s) => [s.id, s.cultivarId]));
+    const { footprintConflict, spacingConflict } = computeOccupancy({
+      bounds: getPlantableBounds(parent),
+      cellSizeFt: 1 / 6,
+      plantings: moves.flatMap(
+        ({ seedlingId, at = { x: 0, y: 0 } }) =>
+          resolveFootprint({ cultivarId: crops.get(seedlingId)!, ...at }, parent.x, parent.y) ?? [],
+      ),
+    });
+    expect([footprintConflict.size, spacingConflict.size]).toEqual([0, 0]);
+  });
+
+  it('finds room for the first so many when asked for just those', () => {
+    const there = (parent: Structure) => [
+      plant(parent, 'tomato', { x: 1, y: 1 }),
+      plant(parent, 'basil', { x: 2.7, y: 1.1 }),
+    ];
+    for (const parent of [sized(4, 8), sized(3, 6), bed({ type: 'grid', cellSizeFt: 1 })]) {
+      const garden = gardenWith(parent, there(parent), MIXED);
+      const moves = planOut(garden, idsIn(garden), parent.id, null);
+      expect(moves.filter((m) => m.replaces)).toHaveLength(2);
+      for (let count = 1; count <= moves.length; count++) {
+        const ids = moves.slice(0, count).map((m) => m.seedlingId);
+        const alone = planOut(garden, ids, parent.id, null);
+        expect(alone.map((m) => m.seedlingId)).toEqual(ids);
+      }
+    }
+  });
+
+  it('moves the crops that fit past one that does not', () => {
+    const narrow = { ...bed(), width: 1.4 };
+    const garden = gardenWith(narrow, [], ['zucchini', 'basil']);
+    const [, basil] = idsIn(garden);
+    expect(planOut(garden, idsIn(garden), narrow.id, null).map((m) => m.seedlingId)).toEqual([
+      basil,
+    ]);
+  });
+
+  it('leaves out a seedling that is in no tray', () => {
+    const parent = bed();
+    const garden = gardenWith(parent, [], ['basil', 'basil']);
+    garden.nursery.seedlings[0].trayId = null;
+    expect(planOut(garden, idsIn(garden), parent.id, null)).toHaveLength(1);
+  });
 });

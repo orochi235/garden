@@ -1,5 +1,8 @@
+import type { Plan } from '@eric/planner';
 import { type CellRef, resolveFootprint, validCellsForContainer } from './cellOccupancy';
 import { getSlots, type ParentBounds } from './layout';
+import type { Seedling } from './nursery';
+import { entryFor, type PlantRef } from './planLinks';
 import { type Garden, getPlantableBounds, type Planting, type Structure, type Zone } from './types';
 
 type Parent = Structure | Zone;
@@ -7,6 +10,8 @@ interface Point {
   x: number;
   y: number;
 }
+
+type Placed = Pick<Planting, 'parentId' | 'cultivarId' | 'x' | 'y'>;
 
 interface Spaced extends Point {
   rSpacing: number;
@@ -99,7 +104,7 @@ function clearSpots(spots: Point[], others: Spaced[], rSpacing: number): Point[]
  */
 export function freePositions(
   parent: Parent,
-  existing: Planting[],
+  existing: Placed[],
   cultivarId: string,
   limit: number,
 ): Point[] {
@@ -132,4 +137,61 @@ export function freePositions(
   // Rows a whole number of cells apart can hold fewer than plants staggered from row to row.
   const staggered = fill(cells);
   return (staggered.length > rows.length ? staggered : rows).slice(0, limit);
+}
+
+/** The seedlings with these ids that are in a tray, by tray as the garden holds them, then by cell. */
+function inTrayOrder({ trays, seedlings }: Garden['nursery'], ids: string[]): Seedling[] {
+  const wanted = new Set(ids);
+  const place = new Map(trays.map((tray, i) => [tray.id, i]));
+  const rank = ({ trayId, row, col }: Seedling) => [
+    place.get(trayId ?? '') ?? 0,
+    row ?? 0,
+    col ?? 0,
+  ];
+  return seedlings
+    .filter((s) => wanted.has(s.id) && s.trayId !== null && place.has(s.trayId))
+    .sort((a, b) => {
+      const [ofA, ofB] = [rank(a), rank(b)];
+      return ofA[0] - ofB[0] || ofA[1] - ofB[1] || ofA[2] - ofB[2];
+    });
+}
+
+/**
+ * Which of these seedlings fit in a bed, and where. They take the places of planned plants of the
+ * same sowing first, and then free positions, one crop at a time. Asked again for only the first so
+ * many of the result, it finds a place for each.
+ */
+export function planOut(
+  garden: Garden,
+  seedlingIds: string[],
+  parentId: string,
+  plan: Plan | null,
+): { seedlingId: string; replaces?: string; at?: Point }[] {
+  const parent = plantableParents(garden).find((p) => p.id === parentId);
+  if (!parent) return [];
+  const sowing = (plant: Pick<PlantRef, 'cultivarId' | 'stage' | 'planEntryId'>) =>
+    JSON.stringify([plant.cultivarId, plan && entryFor(plant, plan)?.id]);
+
+  const planned = new Map<string, string[]>();
+  for (const p of garden.plantings) {
+    if (p.parentId !== parentId || p.plantedOn) continue;
+    const key = sowing({ ...p, stage: 'planned' });
+    planned.set(key, [...(planned.get(key) ?? []), p.id]);
+  }
+
+  const replacing: { seedlingId: string; replaces: string }[] = [];
+  const others = new Map<string, string[]>();
+  for (const s of inTrayOrder(garden.nursery, seedlingIds)) {
+    const replaces = planned.get(sowing({ ...s, stage: 'seedling' }))?.shift();
+    if (replaces) replacing.push({ seedlingId: s.id, replaces });
+    else others.set(s.cultivarId, [...(others.get(s.cultivarId) ?? []), s.id]);
+  }
+
+  const there: Placed[] = [...garden.plantings];
+  const added = [...others].flatMap(([cultivarId, ids]) => {
+    const spots = freePositions(parent, there, cultivarId, ids.length);
+    there.push(...spots.map((at) => ({ parentId, cultivarId, ...at })));
+    return spots.map((at, i) => ({ seedlingId: ids[i], at }));
+  });
+  return [...replacing, ...added];
 }

@@ -2,7 +2,7 @@ import { type Climate, EMPTY_CLIMATE, type PlanEntry } from '@eric/planner';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createTray, type Tray } from '../../model/nursery';
+import { createSeedling, createTray, type Seedling, setCell, type Tray } from '../../model/nursery';
 import { createPlanting, createStructure, createZone, type Structure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
@@ -60,26 +60,28 @@ function load({
   beds = [],
   taken = [],
   trays = [],
+  sown = [],
 }: {
   beds?: Structure[];
   taken?: ReturnType<typeof inside>[];
   trays?: Tray[];
+  sown?: Seedling[];
 }) {
   store().loadGarden({
     ...blankGarden(),
     structures: beds,
     plantings: taken,
-    nursery: { trays, seedlings: [] },
+    nursery: { trays, seedlings: sown },
   });
 }
 
-function show(request: Partial<PlaceRequest> = {}) {
+function showRequest(request: PlaceRequest) {
   const onClose = vi.fn();
-  render(
-    <PlaceDialog request={{ kind: 'place', cultivarId: 'tomato', ...request }} onClose={onClose} />,
-  );
+  render(<PlaceDialog request={request} onClose={onClose} />);
   return { user: userEvent.setup(), onClose };
 }
+const show = (request: { kind?: 'place' | 'sow'; planEntryId?: string } = {}) =>
+  showRequest({ kind: 'place', cultivarId: 'tomato', ...request });
 
 const picker = () => screen.getByRole<HTMLSelectElement>('combobox');
 const chosen = () => picker().selectedOptions[0].textContent;
@@ -89,7 +91,7 @@ const options = () =>
     .map((o) => (o.disabled ? `${o.textContent}, disabled` : o.textContent));
 const number = () => screen.getByRole<HTMLInputElement>('spinbutton', { name: 'How many' });
 const submit = () =>
-  screen.getByRole<HTMLButtonElement>('button', { name: /^(Place|Sow)( \d+)?$/ });
+  screen.getByRole<HTMLButtonElement>('button', { name: /^(Place|Sow|Plant out)( \d+)?$/ });
 const note = () => screen.getByRole('status').textContent;
 
 describe('the beds and trays', () => {
@@ -376,5 +378,213 @@ describe('from a row of the plan', () => {
     act(() => useUiStore.getState().setLayerLocked('plantings', true));
     expect(row().disabled).toBe(false);
     expect(screen.queryByText('The plantings layer is locked.')).toBeNull();
+  });
+});
+
+describe('planting out', () => {
+  /** A tray with a seedling of each of these in turn. */
+  function sownTray(label: string, cultivarIds: string[], planEntryId?: string) {
+    let tray = createTray({ rows: 1, cols: 12, cellSize: 'medium', label });
+    const sown = cultivarIds.map((cultivarId, col) =>
+      createSeedling({ cultivarId, trayId: tray.id, row: 0, col, planEntryId }),
+    );
+    for (const [col, { id }] of sown.entries()) {
+      tray = setCell(tray, 0, col, { state: 'sown', seedlingId: id });
+    }
+    return { tray, sown, ids: sown.map((s) => s.id) };
+  }
+  const tomatoes = (count: number) => Array.from({ length: count }, () => 'tomato');
+  const showOut = (seedlingIds: string[]) => showRequest({ kind: 'plant-out', seedlingIds });
+  const bigBed = (label: string) => ({ ...makeBed(label), width: 12, length: 12 });
+
+  it('says how many fit before anything moves', async () => {
+    const { tray, sown, ids } = sownTray('Tray 1', tomatoes(12));
+    load({ beds: [bigBed('Big'), { ...makeBed('Bed 2'), length: 8 }], trays: [tray], sown });
+    const { user, onClose } = showOut(ids);
+    expect(screen.getByRole('dialog', { name: 'Plant out Tomato (12)' })).toBeDefined();
+    expect(options()).toEqual(['Big (all 12 fit)', 'Bed 2 (8 of 12 fit)']);
+    expect([number().value, submit().textContent, note()]).toEqual(['12', 'Plant out 12', '']);
+
+    await user.selectOptions(picker(), 'Bed 2 (8 of 12 fit)');
+    expect(note()).toBe('8 of 12 fit. The other 4 stay in the tray.');
+    expect([number().value, submit().textContent]).toEqual(['8', 'Plant out 8']);
+    expect([plantings().length, seedlings().length]).toEqual([0, 12]);
+
+    await user.click(submit());
+    expect([plantings().length, seedlings().length]).toEqual([8, 4]);
+    expect(plantings()[0]).toMatchObject({ plantedOn: '2027-01-01' });
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(useUiStore.getState().notice).toEqual({
+      text: '8 planted in Bed 2',
+      plantIds: plantings().map((p) => p.id),
+    });
+  });
+
+  it('moves fewer when asked, and no more than there are or than fit', async () => {
+    const { tray, sown, ids } = sownTray('Tray 1', tomatoes(6));
+    load({ beds: [bigBed('Big'), makeBed('Small')], trays: [tray], sown });
+    const { user } = showOut(ids);
+    const type = async (text: string) => {
+      await user.clear(number());
+      await user.type(number(), text);
+      return [note(), submit().textContent];
+    };
+    expect(await type('50')).toEqual(['There are only 6, so 6 will be planted.', 'Plant out 6']);
+    expect(await type('5')).toEqual(['The other one stays in its tray.', 'Plant out 5']);
+    expect(await type('0')).toEqual(['Enter a whole number, 1 or more.', 'Plant out']);
+    expect(submit().disabled).toBe(true);
+    await user.selectOptions(picker(), 'Small (4 of 6 fit)');
+    expect(await type('50')).toEqual([
+      'Only 4 fit, so 4 will be planted. The other 2 stay in the tray.',
+      'Plant out 4',
+    ]);
+    await type('2');
+    await user.click(submit());
+    expect(seedlings().map((s) => s.id)).toEqual(ids.slice(2));
+  });
+
+  it('counts the places of planned plants of the same sowing as room, and starts with them', () => {
+    setPlan([TOMATO, LATE_TOMATO]);
+    const [first, pot, late] = [makeBed('First'), makePot('Pot'), makePot('Late')];
+    const { tray, sown, ids } = sownTray('Tray 1', ['tomato'], 't');
+    load({
+      beds: [first, pot, late],
+      taken: [inside(pot, 't'), inside(late, 't2')],
+      trays: [tray],
+      sown,
+    });
+    showOut(ids);
+    expect(options()).toEqual(['First (1 fits)', 'Pot (1 fits)', 'Late (no room), disabled']);
+    expect(chosen()).toBe('Pot (1 fits)');
+    // Which of the two sowings these are.
+    expect(screen.getByText(/^Transplant outdoors/).textContent).not.toContain('Jun 15');
+  });
+
+  it('counts seedlings of several crops together, and moves as many as it says', async () => {
+    const crops = Array.from({ length: 12 }, (_, i) => ['zucchini', 'tomato', 'basil'][i % 3]);
+    const { tray, sown, ids } = sownTray('Tray 1', crops);
+    load({ beds: [makeBed('Bed')], trays: [tray], sown });
+    const { user } = showOut(ids);
+    expect(screen.getByRole('dialog', { name: 'Plant out 12 seedlings' })).toBeDefined();
+    const count = Number(number().value);
+    expect(count).toBeGreaterThan(1);
+    expect(count).toBeLessThan(12);
+    await user.clear(number());
+    await user.type(number(), `${count - 1}`);
+    await user.click(submit());
+    expect([plantings().length, seedlings().length]).toEqual([count - 1, 13 - count]);
+  });
+
+  it('says that seedlings of several trays stay in theirs', () => {
+    const [a, b] = [sownTray('A', tomatoes(4)), sownTray('B', tomatoes(4))];
+    load({ beds: [makeBed('Bed')], trays: [a.tray, b.tray], sown: [...a.sown, ...b.sown] });
+    showOut([...a.ids, ...b.ids]);
+    expect(note()).toBe('4 of 8 fit. The other 4 stay in their trays.');
+  });
+
+  it('says so when there is no bed, or none with room', () => {
+    const { tray, sown, ids } = sownTray('Tray 1', ['tomato']);
+    load({ trays: [tray], sown });
+    showOut(ids);
+    expect(screen.getByText('Add a bed to your garden first.')).toBeDefined();
+    cleanup();
+    const pot = makePot('Pot');
+    load({
+      beds: [pot],
+      taken: [{ ...inside(pot), plantedOn: '2026-12-01' }],
+      trays: [tray],
+      sown,
+    });
+    showOut(ids);
+    expect(note()).toBe('No bed has room for these seedlings.');
+    expect(submit().disabled).toBe(true);
+  });
+
+  it('closes the dialog when its bed or its seedlings are gone', () => {
+    const { tray, sown, ids } = sownTray('Tray 1', tomatoes(2));
+    const beds = [makeBed('Bed 1'), makeBed('Bed 2')];
+    load({ beds, trays: [tray], sown });
+    const byBed = showOut(ids);
+    act(() => store().removeStructure(beds[1].id));
+    act(() => store().clearCell(tray.id, 0, 0));
+    expect(byBed.onClose).not.toHaveBeenCalled();
+    expect(number().value).toBe('1');
+    act(() => store().removeStructure(beds[0].id));
+    expect(byBed.onClose).toHaveBeenCalled();
+    expect([plantings().length, seedlings().length]).toEqual([0, 1]);
+    cleanup();
+
+    load({ beds, trays: [tray], sown });
+    const bySeedlings = showOut(ids);
+    act(() => store().removeTray(tray.id));
+    expect(bySeedlings.onClose).toHaveBeenCalled();
+    expect(plantings()).toEqual([]);
+  });
+
+  describe('from a row of the plan', () => {
+    const plantOut = () =>
+      screen.queryByRole<HTMLButtonElement>('button', { name: 'Plant out Tomato…' });
+    function showSection(view: 'garden' | 'nursery' = 'garden') {
+      act(() => useUiStore.getState().setAppMode(view));
+      render(<PlanSection view={view} onDragBegin={vi.fn()} />);
+      return userEvent.setup();
+    }
+
+    it('offers it on a garden row whose crop has seedlings, oldest tray first', async () => {
+      setPlan([TOMATO, { id: 'b', cultivarId: 'basil', cropId: 'basil' }]);
+      const [a, b] = [sownTray('A', tomatoes(3)), sownTray('B', ['basil', ...tomatoes(3)])];
+      // Sown in the other order.
+      load({ beds: [makeBed('Bed')], trays: [a.tray, b.tray], sown: [...b.sown, ...a.sown] });
+      const user = showSection();
+      await user.click(plantOut() as HTMLElement);
+      expect(screen.getByRole('dialog', { name: 'Plant out Tomato (6)' })).toBeDefined();
+      await user.click(submit());
+      expect(
+        seedlings()
+          .map((s) => s.id)
+          .toSorted(),
+      ).toEqual([b.ids[0], b.ids[2], b.ids[3]].toSorted());
+      expect(document.activeElement).toBe(plantOut());
+    });
+
+    it('is not on a row without seedlings, nor in the tray view', () => {
+      setPlan([TOMATO]);
+      const { tray, sown } = sownTray('Tray 1', ['basil', 'tomato']);
+      load({ beds: [makeBed('Bed')], trays: [tray], sown: sown.slice(0, 1) });
+      showSection();
+      expect(plantOut()).toBeNull();
+      cleanup();
+      load({ beds: [makeBed('Bed')], trays: [tray], sown });
+      showSection('nursery');
+      expect(plantOut()).toBeNull();
+    });
+
+    it('goes back to "Place…" once every seedling has moved', async () => {
+      setPlan([TOMATO]);
+      const { tray, sown } = sownTray('Tray 1', ['tomato']);
+      load({ beds: [makeBed('Bed')], trays: [tray], sown });
+      const user = showSection();
+      act(() => plantOut()?.focus());
+      await user.keyboard('{Enter}');
+      expect(document.activeElement).toBe(picker());
+      await user.tab();
+      await user.keyboard('{Enter}');
+      expect(isModalOpen()).toBe(false);
+      expect(plantings()).toHaveLength(1);
+      expect(plantOut()).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Place Tomato…' }));
+    });
+
+    it('is disabled while plantings are locked, and says why', () => {
+      setPlan([TOMATO]);
+      const { tray, sown } = sownTray('Tray 1', ['tomato']);
+      load({ beds: [makeBed('Bed')], trays: [tray], sown });
+      showSection();
+      act(() => useUiStore.getState().setLayerLocked('plantings', true));
+      const button = plantOut();
+      expect(button?.disabled).toBe(true);
+      const why = document.getElementById(button?.getAttribute('aria-describedby') ?? '');
+      expect(why?.textContent).toBe('The plantings layer is locked.');
+    });
   });
 });

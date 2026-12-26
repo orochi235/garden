@@ -1,27 +1,42 @@
-import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { freePositions, plantableParents } from '../../model/bedSpace';
+import type { Plan } from '@eric/planner';
+import { type FormEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { freePositions, planOut, plantableParents } from '../../model/bedSpace';
 import { findCultivar } from '../../model/collection';
 import { emptyCellCount } from '../../model/nursery';
-import { placementsByEntry, type Stage } from '../../model/planLinks';
+import {
+  entryFor,
+  type PlantRef,
+  placementsByEntry,
+  plantRefs,
+  type Stage,
+} from '../../model/planLinks';
 import { type Garden, parentLabel } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { Modal, modalStyles } from '../modal/Modal';
 import { todayIso } from '../schedule/calendar/calendarLayout';
+import { usePlantsName } from '../sidebar/PlantPlan';
 import { sowingNames } from './jobText';
 import styles from './PlaceDialog.module.css';
 
-export type PlaceRequest = { kind: 'place' | 'sow'; cultivarId: string; planEntryId?: string };
+interface Crop {
+  cultivarId: string;
+  planEntryId?: string;
+}
+export type PlaceRequest =
+  ({ kind: 'place' | 'sow' } & Crop) | { kind: 'plant-out'; seedlingIds: string[] };
 
 /** How many to offer when nothing says how many are wanted. */
 const USUAL_COUNT = 4;
 
-/** A bed or tray, and how many of the crop fit in it as it is now. */
+/** A bed or tray, and how many of what is asked for fit in it as it is now. */
 interface Place {
   id: string;
   label: string;
   room: number;
+  /** How many of those would take the places of planned plants. */
+  planned: number;
 }
 
 const WORDS = {
@@ -31,33 +46,90 @@ const WORDS = {
     place: 'bed',
     full: 'no room',
     none: 'Add a bed to your garden first.',
+    what: 'this crop',
   },
-  sow: { verb: 'Sow', done: 'sown', place: 'tray', full: 'full', none: 'Add a tray first.' },
+  sow: {
+    verb: 'Sow',
+    done: 'sown',
+    place: 'tray',
+    full: 'full',
+    none: 'Add a tray first.',
+    what: 'this crop',
+  },
+  'plant-out': {
+    verb: 'Plant out',
+    done: 'planted',
+    place: 'bed',
+    full: 'no room',
+    none: 'Add a bed to your garden first.',
+    what: 'these seedlings',
+  },
 } satisfies Record<PlaceRequest['kind'], object>;
 
-function placesFor({ kind, cultivarId }: PlaceRequest, garden: Garden): Place[] {
-  if (kind === 'sow') {
-    return garden.nursery.trays.map((t) => ({ id: t.id, label: t.label, room: emptyCellCount(t) }));
+function placesFor(request: PlaceRequest, garden: Garden, plan: Plan | null): Place[] {
+  if (request.kind === 'sow') {
+    return garden.nursery.trays.map((t) => ({
+      id: t.id,
+      label: t.label,
+      room: emptyCellCount(t),
+      planned: 0,
+    }));
   }
-  return plantableParents(garden).map((parent) => ({
-    id: parent.id,
-    label: parentLabel(parent),
-    room: freePositions(parent, garden.plantings, cultivarId, Number.POSITIVE_INFINITY).length,
-  }));
+  return plantableParents(garden).map((parent) => {
+    const place = { id: parent.id, label: parentLabel(parent) };
+    if (request.kind === 'plant-out') {
+      const moves = planOut(garden, request.seedlingIds, parent.id, plan);
+      return { ...place, room: moves.length, planned: moves.filter((m) => m.replaces).length };
+    }
+    const { cultivarId } = request;
+    const free = freePositions(parent, garden.plantings, cultivarId, Number.POSITIVE_INFINITY);
+    return { ...place, room: free.length, planned: 0 };
+  });
 }
 
-/** Places the crop, and returns how many. */
-function carryOut({ kind, cultivarId, planEntryId }: PlaceRequest, placeId: string, count: number) {
-  const { placeMany, sowMany } = useGardenStore.getState();
-  const place = kind === 'sow' ? sowMany : placeMany;
-  return place(placeId, cultivarId, count, planEntryId);
+/** Places the crop, or moves the seedlings, and returns how many. */
+function carryOut(request: PlaceRequest, place: Place, count: number, plan: Plan | null): number {
+  const { garden, placeMany, sowMany, plantOut } = useGardenStore.getState();
+  if (request.kind !== 'plant-out') {
+    const placeOrSow = request.kind === 'sow' ? sowMany : placeMany;
+    return placeOrSow(place.id, request.cultivarId, count, request.planEntryId);
+  }
+  // Those that have a place, which needn't be the first so many asked for.
+  const moving = planOut(garden, request.seedlingIds, place.id, plan)
+    .slice(0, count)
+    .map((m) => m.seedlingId);
+  const plantIds = plantOut(moving, place.id, plan, todayIso());
+  if (plantIds.length > 0) {
+    const text = `${plantIds.length} planted in ${place.label}`;
+    useUiStore.getState().setNotice({ text, plantIds });
+  }
+  return plantIds.length;
+}
+
+/** The seedlings asked for that are still in a tray. */
+function useSeedlings(request: PlaceRequest): PlantRef[] {
+  const garden = useGardenStore((s) => s.garden);
+  return useMemo(() => {
+    const ids = new Set(request.kind === 'plant-out' ? request.seedlingIds : []);
+    return plantRefs(garden).filter((p) => p.stage === 'seedling' && ids.has(p.id));
+  }, [garden, request]);
+}
+
+/** The one crop and sowing a request is for, if it is for one. */
+function cropOf(request: PlaceRequest, seedlings: PlantRef[], plan: Plan | null): Crop | undefined {
+  if (request.kind !== 'plant-out') return request;
+  const entries = new Set(seedlings.map((s) => plan && entryFor(s, plan)));
+  const [entry] = entries;
+  return entries.size === 1 && entry
+    ? { cultivarId: entry.cultivarId, planEntryId: entry.id }
+    : undefined;
 }
 
 /**
  * A sowing's seedlings and its planned plants are the same plants at two stages, so where one has
  * fewer, this offers the difference.
  */
-function useUsualCount({ kind, planEntryId }: PlaceRequest): number {
+function useUsualCount(kind: PlaceRequest['kind'], planEntryId: string | undefined): number {
   const garden = useGardenStore((s) => s.garden);
   const plan = useCurrentPlan();
   return useMemo(() => {
@@ -71,31 +143,55 @@ function useUsualCount({ kind, planEntryId }: PlaceRequest): number {
 }
 
 /** The outdoor step of the sowing asked for, where its cultivar has several. */
-function useSowingName({ cultivarId, planEntryId }: PlaceRequest): string | undefined {
+function useSowingName(crop: Crop | undefined): string | undefined {
   const collection = useGardenStore((s) => s.garden.collection);
   const plan = useCurrentPlan();
-  if (!plan || !planEntryId) return undefined;
-  const names = sowingNames(cultivarId, plan, todayIso(), collection);
-  return names.size > 1 ? names.get(planEntryId) : undefined;
+  if (!plan || !crop?.planEntryId) return undefined;
+  const names = sowingNames(crop.cultivarId, plan, todayIso(), collection);
+  return names.size > 1 ? names.get(crop.planEntryId) : undefined;
 }
 
 const fits = (room: number) => `${room} ${room === 1 ? 'fits' : 'fit'}`;
 
+/** How many of these seedlings fit: "8 of 12 fit", or "all 12 fit". */
+function fitsOf(room: number, total: number): string {
+  if (total === 1) return fits(room);
+  return room === total ? `all ${total} fit` : `${room} of ${total} ${room === 1 ? 'fits' : 'fit'}`;
+}
+
+/** What becomes of the seedlings that aren't moved. */
+function stayingText(count: number, trays: number): string {
+  if (count === 1) return 'The other one stays in its tray.';
+  return `The other ${count} stay in ${trays === 1 ? 'the tray' : 'their trays'}.`;
+}
+
 /** Asks which bed or tray, and how many, and places them there. Whoever opens it takes the focus back. */
 export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClose: () => void }) {
   const garden = useGardenStore((s) => s.garden);
-  const places = useMemo(() => placesFor(request, garden), [request, garden]);
+  const plan = useCurrentPlan();
+  const places = useMemo(() => placesFor(request, garden, plan), [request, garden, plan]);
   const words = WORDS[request.kind];
-  const name = findCultivar(garden.collection, request.cultivarId)?.name ?? request.cultivarId;
-  const sowing = useSowingName(request);
-  const usual = useUsualCount(request);
+  const seedlings = useSeedlings(request);
+  const seedlingsName = usePlantsName(seedlings);
+  const crop = cropOf(request, seedlings, plan);
+  const sowing = useSowingName(crop);
+  const usualCount = useUsualCount(request.kind, crop?.planEntryId);
+  const isMove = request.kind === 'plant-out';
+  const total = seedlings.length;
+  const usual = isMove ? total : usualCount;
+  const name = isMove
+    ? seedlingsName
+    : (findCultivar(garden.collection, request.cultivarId)?.name ?? request.cultivarId);
 
   // Kept when its bed goes, so that no other bed is chosen without the gardener.
   const [placeId, setPlaceId] = useState(() => {
     const open = places.filter((p) => p.room > 0);
     // The tray on the screen, so that what is sown is seen.
     const { currentTrayId } = useUiStore.getState();
-    return (open.find((p) => p.id === currentTrayId) ?? open[0])?.id;
+    const current = open.find((p) => p.id === currentTrayId);
+    // The first with the most places planned for these seedlings, if any has.
+    const [likely] = open.toSorted((a, b) => b.planned - a.planned);
+    return (current ?? likely)?.id;
   });
   const [typed, setTyped] = useState<string | null>(null);
   const place = places.find((p) => p.id === placeId);
@@ -104,6 +200,11 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
   const wanted = Number(text);
   const isWhole = Number.isInteger(wanted) && wanted > 0;
   const count = isWhole ? Math.min(wanted, room) : 0;
+
+  const isGone = isMove && (total === 0 || (placeId !== undefined && !place));
+  useEffect(() => {
+    if (isGone) onClose();
+  }, [isGone, onClose]);
 
   const formId = useId();
   const noteId = useId();
@@ -119,16 +220,30 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
     if (!place) {
       return places.some((p) => p.room > 0)
         ? `Choose a ${words.place}.`
-        : `No ${words.place} has room for this crop.`;
+        : `No ${words.place} has room for ${words.what}.`;
     }
     if (room === 0) return `${place.label} has no room left.`;
     if (!isWhole) return 'Enter a whole number, 1 or more.';
-    return wanted > room ? `Only ${fits(room)}, so ${room} will be ${words.done}.` : '';
+    const staying = isMove ? total - count : 0;
+    const said: string[] = [];
+    if (wanted > room) {
+      const areAll = isMove && room === total;
+      const most = areAll
+        ? `There ${total === 1 ? 'is' : 'are'} only ${total}`
+        : `Only ${fits(room)}`;
+      said.push(`${most}, so ${room} will be ${words.done}.`);
+    } else if (staying > 0 && count === room) {
+      said.push(`${fitsOf(room, total)}.`);
+    }
+    if (staying > 0) {
+      said.push(stayingText(staying, new Set(seedlings.map((s) => s.parentId)).size));
+    }
+    return said.join(' ');
   }
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (place && count > 0 && carryOut(request, place.id, count) > 0) onClose();
+    if (place && count > 0 && carryOut(request, place, count, plan) > 0) onClose();
   }
 
   return (
@@ -173,7 +288,8 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
                 )}
                 {places.map((p) => (
                   <option key={p.id} value={p.id} disabled={p.room === 0}>
-                    {p.label} ({p.room === 0 ? words.full : fits(p.room)})
+                    {p.label} (
+                    {p.room === 0 ? words.full : isMove ? fitsOf(p.room, total) : fits(p.room)})
                   </option>
                 ))}
               </select>
@@ -201,5 +317,59 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
         )}
       </form>
     </Modal>
+  );
+}
+
+/**
+ * Opens the dialog, and takes the focus back when it closes. With no request there is no button, and
+ * if that is what the dialog's own work led to, `fallback` gets the focus.
+ */
+export function PlaceButton({
+  request,
+  text,
+  name = text,
+  describedBy,
+  disabled,
+  className,
+  buttonRef,
+  fallback,
+}: {
+  request: PlaceRequest | null;
+  text: string;
+  name?: string;
+  describedBy?: string;
+  disabled: boolean;
+  className: string;
+  buttonRef?: RefObject<HTMLButtonElement | null>;
+  fallback?: RefObject<HTMLElement | null>;
+}) {
+  // As it was when opened: what the dialog does changes what the button is for.
+  const [opened, setOpened] = useState<PlaceRequest | null>(null);
+  const ownRef = useRef<HTMLButtonElement>(null);
+  const button = buttonRef ?? ownRef;
+  const wasOpen = useRef(false);
+  const isOpen = opened !== null;
+  useEffect(() => {
+    if (wasOpen.current && !isOpen) (button.current ?? fallback?.current)?.focus();
+    wasOpen.current = isOpen;
+  }, [isOpen, button, fallback]);
+
+  return (
+    <>
+      {request && (
+        <button
+          ref={button}
+          type="button"
+          className={className}
+          aria-label={name}
+          aria-describedby={describedBy}
+          disabled={disabled}
+          onClick={() => setOpened(request)}
+        >
+          {text}
+        </button>
+      )}
+      {opened && <PlaceDialog request={opened} onClose={() => setOpened(null)} />}
+    </>
   );
 }

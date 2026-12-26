@@ -1,8 +1,9 @@
 import { EMPTY_CLIMATE } from '@eric/planner';
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTray } from '../../model/nursery';
+import { createStructure } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -110,4 +111,62 @@ it('has nothing to say without a tray', () => {
   act(() => useUiStore.getState().setCurrentTrayId(null));
   render(<NurseryPanel />);
   expect(screen.getByText('No tray')).toBeDefined();
+});
+
+describe('"Plant out…"', () => {
+  const button = () => screen.queryByRole<HTMLButtonElement>('button', { name: 'Plant out…' });
+  const dialog = (name: string) => screen.getByRole('dialog', { name });
+  const plantings = () => store().garden.plantings;
+  const addBed = () =>
+    store().loadGarden({
+      ...store().garden,
+      structures: [createStructure({ type: 'raised-bed', x: 0, y: 0, width: 8, length: 8 })],
+    });
+  beforeEach(addBed);
+
+  it('is offered for selected seedlings, and for the whole tray when none is selected', async () => {
+    const user = userEvent.setup();
+    render(<NurseryPanel />);
+    await user.click(button() as HTMLElement);
+    expect(dialog('Plant out 3 seedlings')).toBeDefined();
+    await user.keyboard('{Escape}');
+    expect(document.activeElement).toBe(button());
+
+    // One of them in the tray that isn't current.
+    const [first, , , inOther] = seedlings();
+    select(first.id, inOther.id);
+    await user.click(button() as HTMLElement);
+    await user.click(
+      within(dialog('Plant out 2 seedlings')).getByRole('button', { name: 'Plant out 2' }),
+    );
+    expect(plantings().map((p) => p.cultivarId)).toEqual(['tomato', 'basil']);
+    expect(seedlings()).toHaveLength(2);
+    // It stays in the tray view, now about the tray, whose button has the focus.
+    expect(useUiStore.getState().appMode).toBe('nursery');
+    expect(screen.getByRole('heading', { name: 'Tray 1' })).toBeDefined();
+    expect(document.activeElement).toBe(button());
+  });
+
+  it('leaves the focus on the panel once the tray is empty, and is gone', async () => {
+    const user = userEvent.setup();
+    const { container } = render(<NurseryPanel />);
+    await user.click(button() as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Plant out 3' }));
+    expect(plantings()).toHaveLength(3);
+    expect(button()).toBeNull();
+    expect(document.activeElement).toBe(container.firstChild);
+  });
+
+  it('is disabled while plantings are locked, and says why', () => {
+    render(<NurseryPanel />);
+    const why = 'The plantings layer is locked.';
+    expect(screen.queryByText(why)).toBeNull();
+    act(() => useUiStore.getState().setLayerLocked('plantings', true));
+    for (const ids of [[], [seedlings()[0].id]]) {
+      select(...ids);
+      expect(button()?.disabled).toBe(true);
+      const described = document.getElementById(button()?.getAttribute('aria-describedby') ?? '');
+      expect(described?.textContent).toBe(why);
+    }
+  });
 });

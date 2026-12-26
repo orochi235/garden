@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { PlaceButton } from '../plan/PlaceDialog';
 import { NextJobs } from './NextJobs';
-import { SelectedPlants, usePlantsName } from './PlantPlan';
+import { LockedNote, SelectedPlants, usePlantsName } from './PlantPlan';
+import styles from './PlantPlan.module.css';
 import f from './PropertiesPanel.module.css';
 
 /** The tray view's panel: the selected seedlings, or else the current tray. */
@@ -24,10 +26,15 @@ export function NurseryPanel() {
     [seedlings, currentTrayId],
   );
   const selectedName = usePlantsName(selected);
+  // Seedlings become plantings, so that layer is the one that counts.
+  const locked = useUiStore((s) => s.layerLocked.plantings);
+  const lockedNoteId = useId();
+  const panel = useRef<HTMLDivElement>(null);
+  const toMove = selected.length > 0 ? selected : inTray;
   const tray = garden.nursery.trays.find((t) => t.id === currentTrayId);
 
   return (
-    <div className={f.panel}>
+    <div ref={panel} className={f.panel} tabIndex={-1}>
       {selected.length > 0 ? (
         <>
           <h2 className={f.name}>{selectedName}</h2>
@@ -41,6 +48,26 @@ export function NurseryPanel() {
       ) : (
         <div className={f.title}>No tray</div>
       )}
+      {/* Always here, so that its dialog outlasts the seedlings it moves. */}
+      <div className={styles.section}>
+        <div className={styles.actions}>
+          <PlaceButton
+            request={
+              toMove.length > 0 ? { kind: 'plant-out', seedlingIds: toMove.map((p) => p.id) } : null
+            }
+            text="Plant out…"
+            describedBy={locked ? lockedNoteId : undefined}
+            disabled={locked}
+            className={f.actionButton}
+            fallback={panel}
+          />
+        </div>
+        {locked && toMove.length > 0 && (
+          <div id={lockedNoteId}>
+            <LockedNote />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
