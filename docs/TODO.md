@@ -83,7 +83,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Keyboard and focus
 
-- **Dialogs neither take the focus nor give it back.** One opened by keyboard leaves the focus on the button behind it unless a field asks for it, and closing one can leave it nowhere, so Tab starts again from the top of the page (`src/components/modal/Modal.tsx`). "Place…" and "Show" see to it themselves. Closes when every dialog takes the focus as it opens and returns it as it closes.
 - **One seedling can't be selected by keyboard.** Cmd+A selects the whole tray, and Tab doesn't cycle in the tray view. Closes when a seedling can be reached and selected without a mouse.
 - **Tab stops cycling the selection when it removes the button that was clicked.** Select a bed, click "Full schedule", and press Tab until a path is selected: the button goes, and the next Tab moves on through the page, though `docs/behavior.md` says it cycles however often it is pressed. The key press had already cleared what `src/actions/focusOrigin.ts` remembers of the click. Closes when Tab goes on cycling there.
 - **The message after "Plant out…" is hard to reach by keyboard, and covers the top of a bed.** It can be dozens of Tab presses from where the focus lands. Cmd+Z does the same as its "Undo", but its "Show" has no near route (`src/components/ActionNotice.tsx`). Closes when it can be reached in a few keys and hides no plants.

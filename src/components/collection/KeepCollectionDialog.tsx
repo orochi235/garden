@@ -13,15 +13,9 @@ const cultivars = (count: number) => `${count} cultivar${count === 1 ? '' : 's'}
 type Asked = NonNullable<ReturnType<typeof useCollectionQuestion.getState>['asked']>;
 
 function Question({ source, yours, theirs, lost, answer }: Asked) {
-  // Starts on the choice that changes nothing, and goes back to where it was.
+  // Starts on the choice that changes nothing.
   const cancel = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    const last = document.activeElement;
-    cancel.current?.focus();
-    return () => {
-      if (last instanceof HTMLElement) last.focus();
-    };
-  }, []);
+  useEffect(() => cancel.current?.focus(), []);
 
   return (
     <ConfirmDialog

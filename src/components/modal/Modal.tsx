@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import styles from './Modal.module.css';
@@ -53,16 +53,32 @@ export function useTopModal(): HTMLElement | undefined {
   return useOpenModals((open) => open[open.length - 1]);
 }
 
+const hasFocus = (element: Element | null) => element !== null && element !== document.body;
+
+/**
+ * A dialog over the page. It takes the focus as it opens, unless a control in it does. As it closes,
+ * the focus goes back to where it was, or if that has gone, to the dialog below, unless what closed it
+ * put the focus somewhere.
+ */
 export function Modal({ title, onClose, className, headerExtra, actions, children }: Props) {
   const titleId = useId();
   useEscapeLayer(onClose);
   const dialog = useRef<HTMLDivElement>(null);
+  // Read as it first renders, since a field with `autoFocus` has the focus by the time effects run.
+  const [opener] = useState(() => document.activeElement);
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
     useOpenModals.setState((open) => [...open, element], true);
-    return () => useOpenModals.setState((open) => open.filter((e) => e !== element), true);
-  }, []);
+    if (!element.contains(document.activeElement)) element.focus({ preventScroll: true });
+    return () => {
+      useOpenModals.setState((open) => open.filter((e) => e !== element), true);
+      if (element.isConnected || hasFocus(document.activeElement)) return;
+      const below = useOpenModals.getState().at(-1);
+      const next = opener?.isConnected && hasFocus(opener) ? opener : below;
+      if (next instanceof HTMLElement) next.focus({ preventScroll: true });
+    };
+  }, [opener]);
 
   return createPortal(
     <div
@@ -77,6 +93,7 @@ export function Modal({ title, onClose, className, headerExtra, actions, childre
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
       >
         <div className={styles.header}>
           <h2 id={titleId} className={styles.title}>

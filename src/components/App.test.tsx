@@ -1,7 +1,7 @@
 import { createPlan } from '@eric/planner';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // What needs a WebGL canvas, or has nothing to do with saving.
 vi.mock('../canvas/GardenCanvas', () => ({ GardenCanvas: () => null }));
@@ -72,6 +72,12 @@ function fillStorage(full: (key: string) => boolean = () => true) {
     setItem.call(this, key, value);
   });
 }
+
+// The first load of the app can outlast a test's time on a busy machine, and a test that is cut off
+// leaves its page open for all the others.
+beforeAll(async () => {
+  await import('./App');
+}, 60_000);
 
 beforeEach(() => {
   localStorage.clear();

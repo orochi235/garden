@@ -20,6 +20,9 @@
   flex-direction: column;
   overflow: hidden;
 }
+.dialog:focus {
+  outline: none;
+}
 
 .header {
   display: flex;
