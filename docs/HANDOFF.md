@@ -4,15 +4,29 @@
 engine we made and actually connect it to the ui". Then: "assume we're building commercial software here when making
 design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
 
-**State:** nothing of it is built. The season planner itself is finished and live, deployed at `a09c4e6`. Commits after
-that are only documents; `git log --oneline @{u}..HEAD` lists what isn't pushed.
+**State:** Tasks 1 to 9 of the plan are built, reviewed, and committed on `main`. None of it is pushed;
+`git log --oneline @{u}..HEAD` lists it. Left are Task 10, the final review, and its fixes. The live site is still
+the season planner as deployed at `a09c4e6`.
 
-**Next:** build `docs/superpowers/plans/2026-12-25-plan-in-garden.md` from Task 1, using
-`superpowers:subagent-driven-development`: a fresh agent for each of its ten tasks, a fresh reviewer before the next task
-starts, and a review of the whole at the end. The design is
-`docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Keep the ledger, with every ruling and its reason, in
-`.superpowers/sdd/2026-12-25-plan-in-garden/`. Commit on `main`; don't make a worktree or a branch. Ask Mike before
-pushing.
+**Read first:** the ledger, `.superpowers/sdd/2026-12-25-plan-in-garden/progress.md` (git-ignored, on this machine).
+It has every ruling with its reason, each task's commits, the small findings put off to the end, and the list
+of fixes already decided. `house-rules.md`, `implementer-contract.md`, and `reviewer-contract.md` beside it go to
+every agent.
+
+**Next:**
+
+1. Task 10 of `docs/superpowers/plans/2026-12-25-plan-in-garden.md`: where each crop is, on the Plan screen. Use
+   `superpowers:subagent-driven-development`, with a fresh agent and then a fresh reviewer. Its brief is
+   `task-10-brief.md` in the ledger's folder. It also files in `docs/TODO.md` the flaky
+   `tests/e2e/saving.spec.ts:107` (perhaps a real bug: an early reload on a first visit may save a blank garden) and
+   the fields that record an undo step for each keystroke. It rewrites this file.
+2. The review of the whole build, `fc85064..HEAD`, by the skill's `references/final-review.md`, on the most capable
+   model. Give the reviewer the ledger's put-off findings to sort.
+3. One round of fixes: what that review finds, and the ledger's "final fix wave" list.
+4. Every test on the fleet, all green in one run. Then ask Mike whether to push.
+
+The design is `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Commit on `main`; don't make a worktree
+or a branch.
 
 **How he wants this run:** settle design questions by what a paying customer would expect, make the call, and tell him.
 He called it "a stupid question" when asked how he would use the feature himself.
@@ -26,12 +40,24 @@ He called it "a stupid question" when asked how he would use the feature himself
   planted.
 - The plant list's "planted" becomes "Planned", "Planted", or "Seedling".
 
+**Settled during the build, and told to him** as it went. He hasn't objected or confirmed:
+
+- Cutting and pasting a planted plant makes it planned again, like any paste.
+- Where only one next job shows, ordering and hardening off give way once the job after them reaches its date.
+- Two sowings of one crop have the same name in the full schedules, told apart by their dates.
+- "Place…" plants in straight rows when they hold as many as asked for, and otherwise fills the bed.
+- Plants whose footprints only touch no longer count as overlapping.
+- Tab moves on from a control reached by keyboard. After a click it cycles through the garden, as before.
+- The right-hand panel's widths aren't kept over a reload, as before.
+- Select all and paste in the tray view reach the garden out of sight, and redo probably fails on Windows. Both are
+  older, and both get fixed at the end.
+
 **Waiting on Mike:** nothing until the build is done, then whether to push.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
 - Garlic stays a week after first frost. He had no preference when asked. Our sourcing rules would pick 6 weeks before,
-  on two weak sources; the table is in the ledger's `deferred-c-report.md`.
+  on two weak sources; the table is in `deferred-c-report.md` in the season planner's ledger.
 - Fennel is sown indoors a week earlier than before.
 - A custom cultivar in a loaded file replaces one of the gardener's with the same id. The app names it first.
 - Escape on the question about keeping a collection cancels the whole load.
