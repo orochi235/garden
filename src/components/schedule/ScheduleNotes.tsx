@@ -14,14 +14,9 @@ export interface PlacedNotes {
 
 /** What a schedule of placed plants warns of, and says about the dates it can't give. */
 export function ScheduleNotes({ needsFrostDates, flagged, zone, skipped }: PlacedNotes) {
-  const setPlanOpen = useUiStore((s) => s.setPlanOpen);
   return (
     <>
-      {needsFrostDates && (
-        <button type="button" className={styles.frostPrompt} onClick={() => setPlanOpen(true)}>
-          Set your frost dates in the season plan
-        </button>
-      )}
+      {needsFrostDates && <FrostDatesLink />}
       {flagged.map(({ flag, names }) => (
         <FlagLine key={flag} flag={flag} zone={zone} names={names} />
       ))}
@@ -29,5 +24,14 @@ export function ScheduleNotes({ needsFrostDates, flagged, zone, skipped }: Place
         <div className={styles.skipped}>No dates for: {skipped.join('; ')}</div>
       )}
     </>
+  );
+}
+
+export function FrostDatesLink() {
+  const openPlan = useUiStore((s) => s.openPlan);
+  return (
+    <button type="button" className={styles.frostPrompt} onClick={() => openPlan('climate')}>
+      Set your frost dates in the season plan
+    </button>
   );
 }

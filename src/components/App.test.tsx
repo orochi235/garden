@@ -1,5 +1,5 @@
 import { createPlan } from '@eric/planner';
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -100,6 +100,57 @@ const GARDEN_UNSAVED =
   "Your browser won't save your latest changes to the garden. " +
   'Its storage is full or turned off. ' +
   'To keep them, download a file: “Save” at the top for the garden and its collection.';
+
+describe('the right-hand panel', () => {
+  /** The panel's width, as the page lays it out. */
+  const width = (container: Element) =>
+    (container.firstElementChild as HTMLElement).style.gridTemplateColumns.split(' ').at(-1);
+
+  it('opens the right-hand panel in the tray view, and keeps a width for each view', async () => {
+    vi.resetModules();
+    const { App } = await import('./App');
+    const { useUiStore } = await import('../store/uiStore');
+    let container!: HTMLElement;
+    const openApp = () =>
+      act(async () => {
+        container = render(<App />).container;
+      });
+    await openApp();
+    const go = (mode: 'garden' | 'nursery') => act(() => useUiStore.getState().setAppMode(mode));
+    const drag = (dx: number) => {
+      const handle = container.querySelector('[class*="rightHandle"]');
+      if (!handle) throw new Error('no handle');
+      fireEvent.mouseDown(handle, { clientX: 500 });
+      fireEvent.mouseMove(window, { clientX: 500 + dx });
+      fireEvent.mouseUp(window);
+    };
+
+    expect(width(container)).toBe('240px');
+    drag(40);
+    expect(width(container)).toBe('200px');
+    go('nursery');
+    expect(width(container)).toBe('240px');
+    drag(60);
+    expect(width(container)).toBe('180px');
+    go('garden');
+    expect(width(container)).toBe('200px');
+    // Dragged shut, it stays shut in that view alone.
+    drag(200);
+    expect(width(container)).toBe('0px');
+    go('nursery');
+    expect(width(container)).toBe('180px');
+    go('garden');
+    expect(width(container)).toBe('0px');
+    drag(-200);
+    expect(width(container)).toBe('200px');
+
+    // Widths aren't stored, so a panel left shut is there again after a reload.
+    drag(200);
+    cleanup();
+    await openApp();
+    expect(width(container)).toBe('240px');
+  });
+});
 
 describe('a full browser store', () => {
   it('leaves the app running, and says the garden is not saved', async () => {

@@ -80,6 +80,17 @@ export function entryFor(
   );
 }
 
+/** What a view calls a plant's crop. */
+export function plantName(
+  plant: Parameters<typeof entryFor>[0],
+  plan: Plan,
+  collection?: Collection,
+): string {
+  const entry = entryFor(plant, plan);
+  if (entry) return entryName(entry, collection);
+  return findCultivar(collection, plant.cultivarId)?.name ?? plant.cultivarId;
+}
+
 /**
  * The entry to link when a cultivar is placed: the only candidate, or none. In a tray, only entries
  * started indoors count.

@@ -1,9 +1,10 @@
 import { EMPTY_CLIMATE } from '@eric/planner';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, expect, it } from 'vitest';
-import { createPlanting } from '../../model/types';
-import { useGardenStore } from '../../store/gardenStore';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTray } from '../../model/nursery';
+import { createPlanting, createStructure, createZone } from '../../model/types';
+import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { PropertiesPanel } from './PropertiesPanel';
@@ -27,13 +28,11 @@ it("opens a bed's schedule in a dialog named for the bed", async () => {
 
   render(<PropertiesPanel />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'Schedule' }));
-  await user.click(screen.getByRole('button', { name: 'Larger' }));
+  await user.click(screen.getByRole('button', { name: 'Full schedule' }));
   const dialog = screen.getByRole('dialog', { name: `${bed.label} schedule` });
   expect(within(dialog).getAllByText('· Basil').length).toBeGreaterThan(1);
   await user.keyboard('{Escape}');
   expect(dialog.isConnected).toBe(false);
-  expect(screen.getByRole('button', { name: 'Larger' })).toBeDefined();
 });
 
 it("dates a bed's plants by their own sowing", async () => {
@@ -60,6 +59,139 @@ it("dates a bed's plants by their own sowing", async () => {
   useUiStore.getState().setSelection([bed.id]);
 
   render(<PropertiesPanel />);
-  await userEvent.setup().click(screen.getByRole('button', { name: 'Schedule' }));
-  expect(screen.getByText('Jun 15').parentElement?.textContent).toContain('Transplant outdoors');
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Full schedule' }));
+  const dialog = screen.getByRole('dialog');
+  expect(within(dialog).getByText('Jun 15').parentElement?.textContent).toContain(
+    'Transplant outdoors',
+  );
+});
+
+describe('what is due', () => {
+  const store = () => useGardenStore.getState();
+  const select = (...ids: string[]) => act(() => useUiStore.getState().setSelection(ids));
+  const crops = () =>
+    new Set(screen.queryAllByRole('listitem').map((row) => row.lastChild?.textContent));
+  const dates = () => store().garden.plantings.map((p) => p.plantedOn);
+  const MARK_ALL = { name: 'Mark all as planted' };
+
+  const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+  const zone = createZone({ x: 5, y: 0, width: 4, length: 4 });
+  const path = createStructure({ type: 'path', x: 10, y: 0, width: 1, length: 4 });
+
+  /** Two tomatoes and a planted basil in the bed, a carrot in the zone, and a basil in a tray. */
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2027, 0, 1));
+    const plans = usePlanStore.getState();
+    const { id } = plans.createPlan();
+    plans.setYear(id, 2027);
+    plans.updatePlan(id, {
+      climate: { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' },
+    });
+    const plant = (parentId: string, x: number, cultivarId: string, plantedOn?: string) =>
+      createPlanting({ parentId, x, y: 1, cultivarId, plantedOn });
+    const tray = createTray({ rows: 1, cols: 1, cellSize: 'medium', label: 'Tray 1' });
+    store().loadGarden({
+      ...blankGarden(),
+      name: 'Back yard',
+      structures: [{ ...bed, label: 'Raised Bed 2' }, path],
+      zones: [zone],
+      plantings: [
+        plant(bed.id, 1, 'tomato'),
+        plant(bed.id, 2, 'tomato'),
+        plant(bed.id, 3, 'basil', '2026-12-30'),
+        plant(zone.id, 1, 'carrot'),
+      ],
+      nursery: { trays: [tray], seedlings: [] },
+    });
+    store().sowCell(tray.id, 0, 0, 'basil');
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('shows the whole garden when nothing is selected', async () => {
+    render(<PropertiesPanel />);
+    expect(screen.getByRole('heading', { name: 'Back yard' })).toBeDefined();
+    expect(screen.getAllByRole('listitem')).toHaveLength(5);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Full schedule' }));
+    const dialog = screen.getByRole('dialog', { name: 'Back yard schedule' });
+    for (const crop of ['Tomato (2)', 'Basil', 'Carrot']) {
+      expect(within(dialog).getAllByText(`· ${crop}`).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("shows a bed's jobs, and marks all its planned plants planted", async () => {
+    render(<PropertiesPanel />);
+    select(bed.id);
+    expect(screen.getByRole('heading', { name: 'Raised Bed 2' })).toBeDefined();
+    expect(crops()).toEqual(new Set(['Tomato (2)']));
+    await userEvent.setup().click(screen.getByRole('button', MARK_ALL));
+    expect(dates()).toEqual(['2027-01-01', '2027-01-01', '2026-12-30', undefined]);
+    expect(screen.getByText('Nothing due.')).toBeDefined();
+    expect(screen.queryByRole('button', MARK_ALL)).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    act(() => store().undo());
+    expect(dates()).toEqual([undefined, undefined, '2026-12-30', undefined]);
+  });
+
+  it('does not mark a locked layer, and says why', () => {
+    render(<PropertiesPanel />);
+    select(bed.id);
+    act(() => useUiStore.getState().setLayerLocked('plantings', true));
+    expect((screen.getByRole('button', MARK_ALL) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('The plantings layer is locked.')).toBeDefined();
+  });
+
+  it("shows a zone's jobs, and none for something that holds no plants", () => {
+    render(<PropertiesPanel />);
+    select(zone.id);
+    expect(crops()).toEqual(new Set(['Carrot']));
+    select(path.id);
+    expect(screen.queryByRole('region', { name: 'Next' })).toBeNull();
+  });
+
+  it("shows one plant's plan and jobs above its properties", () => {
+    render(<PropertiesPanel />);
+    select(store().garden.plantings[0].id);
+    expect(screen.getByRole('heading', { name: 'Tomato' })).toBeDefined();
+    expect(screen.getByText('Not in your plan')).toBeDefined();
+    expect(crops()).toEqual(new Set(['Tomato']));
+    expect(screen.getByLabelText('Label')).toBeDefined();
+  });
+
+  it('applies one sowing to several plants of a cultivar', async () => {
+    const plans = usePlanStore.getState();
+    const { id } = plans.plans[0];
+    const tomato = { cultivarId: 'tomato', cropId: 'tomato' };
+    plans.addEntries(id, [tomato, tomato]);
+    const [, late] = usePlanStore.getState().plans[0].entries;
+    plans.updateEntry(id, late.id, { outdoorDate: '2027-06-15' });
+    render(<PropertiesPanel />);
+    const [a, b] = store().garden.plantings;
+    select(a.id, b.id);
+    await userEvent.setup().selectOptions(screen.getByLabelText('Planned as'), late.id);
+    expect(store().garden.plantings.map((p) => p.planEntryId)).toEqual([
+      late.id,
+      late.id,
+      undefined,
+      undefined,
+    ]);
+    act(() => store().undo());
+    expect(store().garden.plantings[0]).not.toHaveProperty('planEntryId');
+  });
+
+  it('shows jobs and the planted control for plants of different cultivars', async () => {
+    render(<PropertiesPanel />);
+    const [tomato, , , carrot] = store().garden.plantings;
+    select(tomato.id, carrot.id);
+    expect(screen.queryByRole('region', { name: 'Plan' })).toBeNull();
+    expect(crops()).toEqual(new Set(['Tomato', 'Carrot']));
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Mark as planted' }));
+    expect(dates()).toEqual(['2027-01-01', undefined, '2026-12-30', '2027-01-01']);
+  });
+
+  it('covers the plants in every bed selected, each once', () => {
+    render(<PropertiesPanel />);
+    select(bed.id, zone.id, store().garden.plantings[0].id);
+    expect(crops()).toEqual(new Set(['Tomato (2)', 'Carrot']));
+  });
 });

@@ -2,13 +2,10 @@ import type { Plan, PlanEntry } from '@eric/planner';
 import { readLocal, writeLocal } from '@weasel-js/storage';
 import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { type Collection, findCultivar } from '../../model/collection';
-import { type DueJob, nextJob } from '../../model/dueJobs';
-import { planPlant } from '../../model/placedPlantSchedule';
 import {
   entryMethod,
   entryName,
   type Placement,
-  type PlantRef,
   placementsByEntry,
   plantRefs,
   unplanned,
@@ -19,8 +16,8 @@ import { type AppMode, useUiStore } from '../../store/uiStore';
 import { SmallPlantIcon, useArming } from '../palette/PaletteItem';
 import { type PaletteEntry, plantingEntry } from '../palette/paletteData';
 import { todayIso } from '../schedule/calendar/calendarLayout';
-import { formatDate } from '../schedule/scheduleViewModel';
 import { needsFrostDates } from '../schedule/usePlacedSchedule';
+import { jobTexts } from './jobText';
 import styles from './PlanSection.module.css';
 
 const COLLAPSED_KEY = 'garden-planner-plan-section';
@@ -279,59 +276,4 @@ export function describePlacements(placements: Placement[]): string {
         : `${plantIds.length} ${stage} in ${label}`,
     )
     .join(' · ');
-}
-
-/** "Transplant outdoors May 4", "Transplant outdoors by May 18", or "Order now". */
-function jobText({ label, when }: DueJob, planYear: number): string {
-  switch (when.kind) {
-    case 'on':
-      return `${label} ${formatDate(when.date, planYear)}`;
-    case 'by':
-      return `${label} by ${formatDate(when.date, planYear)}`;
-    case 'before-transplant':
-      return `${label} before transplanting`;
-    case 'order-now':
-      return 'Order now';
-  }
-}
-
-/**
- * Each entry's next job in words, by entry id. Where a cultivar has several entries, a job with no
- * date, or the same words as another's, gets the entry's outdoor date where that differs, and a number
- * where nothing does.
- */
-function jobTexts(
-  plan: Plan,
-  plants: PlantRef[],
-  today: string,
-  collection: Collection,
-): Map<string, string> {
-  const all = plan.entries.map((entry) => {
-    const { id, cultivarId } = entry;
-    const job = nextJob(entry, plants, plan, today, collection);
-    const planned = planPlant({ id, cultivarId, stage: 'planned' }, entry, plan, today, collection);
-    return {
-      id,
-      cultivarId,
-      dated: job?.when.kind === 'on' || job?.when.kind === 'by',
-      text: job ? jobText(job, plan.year) : '',
-      // The outdoor step is the last one.
-      outdoors: planned?.steps.at(-1)?.date,
-    };
-  });
-  return new Map(
-    all.map((sowing) => {
-      const { id, dated, text, outdoors } = sowing;
-      const sowings = all.filter((s) => s.cultivarId === sowing.cultivarId);
-      const alike = sowings.filter((s) => s.text === text);
-      const addDate = (dated ? alike : sowings).some((s) => s.outdoors !== outdoors);
-      const addNumber = alike.filter((s) => s.outdoors === outdoors).length > 1;
-      const parts = [
-        text,
-        addDate && outdoors && `outdoors ${formatDate(outdoors, plan.year)}`,
-        addNumber && `sowing ${sowings.indexOf(sowing) + 1} of ${sowings.length}`,
-      ];
-      return [id, parts.filter(Boolean).join(' · ')];
-    }),
-  );
 }

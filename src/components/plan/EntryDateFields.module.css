@@ -1,0 +1,33 @@
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+/* A name and its control side by side, the name on two lines if need be. In a narrow panel, one above the other. */
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  color: var(--color-text-muted);
+}
+.field > span {
+  flex: 1 1 70px;
+}
+.field > input,
+.field > select {
+  flex: 0 0 124px;
+}
+
+.date {
+  font-variant-numeric: tabular-nums;
+}
+.reset {
+  padding: 0;
+  cursor: pointer;
+  color: var(--color-text);
+  background: none;
+  border: none;
+  text-decoration: underline;
+}

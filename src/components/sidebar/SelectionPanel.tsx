@@ -1,6 +1,9 @@
+import { useMemo } from 'react';
 import { getCultivar } from '../../model/cultivars';
+import { plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { SelectedPlants } from './PlantPlan';
 import f from './PropertiesPanel.module.css';
 import s from './SelectionPanel.module.css';
 
@@ -20,7 +23,14 @@ export function SelectionPanel() {
   const garden = useGardenStore((g) => g.garden);
   const selectedIds = useUiStore((u) => u.selectedIds);
   const select = useUiStore((u) => u.select);
-  const selectedSet = new Set(selectedIds);
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const plants = useMemo(() => plantRefs(garden), [garden]);
+  const selectedPlants = plants.filter((p) => selectedSet.has(p.id));
+  // Those in a selected bed count too.
+  const covered = useMemo(
+    () => plants.filter((p) => selectedSet.has(p.id) || selectedSet.has(p.parentId)),
+    [plants, selectedSet],
+  );
 
   // Build hierarchy: containers/zones as parents, plantings as children
   const nodes: TreeNode[] = [];
@@ -82,6 +92,7 @@ export function SelectionPanel() {
   return (
     <div className={f.panel}>
       <div className={f.title}>Selection</div>
+      {covered.length > 0 && <SelectedPlants plants={selectedPlants} scope={covered} />}
       <div className={s.tree}>
         {nodes.map((node) => (
           <div key={node.parent.id} className={s.group}>

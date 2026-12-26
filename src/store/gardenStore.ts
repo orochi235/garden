@@ -127,6 +127,13 @@ interface GardenStore {
   ) => void;
   commitPlantingUpdate: (id: string, updates: Partial<Omit<Planting, 'id'>>) => void;
   removePlanting: (id: string) => void;
+  /**
+   * Link plantings and seedlings to a plan entry. Each kind is an undo step in its own view. Does
+   * nothing when there are plantings among them and their layer is locked.
+   */
+  linkPlants: (ids: string[], planEntryId: string) => void;
+  /** Set the day plantings were planted, or with null, make them planned again. One undo step. */
+  markPlanted: (plantingIds: string[], date: string | null) => void;
   addTray: (tray: Tray) => void;
   addTraySilent: (tray: Tray) => void;
   removeTray: (trayId: string) => void;
@@ -859,6 +866,33 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     removePlanting: (id) => {
       if (isLocked('plantings')) return;
       commitGarden({ plantings: get().garden.plantings.filter((p) => p.id !== id) });
+    },
+
+    linkPlants: (ids, planEntryId) => {
+      const { plantings, nursery } = get().garden;
+      const wanted = new Set(ids);
+      if (isLocked('plantings') && plantings.some((p) => wanted.has(p.id))) return;
+      const toLink = (plant: Planting | Seedling) =>
+        wanted.has(plant.id) && plant.planEntryId !== planEntryId;
+      if (plantings.some(toLink)) {
+        commitGarden({ plantings: plantings.map((p) => (toLink(p) ? { ...p, planEntryId } : p)) });
+      }
+      if (nursery.seedlings.some(toLink)) {
+        commitNursery({
+          ...nursery,
+          seedlings: nursery.seedlings.map((s) => (toLink(s) ? { ...s, planEntryId } : s)),
+        });
+      }
+    },
+
+    markPlanted: (plantingIds, date) => {
+      if (isLocked('plantings')) return;
+      const { plantings } = get().garden;
+      const wanted = new Set(plantingIds);
+      const plantedOn = date ?? undefined;
+      const toMark = (p: Planting) => wanted.has(p.id) && p.plantedOn !== plantedOn;
+      if (!plantings.some(toMark)) return;
+      commitGarden({ plantings: plantings.map((p) => (toMark(p) ? { ...p, plantedOn } : p)) });
     },
 
     // --- Nursery ---

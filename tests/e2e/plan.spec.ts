@@ -7,7 +7,7 @@ const TOMATO = 'Tomato, Roma';
 async function openPlan(page: Page) {
   // A fixture keeps the first-visit welcome out of the way.
   await page.goto('./?fixture=garden-mixed');
-  await page.getByRole('button', { name: 'Season plan' }).click();
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
 }
 
 async function addCrop(page: Page, name: string) {
@@ -36,7 +36,7 @@ test('keeps frost dates, a crop, and its date across a reload', async ({ page })
   const before = await card.getByRole('listitem').allTextContents();
 
   await page.reload();
-  await page.getByRole('button', { name: 'Season plan' }).click();
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
   await expect(date).toHaveValue('2027-05-07');
   expect(await card.getByRole('listitem').allTextContents()).toEqual(before);
 });

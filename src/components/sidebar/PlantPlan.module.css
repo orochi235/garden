@@ -1,0 +1,53 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 8px 8px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.section:focus {
+  outline: none;
+}
+.section input,
+.section select {
+  min-width: 0;
+  max-width: 100%;
+  padding: 3px 4px;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 4px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  color: var(--color-text-muted);
+}
+.row > span {
+  flex: 1 1 70px;
+}
+.row > input {
+  flex: 0 0 124px;
+}
+/* The names of sowings need the whole width. */
+.row > select {
+  flex: 1 0 100%;
+}
+.note {
+  color: var(--color-text-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.section input:disabled,
+.section select:disabled {
+  opacity: 0.5;
+}

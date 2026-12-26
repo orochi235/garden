@@ -126,11 +126,10 @@
   align-items: center;
   column-gap: 12px;
 }
-.date,
-.dateInput {
+.date {
   font-variant-numeric: tabular-nums;
 }
-.screen .dateInput {
+.step input {
   width: 100%;
   padding: 2px 6px;
 }
@@ -145,15 +144,10 @@
 .past {
   opacity: 0.5;
 }
-.reset {
+/* The way back from a date set by hand. */
+.step button {
   grid-column: 3;
   justify-self: start;
-  padding: 0;
-  cursor: pointer;
-  color: var(--color-text);
-  background: none;
-  border: none;
-  text-decoration: underline;
 }
 
 .picker {

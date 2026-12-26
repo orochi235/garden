@@ -8,8 +8,8 @@ import { todayIso } from './calendar/calendarLayout';
 import type { PlacedNotes } from './ScheduleNotes';
 import type { SchedulePlantInput } from './ScheduleView';
 
-// Stands in until there is a plan. With no climate or entries, its year dates nothing.
-const NO_PLAN = createPlan({ id: 'none', name: 'none', year: 2000 });
+/** Stands in until there is a plan. With no climate or entries, its year dates nothing. */
+export const NO_PLAN = createPlan({ id: 'none', name: 'none', year: 2000 });
 
 /** Whether dates wait on a last frost that hasn't been given. */
 export const needsFrostDates = ({ frostPattern, lastFrost }: Climate) =>

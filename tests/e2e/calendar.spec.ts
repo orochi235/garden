@@ -70,36 +70,33 @@ async function box(locator: Locator) {
 const bars = (where: Locator, label: RegExp) => where.getByTitle(label);
 const words = (bar: Locator) => bar.locator('[class*="_barLabel_"]');
 
-test('in the properties panel and the larger dialog', async ({ page }) => {
+test("in a bed's full schedule", async ({ page }) => {
   await open(page, 'fixture=garden-mixed');
   await page.evaluate(() => {
     const ui = window.__uiStore.getState() as unknown as { setSelection(ids: string[]): void };
     ui.setSelection(['struct-1']);
   });
-  await page.getByRole('button', { name: 'Schedule', exact: true }).click();
-  await page.getByRole('tab', { name: 'Calendar' }).click();
-  await showMarch(page.locator('body'));
-  const panel = page.locator('[class*="_sidebar_"]').last();
-  // One bar for each week of the window, not one for each day. A single day has no room for words.
-  const sow = bars(panel, /^Lettuce.* · Sow outdoors$/);
+  await page.getByRole('button', { name: 'Full schedule' }).click();
+  const dialog = page.getByRole('dialog', { name: /schedule$/ });
+  await dialog.getByRole('tab', { name: 'Calendar' }).click();
+  await showMarch(dialog);
+  // One bar for each week of the window, not one for each day.
+  const sow = bars(dialog, /^Lettuce.* · Sow outdoors$/);
   await expect(sow).toHaveCount(4);
   await expect(words(sow.nth(1))).toBeVisible();
-  const order = bars(panel, /^Lettuce.* · Order/);
-  await expect(order).toBeVisible();
-  await expect(words(order)).toBeHidden();
-  // The words are still there to be read out.
-  await expect(panel.getByRole('button', { name: /^21\b.*Lettuce.* · Sow outdoors/ })).toHaveCount(
-    1,
-  );
-  await checkDay(page, panel, false, 'panel');
-
-  await panel.getByRole('button', { name: 'Larger' }).click();
-  const dialog = page.getByRole('dialog', { name: /schedule$/ });
-  await showMarch(dialog);
-  await expect(words(bars(dialog, /^Lettuce.* · Order/))).toBeVisible();
+  const order = bars(dialog, /^Lettuce.* · Order/);
+  await expect(words(order)).toBeVisible();
   await checkDay(page, dialog, true, 'modal');
   await page.setViewportSize({ width: 900, height: 800 });
   await checkDay(page, dialog, false, 'modal-small-window');
+
+  // A single day has no room for words here, but they are still there to be read out.
+  await page.setViewportSize({ width: 380, height: 800 });
+  await expect(order).toBeVisible();
+  await expect(words(order)).toBeHidden();
+  await expect(dialog.getByRole('button', { name: /^21\b.*Lettuce.* · Sow outdoors/ })).toHaveCount(
+    1,
+  );
 });
 
 test('in the tray schedule', async ({ page }) => {
@@ -112,7 +109,7 @@ test('in the tray schedule', async ({ page }) => {
 
 test('in the season plan', async ({ page }) => {
   await open(page, 'fixture=garden-mixed');
-  await page.getByRole('button', { name: 'Season plan' }).click();
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
   const plan = page.getByRole('dialog', { name: 'Season plan' });
   await plan.getByRole('tab', { name: 'Calendar' }).click();
   await showMarch(plan);
@@ -127,7 +124,7 @@ test('with six crops, says each one once a week and hides none', async ({ page }
   const crops = ['asparagus', 'basil', 'carrot', 'lettuce', 'potato', 'tomato'];
   const entries = crops.map((c) => ({ id: c, cultivarId: c, cropId: c }));
   await open(page, 'fixture=garden-mixed', entries);
-  await page.getByRole('button', { name: 'Season plan' }).click();
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
   const plan = page.getByRole('dialog', { name: 'Season plan' });
   await plan.getByRole('tab', { name: 'Calendar' }).click();
   await showMarch(plan);

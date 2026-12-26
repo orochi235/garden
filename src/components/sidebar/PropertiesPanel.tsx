@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useRef } from 'react';
 import { getCultivar } from '../../model/cultivars';
 import type { Layout, LayoutType } from '../../model/layout';
 import { plantRefs } from '../../model/planLinks';
@@ -7,9 +7,9 @@ import { FILL_COLORS, structureTypeLabel } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { displayToFeet, feetToDisplay, unitLabel } from '../../utils/units';
-import { ScheduleModal } from '../schedule/ScheduleModal';
-import type { ScheduleTab } from '../schedule/ScheduleTabs';
-import { ScheduleView } from '../schedule/ScheduleView';
+import { todayIso } from '../schedule/calendar/calendarLayout';
+import { NextJobs } from './NextJobs';
+import { LockedNote, SelectedPlants, usePlantsName } from './PlantPlan';
 import f from './PropertiesPanel.module.css';
 import { SelectionPanel } from './SelectionPanel';
 
@@ -29,17 +29,21 @@ export function PropertiesPanel() {
   const updateZone = useGardenStore((s) => s.commitZoneUpdate);
   const selectedIds = useUiStore((s) => s.selectedIds);
   const unit = garden.displayUnit;
-  const [scheduleOpen, setScheduleOpen] = useState(false);
-  /** The tab the larger schedule opened on, while it is open. */
-  const [enlargedTab, setEnlargedTab] = useState<ScheduleTab | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const plantsLocked = useUiStore((s) => s.layerLocked.plantings);
+  const plants = useMemo(() => plantRefs(garden), [garden]);
+  /** The selected plant, or the plants in the selected bed. */
+  const covered = useMemo(
+    () => plants.filter((p) => selectedIds.includes(p.id) || selectedIds.includes(p.parentId)),
+    [plants, selectedIds],
+  );
+  const coveredName = usePlantsName(covered);
 
   if (selectedIds.length === 0) {
     return (
       <div className={f.panel}>
-        <div className={f.title}>Properties</div>
-        <div className={f.grid}>
-          <span className={f.label}>No selection</span>
-        </div>
+        <h2 className={f.name}>{garden.name}</h2>
+        <NextJobs scope={plants} name={garden.name} />
       </div>
     );
   }
@@ -62,7 +66,8 @@ export function PropertiesPanel() {
       garden.zones.find((z) => z.id === planting.parentId);
     return (
       <div className={f.panel}>
-        <div className={f.title}>Planting</div>
+        <h2 className={f.name}>{coveredName}</h2>
+        <SelectedPlants plants={covered} />
         <div className={f.grid}>
           <span className={f.label}>Species</span>
           <div className={f.span12}>
@@ -178,9 +183,32 @@ export function PropertiesPanel() {
     else if (zone) updateZone(selectedId, updates as Parameters<typeof updateZone>[1]);
   }
 
+  const name = obj.label || (structure ? structureTypeLabel(structure.type) : 'Zone');
+  const planned = covered.filter((p) => p.stage === 'planned').map((p) => p.id);
+
   return (
-    <div className={f.panel}>
-      <div className={f.title}>Properties</div>
+    <div ref={panel} className={f.panel} tabIndex={-1}>
+      <h2 className={f.name}>{name}</h2>
+      {(zone || structure?.container || covered.length > 0) && (
+        <NextJobs scope={covered} name={name} />
+      )}
+      {planned.length > 0 && (
+        <div className={f.markAll}>
+          <button
+            type="button"
+            className={f.actionButton}
+            disabled={plantsLocked}
+            onClick={() => {
+              // The button is about to go.
+              panel.current?.focus();
+              useGardenStore.getState().markPlanted(planned, todayIso());
+            }}
+          >
+            Mark all as planted
+          </button>
+          {plantsLocked && <LockedNote />}
+        </div>
+      )}
       <div className={f.grid}>
         <span className={f.label}>Label</span>
         <input
@@ -293,33 +321,6 @@ export function PropertiesPanel() {
               />
               <span>Clip plantings to container</span>
             </label>
-            {(() => {
-              const containerPlants = plantRefs(garden).filter((p) => p.parentId === selectedId);
-              return containerPlants.length > 0 ? (
-                <>
-                  <span className={f.label}></span>
-                  <div className={f.span12}>
-                    <button type="button" onClick={() => setScheduleOpen((v) => !v)}>
-                      Schedule
-                    </button>
-                  </div>
-                  {/* The label column too: a schedule is too wide to sit beside it. */}
-                  {scheduleOpen && (
-                    <div className={f.wholeRow}>
-                      <ScheduleView plants={containerPlants} onEnlarge={setEnlargedTab} />
-                    </div>
-                  )}
-                  {enlargedTab && (
-                    <ScheduleModal
-                      name={obj.label}
-                      plants={containerPlants}
-                      tab={enlargedTab}
-                      onClose={() => setEnlargedTab(null)}
-                    />
-                  )}
-                </>
-              ) : null;
-            })()}
           </>
         )}
 

@@ -32,7 +32,7 @@ test('says so, and keeps running, when the garden cannot be saved', async ({ pag
   await expect(page.getByText('Garden Planner')).toBeVisible();
 
   // Still there, and still dismissible, over the season plan, which isn't saved either.
-  await page.getByRole('button', { name: 'Season plan' }).click();
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
   await expect(notice).toContainText(/garden and season plan “\d+ plan”/);
   await page.screenshot({ path: 'test-results/deferred-fix-unsaved.png' });
   await page.getByRole('button', { name: 'Dismiss' }).click();
@@ -86,7 +86,7 @@ test('offers each unreadable plan for download and removal', async ({ page }) =>
     localStorage.setItem('garden-planner-plans/b', '{"id":"b","version":1,"name":"Broken"}');
   });
   await page.reload();
-  await page.getByRole('button', { name: 'Season plan' }).click();
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
   // Inside the dialog, where a screen reader can reach it.
   const dialog = page.getByRole('dialog', { name: 'Season plan' });
   const broken = dialog.getByRole('group', { name: /Broken/ });

@@ -1,0 +1,242 @@
+import { type Climate, EMPTY_CLIMATE, type PlanEntry } from '@eric/planner';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSeedling, createTray } from '../../model/nursery';
+import { plantRefs } from '../../model/planLinks';
+import { createPlanting, createStructure, type Planting } from '../../model/types';
+import { blankGarden, useGardenStore } from '../../store/gardenStore';
+import { usePlanStore } from '../../store/planStore';
+import { useUiStore } from '../../store/uiStore';
+import { PlantPlan } from './PlantPlan';
+
+const FROSTS: Climate = { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' };
+const TOMATO: PlanEntry = { id: 't1', cultivarId: 'tomato', cropId: 'tomato' };
+const LATE: PlanEntry = { ...TOMATO, id: 't2', outdoorDate: '2027-06-15' };
+const BASIL: PlanEntry = { id: 'b', cultivarId: 'basil', cropId: 'basil' };
+
+const garden = () => useGardenStore.getState().garden;
+const entries = () => usePlanStore.getState().plans[0].entries;
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(2027, 4, 6));
+  localStorage.clear();
+  usePlanStore.setState({ plans: [], currentPlanId: null });
+  useUiStore.getState().reset();
+});
+afterEach(() => vi.useRealTimers());
+
+function setPlan(entries: PlanEntry[]) {
+  usePlanStore.getState().addPlan({
+    id: 'p',
+    version: 1,
+    name: '2027 plan',
+    year: 2027,
+    orderLeadWeeks: 3,
+    climate: FROSTS,
+    entries,
+  });
+}
+
+/** Tomatoes in a bed, one for each set of fields, and one tomato seedling. */
+function setGarden(...tomatoes: Partial<Planting>[]) {
+  const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+  const tray = createTray({ rows: 1, cols: 1, cellSize: 'medium', label: 'Tray' });
+  useGardenStore.getState().loadGarden({
+    ...blankGarden(),
+    structures: [bed],
+    plantings: tomatoes.map((fields, i) => ({
+      ...createPlanting({ parentId: bed.id, x: i, y: 1, cultivarId: 'tomato' }),
+      ...fields,
+    })),
+    nursery: {
+      trays: [tray],
+      seedlings: [createSeedling({ cultivarId: 'tomato', trayId: tray.id, row: 0, col: 0 })],
+    },
+  });
+}
+
+/** The panel for some of the plants, by position, as the garden has them now. */
+function Panel({ which }: { which: number[] }) {
+  const refs = plantRefs(useGardenStore((s) => s.garden));
+  return <PlantPlan plants={which.map((i) => refs[i])} />;
+}
+function show(...which: number[]) {
+  render(<Panel which={which} />);
+  return userEvent.setup();
+}
+
+const menu = () => screen.getByLabelText<HTMLSelectElement>('Planned as');
+const button = (name: string) => screen.getByRole('button', { name });
+const missing = (name: string) => expect(screen.queryByRole('button', { name })).toBeNull();
+
+describe('which sowing', () => {
+  it('moves a plant to another sowing of its cultivar', async () => {
+    setPlan([TOMATO, BASIL, LATE]);
+    setGarden({ planEntryId: 't1' }, {});
+    const user = show(0);
+    expect([...menu().options].map((o) => o.text)).toEqual([
+      'Transplant outdoors May 4',
+      'Transplant outdoors Jun 15',
+    ]);
+    expect(menu().value).toBe('t1');
+    await user.selectOptions(menu(), 't2');
+    expect(garden().plantings.map((p) => p.planEntryId)).toEqual(['t2', undefined]);
+    expect(menu().value).toBe('t2');
+    expect(screen.getByLabelText<HTMLInputElement>('Transplant outdoors date').value).toBe(
+      '2027-06-15',
+    );
+    act(() => useGardenStore.getState().undo());
+    expect(menu().value).toBe('t1');
+  });
+
+  it('applies one sowing to all the plants, whichever each had', async () => {
+    setPlan([TOMATO, LATE]);
+    setGarden({ planEntryId: 't1' }, { planEntryId: 't2' }, {});
+    const user = show(0, 1);
+    expect(menu().selectedOptions[0].text).toBe('Several sowings');
+    // Which sowing's date it would be isn't clear.
+    expect(screen.queryByLabelText('Transplant outdoors date')).toBeNull();
+    await user.selectOptions(menu(), 't2');
+    expect(garden().plantings.map((p) => p.planEntryId)).toEqual(['t2', 't2', undefined]);
+    expect(screen.getByLabelText('Transplant outdoors date')).toBeDefined();
+  });
+
+  it('has no menu for the only sowing', () => {
+    setPlan([TOMATO, BASIL]);
+    setGarden({});
+    show(0);
+    expect(screen.queryByRole('combobox', { name: 'Planned as' })).toBeNull();
+    expect(screen.getByLabelText('Transplant outdoors date')).toBeDefined();
+  });
+
+  it('changes the date for the whole sowing, and says so', () => {
+    setPlan([TOMATO, LATE]);
+    setGarden({ planEntryId: 't1' }, { planEntryId: 't2' }, { planEntryId: 't2' });
+    // The seedling falls back to the first sowing.
+    const { rerender } = render(<Panel which={[0]} />);
+    expect(screen.getByText('Changes the whole sowing')).toBeDefined();
+    const date = screen.getByLabelText('Transplant outdoors date');
+    fireEvent.change(date, { target: { value: '2027-05-10' } });
+    expect(entries().map((e) => e.outdoorDate)).toEqual(['2027-05-10', '2027-06-15']);
+
+    // With every plant of a sowing selected, there are no others to change.
+    rerender(<Panel which={[1, 2]} />);
+    expect(screen.queryByText('Changes the whole sowing')).toBeNull();
+  });
+
+  it('leaves the date alone while one is half typed', () => {
+    setPlan([LATE]);
+    setGarden({});
+    show(0);
+    const date = screen.getByLabelText('Transplant outdoors date');
+    fireEvent.change(date, { target: { value: '0202-05-10' } });
+    expect(entries()[0].outdoorDate).toBe('2027-06-15');
+  });
+
+  it('changes the method for the whole sowing', async () => {
+    setPlan([BASIL]);
+    setGarden({ cultivarId: 'basil' });
+    const user = show(0);
+    await user.selectOptions(screen.getByLabelText('Method'), 'Sow outdoors');
+    expect(entries()[0].method).toBe('direct');
+    expect(screen.getByLabelText('Sow outdoors date')).toBeDefined();
+  });
+
+  it('warns about the date, as the card does', () => {
+    setPlan([{ ...TOMATO, outdoorDate: '2027-03-01' }]);
+    setGarden({});
+    show(0);
+    expect(screen.getByText('Outside the usual window for your frost dates.')).toBeDefined();
+  });
+});
+
+describe('a plant in no entry', () => {
+  it('adds an unplanned plant to the plan and links it', async () => {
+    setPlan([BASIL]);
+    setGarden({}, {});
+    const user = show(0);
+    expect(screen.getByText('Not in your plan')).toBeDefined();
+    await user.click(button('Add to plan'));
+    expect(entries()).toMatchObject([{ id: 'b' }, { cultivarId: 'tomato', cropId: 'tomato' }]);
+    expect(garden().plantings.map((p) => p.planEntryId)).toEqual([entries()[1].id, undefined]);
+    expect(screen.queryByText('Not in your plan')).toBeNull();
+    // The button is gone, so the focus stays nearby rather than nowhere.
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Plan' }));
+  });
+
+  it("can't add a cultivar the garden doesn't know", () => {
+    setPlan([BASIL]);
+    setGarden({ cultivarId: 'gone.away' });
+    show(0);
+    expect(screen.getByText('Not in your plan')).toBeDefined();
+    missing('Add to plan');
+  });
+
+  it('says nothing of a plan while there is none', () => {
+    setGarden({});
+    show(0);
+    expect(screen.queryByText('Not in your plan')).toBeNull();
+    expect(button('Mark as planted')).toBeDefined();
+  });
+});
+
+describe('planted', () => {
+  const dates = () => garden().plantings.map((p) => p.plantedOn);
+  const date = () => screen.getByLabelText<HTMLInputElement>('Planted date');
+
+  it('marks a plant planted, edits the date, and takes it back', async () => {
+    setPlan([TOMATO]);
+    setGarden({}, {});
+    const user = show(0);
+    await user.click(button('Mark as planted'));
+    expect(dates()).toEqual(['2027-05-06', undefined]);
+    // The button that takes it back is where the first one was, and has the focus.
+    expect(document.activeElement).toBe(button('Mark as not planted'));
+
+    expect(date().value).toBe('2027-05-06');
+    fireEvent.change(date(), { target: { value: '2027-05-01' } });
+    expect(dates()).toEqual(['2027-05-01', undefined]);
+    // Emptying the date isn't how to take it back.
+    fireEvent.change(date(), { target: { value: '' } });
+    expect(dates()).toEqual(['2027-05-01', undefined]);
+    expect(date().value).toBe('2027-05-01');
+
+    await user.click(button('Mark as not planted'));
+    expect(garden().plantings[0]).not.toHaveProperty('plantedOn');
+    expect(screen.queryByLabelText('Planted date')).toBeNull();
+  });
+
+  it('has both controls when only some are planted, each for its own', async () => {
+    setGarden({ plantedOn: '2027-05-01' }, { plantedOn: '2027-05-02' }, {});
+    const user = show(0, 1, 2);
+    expect(screen.getByText('2 of 3 planted')).toBeDefined();
+    // Two dates can't be shown as one.
+    expect(date().value).toBe('');
+    await user.click(button('Mark as planted'));
+    expect(dates()).toEqual(['2027-05-01', '2027-05-02', '2027-05-06']);
+    missing('Mark as planted');
+    await user.click(button('Mark as not planted'));
+    expect(dates()).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('has no planted control for a seedling', () => {
+    setPlan([TOMATO]);
+    setGarden({});
+    show(1);
+    expect(screen.getByLabelText('Transplant outdoors date')).toBeDefined();
+    expect(screen.queryByRole('button', { name: /planted/ })).toBeNull();
+    expect(screen.queryByLabelText('Planted date')).toBeNull();
+  });
+
+  it('is disabled, with the sowing, while the plantings layer is locked, and says why', () => {
+    setPlan([TOMATO, LATE]);
+    setGarden({});
+    act(() => useUiStore.getState().setLayerLocked('plantings', true));
+    show(0);
+    expect((button('Mark as planted') as HTMLButtonElement).disabled).toBe(true);
+    expect(menu().disabled).toBe(true);
+    expect(screen.getByText('The plantings layer is locked.')).toBeDefined();
+  });
+});

@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
-import type { DueJob } from '../../model/dueJobs';
 import { plantRefs, type Stage } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { useEscapeLayer } from '../modal/Modal';
+import { whenText } from '../plan/jobText';
 import { ScheduleNotes } from '../schedule/ScheduleNotes';
 import { usePlacedSchedule } from '../schedule/usePlacedSchedule';
 import styles from './PlantsListView.module.css';
@@ -28,18 +28,7 @@ const STAGE_LABELS: Record<Stage, string> = {
 };
 const STAGE_FILTERS = ['all', 'planned', 'planted', 'seedling'] as const;
 
-function whenText(when: DueJob['when']): string {
-  switch (when.kind) {
-    case 'on':
-      return when.date;
-    case 'by':
-      return `by ${when.date}`;
-    case 'before-transplant':
-      return 'before transplanting';
-    case 'order-now':
-      return 'now';
-  }
-}
+const isoDate = (iso: string) => iso;
 
 const COLUMNS: ColumnDef[] = [
   {
@@ -84,7 +73,7 @@ const COLUMNS: ColumnDef[] = [
     label: 'Next action',
     defaultVisible: true,
     render: ({ nextAction }) =>
-      nextAction ? `${nextAction.label} (${whenText(nextAction.when)})` : '—',
+      nextAction ? `${nextAction.label} (${whenText(nextAction.when, isoDate)})` : '—',
   },
   { id: 'rowId', label: 'ID', defaultVisible: false, render: (r) => r.id },
   { id: 'cultivarId', label: 'Cultivar ID', defaultVisible: false, render: (r) => r.cultivarId },

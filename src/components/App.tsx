@@ -9,7 +9,7 @@ import { loadFixtureFromUrl } from '../dev/fixtureLoader';
 import { useActiveTheme } from '../hooks/useActiveTheme';
 import { keepPlantedCustoms } from '../model/collection';
 import { useGardenStore } from '../store/gardenStore';
-import { useUiStore } from '../store/uiStore';
+import { type AppMode, useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
 import {
   autosave,
@@ -56,12 +56,14 @@ export function App() {
   const [showWelcome, setShowWelcome] = useState(false);
   const { theme, prevTheme, layerFlip, transitionDuration } = useActiveTheme();
   const [leftWidth, setLeftWidth] = useState(DEFAULT_PANEL);
-  const [rightWidth, setRightWidth] = useState(DEFAULT_PANEL);
+  const [rightWidths, setRightWidths] = useState<Record<AppMode, number>>({
+    garden: DEFAULT_PANEL,
+    nursery: DEFAULT_PANEL,
+  });
+  const rightWidth = rightWidths[appMode];
   const dragging = useRef<'left' | 'right' | null>(null);
   const dragStartX = useRef(0);
   const dragStartWidth = useRef(0);
-  const savedRightWidth = useRef(DEFAULT_PANEL);
-  const prevAppMode = useRef(appMode);
 
   // In production there is no fixture loader, so we're always ready.
   // In dev, hold first render until the fixture check resolves — this
@@ -76,17 +78,6 @@ export function App() {
       })
       .finally(() => setFixtureReady(true));
   }, []);
-
-  useEffect(() => {
-    if (prevAppMode.current === appMode) return;
-    if (appMode === 'nursery') {
-      if (rightWidth > 0) savedRightWidth.current = rightWidth;
-      setRightWidth(0);
-    } else {
-      setRightWidth(savedRightWidth.current || DEFAULT_PANEL);
-    }
-    prevAppMode.current = appMode;
-  }, [appMode, rightWidth]);
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -217,8 +208,8 @@ export function App() {
         // Right sidebar can collapse fully: snap to 0 below MIN_PANEL/2.
         // Cap at DEFAULT_PANEL — the right panel can't grow past its initial size.
         const snapped = raw < MIN_PANEL / 2 ? 0 : Math.min(DEFAULT_PANEL, Math.max(MIN_PANEL, raw));
-        if (snapped > 0) savedRightWidth.current = snapped;
-        setRightWidth(snapped);
+        const { appMode } = useUiStore.getState();
+        setRightWidths((widths) => ({ ...widths, [appMode]: snapped }));
       }
     }
 
