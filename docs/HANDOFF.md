@@ -5,8 +5,9 @@ engine we made and actually connect it to the ui". Then: "assume we're building 
 design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
 
 **State:** the ten tasks of the plan are built and reviewed, the build as a whole is reviewed, and the one round of
-fixes after that review is done, all committed on `main`. The round of fixes hasn't been checked by anyone but the
-agent that made it. None of it is pushed; `git log --oneline @{u}..HEAD` lists it. The live site is still the season
+fixes after that review is done and checked by a fresh reviewer, all committed on `main`. The check found every fix in
+place, and three small new faults, which are in `docs/TODO.md` (a seedling in no tray, and Tab after a click on a
+button that goes away). None of it is pushed; `git log --oneline @{u}..HEAD` lists it. The live site is still the season
 planner as deployed at `a09c4e6`. At `0206101`, the last commit that changes code, on 2026-12-26, the unit tests
 (2262), browser tests (48), visual tests (5), build, and lint all passed.
 
@@ -17,8 +18,8 @@ build, `final-fix-list.md` is what was to be fixed, and `final-fix-report.md` sa
 
 **Next:**
 
-1. A check of the round of fixes, `07c689b..HEAD`, against `final-fix-list.md`.
-2. Tell Mike what is under "Not told to him yet", and ask whether to push. Pushing deploys the site.
+1. Mike's answer on pushing. Pushing deploys the site.
+2. After the push, delete the ledger's folder: the git history is the record then.
 
 What was left out on purpose is in `docs/TODO.md`.
 
@@ -49,7 +50,7 @@ He called it "a stupid question" when asked how he would use the feature himself
 - Select all and paste in the tray view reached the garden out of sight, and redo probably failed on Windows. Both
   were older, and he was told both would be fixed at the end. They are.
 
-**Not told to him yet:**
+**Told to him on 2026-12-26,** when he was asked about pushing. He hasn't objected or confirmed:
 
 - The flaky saving test pointed to a real bug, older than this build. Someone who left or reloaded on a first visit
   before the default garden arrived never got it. It is fixed: they get it on the next visit.
@@ -67,7 +68,7 @@ He called it "a stupid question" when asked how he would use the feature himself
 - After the push, a tab that was already open runs the old version until it is reloaded. If it saves the garden, the
   links to the plan and the planted dates are lost.
 
-**Waiting on Mike:** whether to push, once the fixes are checked.
+**Waiting on Mike:** whether to push.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
