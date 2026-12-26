@@ -2,9 +2,17 @@
 let focusedByPointer: Element | null = null;
 /** Whether the last thing the gardener did in this window was with a pointer. */
 let usingPointer = false;
+/**
+ * Whether it was a pointer that left no control with the focus, if none has it. A key pressed while a
+ * control has it may close the dialog that control is in. One pressed while none has it changes nothing.
+ */
+let nothingByPointer = false;
+
+const isFocused = (element: Element | null) => element !== null && element !== document.body;
 
 function onPointerDown(e: PointerEvent) {
   usingPointer = true;
+  nothingByPointer = true;
   // A control that already has the focus gets no focus event.
   const { activeElement } = document;
   if (activeElement?.contains(e.target as Node)) focusedByPointer = activeElement;
@@ -12,6 +20,7 @@ function onPointerDown(e: PointerEvent) {
 
 function onKeyDown() {
   usingPointer = false;
+  if (isFocused(document.activeElement)) nothingByPointer = false;
 }
 
 /** Coming back to the window restores the focus, which changes nothing about how it got there. */
@@ -25,7 +34,7 @@ function onWindowBlur() {
   usingPointer = false;
 }
 
-/** Follows how the focus moves, for `isFocusedByKeyboard`. Returns the way to stop. */
+/** Follows how the focus moves, for `isHereByKeyboard`. Returns the way to stop. */
 export function trackFocusOrigin(): () => void {
   const capture = true;
   window.addEventListener('pointerdown', onPointerDown, capture);
@@ -39,14 +48,16 @@ export function trackFocusOrigin(): () => void {
     window.removeEventListener('blur', onWindowBlur);
     focusedByPointer = null;
     usingPointer = false;
+    nothingByPointer = false;
   };
 }
 
 /**
- * Whether some control has the focus, and the keyboard put it there. `:focus-visible` can't tell:
- * Chromium makes a control focused by the mouse match it as soon as a key is pressed.
+ * Whether the gardener got to the control with the focus by keyboard, or if none has it, didn't get
+ * there by pointer, as on a new page. `:focus-visible` can't tell: Chromium makes a control focused by
+ * the mouse match it as soon as a key is pressed.
  */
-export function isFocusedByKeyboard(): boolean {
-  const { activeElement, body } = document;
-  return activeElement !== null && activeElement !== body && activeElement !== focusedByPointer;
+export function isHereByKeyboard(): boolean {
+  const { activeElement } = document;
+  return isFocused(activeElement) ? activeElement !== focusedByPointer : !nothingByPointer;
 }

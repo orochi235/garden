@@ -1,8 +1,16 @@
 import type { ActionContext, ActionDescriptor, ActionTarget, Shortcut } from './types';
 
+/** Compares letters without case, which Caps Lock changes, and Shift does with Ctrl but not with Cmd. */
+function isKey(pressed: string, key: string): boolean {
+  if (pressed.length !== 1) return pressed === key;
+  return pressed.toLowerCase() === key.toLowerCase();
+}
+
 export function matchShortcut(event: KeyboardEvent, shortcut: Shortcut): boolean {
-  if (event.key !== shortcut.key) return false;
-  if (!!shortcut.meta !== (event.metaKey || event.ctrlKey)) return false;
+  if (!isKey(event.key, shortcut.key)) return false;
+  if (shortcut.ctrl) {
+    if (!event.ctrlKey || event.metaKey) return false;
+  } else if (!!shortcut.meta !== (event.metaKey || event.ctrlKey)) return false;
   if (!!shortcut.shift !== event.shiftKey) return false;
   if (!!shortcut.alt !== event.altKey) return false;
   return true;

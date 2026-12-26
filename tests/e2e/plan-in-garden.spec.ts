@@ -281,8 +281,9 @@ test('cycles the selection with Tab after a click on the canvas or a button', as
       .setActiveLayer('plantings'),
   );
 
-  // A new page, with nothing focused.
-  onlyOnes(await tabTwice(page));
+  // A new page, with nothing focused, where Tab is the way to the controls.
+  expect(await tabTwice(page)).toEqual([[], []]);
+  await expect(page.locator('body')).not.toBeFocused();
 
   // Bare ground, inside the garden and clear of its beds.
   const view = await page.evaluate(
@@ -423,6 +424,46 @@ test('plants out and undoes it by keyboard alone', async ({ page }) => {
   expect(await contents(page)).toEqual(before);
   await expect(status(page)).toBeHidden();
   await expect(page.locator('body')).not.toBeFocused();
+});
+
+test('shows a crop from its card, and reaches its plants, by keyboard alone', async ({ page }) => {
+  await open(page, 'fixture=garden-mixed');
+  await page.getByRole('button', { name: 'Season plan', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  const show = page.getByRole('button', { name: 'Show Tomato' });
+  await show.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Season plan' })).toBeHidden();
+  const shown = await selected(page);
+  expect(shown).toHaveLength(2);
+
+  await tabTo(page, page.getByRole('button', { name: 'Mark as planted' }), 10);
+  expect(await selected(page)).toEqual(shown);
+  await page.keyboard.press('Enter');
+  expect(await contents(page)).toMatchObject({ planned: 4, planted: 2 });
+});
+
+test('moves on with Tab after a dialog is closed from the keyboard', async ({ page }) => {
+  await open(page, 'fixture=garden-mixed');
+  await page.getByRole('button', { name: 'Season plan', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Season plan' });
+  await dialog.getByRole('button', { name: 'Close' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('body')).toBeFocused();
+  expect(await tabTwice(page)).toEqual([[], []]);
+  await expect(page.locator('body')).not.toBeFocused();
+});
+
+test('selects and deletes only what is in the tray on Cmd+A in the tray view', async ({ page }) => {
+  await sowFour(page);
+  await page.mouse.click(640, 780);
+  await page.keyboard.press('ControlOrMeta+a');
+  expect(await selected(page)).toHaveLength(4);
+  await page.keyboard.press('Delete');
+  expect(await contents(page)).toMatchObject({ view: 'nursery', planned: 6, seedlings: 0 });
+  await page.keyboard.press('ControlOrMeta+z');
+  expect(await contents(page)).toMatchObject({ view: 'nursery', planned: 6, seedlings: 4 });
 });
 
 test('does not undo a date that a click on "Undo" saves', async ({ page }) => {

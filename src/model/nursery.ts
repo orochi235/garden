@@ -137,3 +137,21 @@ export function setCell(tray: Tray, row: number, col: number, slot: TraySlot): T
   slots[idx] = slot;
   return { ...tray, slots };
 }
+
+/** The nursery without these seedlings, and their cells empty. The same object if it has none of them. */
+export function withoutSeedlings(nursery: NurseryState, ids: ReadonlySet<string>): NurseryState {
+  const seedlings = nursery.seedlings.filter((s) => !ids.has(s.id));
+  if (seedlings.length === nursery.seedlings.length) return nursery;
+  const isGone = (slot: TraySlot) => slot.seedlingId !== null && ids.has(slot.seedlingId);
+  const trays = nursery.trays.map((tray) =>
+    tray.slots.some(isGone)
+      ? {
+          ...tray,
+          slots: tray.slots.map(
+            (slot): TraySlot => (isGone(slot) ? { state: 'empty', seedlingId: null } : slot),
+          ),
+        }
+      : tray,
+  );
+  return { ...nursery, trays, seedlings };
+}

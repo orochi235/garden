@@ -1,3 +1,4 @@
+import { withoutSeedlings } from '../../model/nursery';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { expandToGroups } from '../../utils/groups';
@@ -13,34 +14,24 @@ export const deleteAction: ActionDescriptor = {
   transient: true,
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => {
-    const sel = useUiStore.getState().selectedIds;
-    if (sel.length === 0) return;
-    const garden = useGardenStore.getState().garden;
-    // Auto-expand to group siblings: drag and marquee already auto-expand,
-    // so destructive ops do too (keeps the "group is one logical unit"
-    // invariant — partial deletion of a group leaves a fragmented group).
-    const ids = new Set(expandToGroups(sel, garden.structures));
-    // Single undo checkpoint covers all removals.
-    useGardenStore.getState().checkpoint();
-    // Seedlings (nursery mode): remove selected seedlings and clear their tray cells.
-    const ss = garden.nursery;
-    const remainingSeedlings = ss.seedlings.filter((s) => !ids.has(s.id));
-    const removedSeedlingIds = new Set(ss.seedlings.filter((s) => ids.has(s.id)).map((s) => s.id));
-    const trays =
-      removedSeedlingIds.size === 0
-        ? ss.trays
-        : ss.trays.map((tray) => {
-            const slots = tray.slots.map((slot) =>
-              slot.seedlingId && removedSeedlingIds.has(slot.seedlingId)
-                ? { ...slot, state: 'empty' as const, seedlingId: null }
-                : slot,
-            );
-            return { ...tray, slots };
-          });
-    useGardenStore.getState().applyGardenPatch({
-      ...withoutObjects(garden, ids),
-      nursery: { ...garden.nursery, seedlings: remainingSeedlings, trays },
-    });
-    useUiStore.getState().clearSelection();
+    const { appMode, selectedIds, clearSelection } = useUiStore.getState();
+    const { garden, checkpoint, applyGardenPatch } = useGardenStore.getState();
+    if (appMode === 'nursery') {
+      // Only seedlings, as nothing else is on the screen.
+      const nursery = withoutSeedlings(garden.nursery, new Set(selectedIds));
+      if (nursery === garden.nursery) return;
+      checkpoint();
+      applyGardenPatch({ nursery });
+    } else {
+      if (selectedIds.length === 0) return;
+      // Auto-expand to group siblings: drag and marquee already auto-expand,
+      // so destructive ops do too (keeps the "group is one logical unit"
+      // invariant — partial deletion of a group leaves a fragmented group).
+      checkpoint();
+      applyGardenPatch(
+        withoutObjects(garden, new Set(expandToGroups(selectedIds, garden.structures))),
+      );
+    }
+    clearSelection();
   },
 };

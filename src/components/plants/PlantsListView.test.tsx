@@ -259,6 +259,24 @@ describe('PlantsListView', () => {
     expect(useUiStore.getState().selectedIds).toEqual([planting.id]);
   });
 
+  it('planting row click opens the garden view, so that nothing is selected out of sight', async () => {
+    const { planting } = seedGarden();
+    useUiStore.getState().setAppMode('nursery');
+    render(<PlantsListView />);
+    await userEvent.click(screen.getByRole('row', { name: new RegExp(planting.label, 'i') }));
+    expect(useUiStore.getState()).toMatchObject({
+      appMode: 'garden',
+      selectedIds: [planting.id],
+    });
+  });
+
+  it('row click leaves the view where it is when it is already the right one', async () => {
+    const { planting } = seedGarden();
+    render(<PlantsListView />);
+    await userEvent.click(screen.getByRole('row', { name: new RegExp(planting.label, 'i') }));
+    expect(useUiStore.getState().gardenViewRequest).toBeNull();
+  });
+
   it('dates each plant by its own sowing, and a seedling as started indoors', () => {
     window.localStorage.setItem(
       'plantsListView.visibleColumns',

@@ -5,8 +5,14 @@ import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../mo
 import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
-import type { NurseryState, Seedling, Tray, TraySlot } from '../model/nursery';
-import { createSeedling, emptyNurseryState, getCell, setCell } from '../model/nursery';
+import type { NurseryState, Seedling, Tray } from '../model/nursery';
+import {
+  createSeedling,
+  emptyNurseryState,
+  getCell,
+  setCell,
+  withoutSeedlings,
+} from '../model/nursery';
 import { entryFor } from '../model/planLinks';
 import type { Blueprint, Garden, LayerId, Planting, Structure, Zone } from '../model/types';
 import {
@@ -47,6 +53,7 @@ import { reconcileNurseryScene } from '../scene/reconcileNurseryScene';
 import { reconcileScene, sameFields } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
+import { openNurseryView } from '../utils/openNurseryView';
 import { createHistoryStack } from './history';
 import { type AppMode, useUiStore } from './uiStore';
 
@@ -545,8 +552,10 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     history[way]({ ...now, view }, isThere ? ui.selectedIds : target.selectedIds);
     restoreStep(target.value);
     // Before the selection, which changing the view or the tray clears.
-    ui.setAppMode(view);
-    if (view === 'nursery') {
+    if (view === 'garden') {
+      ui.setAppMode(view);
+    } else {
+      openNurseryView();
       ui.setCurrentTrayId(trayToShow(now.nursery, nursery, ui.currentTrayId, trayId));
     }
     ui.setSelection(scrubSelection(target.selectedIds, get().garden));
@@ -1021,25 +1030,10 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       });
       const plantings = [...planned.values(), ...added];
 
-      const gone = new Set(moves.map((m) => m.seedlingId));
-      const isGone = (slot: TraySlot) => slot.seedlingId !== null && gone.has(slot.seedlingId);
       commitBoth({
         // Plants that only take places leave the others where they are.
         plantings: added.length > 0 ? rearrangePlantings(plantings, parentId, parent) : plantings,
-        nursery: {
-          ...nursery,
-          trays: nursery.trays.map((tray) =>
-            tray.slots.some(isGone)
-              ? {
-                  ...tray,
-                  slots: tray.slots.map((slot) =>
-                    isGone(slot) ? { state: 'empty', seedlingId: null } : slot,
-                  ),
-                }
-              : tray,
-          ),
-          seedlings: nursery.seedlings.filter((s) => !gone.has(s.id)),
-        },
+        nursery: withoutSeedlings(nursery, new Set(moves.map((m) => m.seedlingId))),
       });
       const ui = useUiStore.getState();
       ui.setSelection(scrubSelection(ui.selectedIds, get().garden));

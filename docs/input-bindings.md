@@ -1,20 +1,20 @@
 # Input Bindings
 
-All keyboard shortcuts, mouse interactions, and modifier key combinations.
+All keyboard shortcuts, mouse interactions, and modifier key combinations. "Cmd" is Cmd or Ctrl. Letters work with Caps Lock on.
 
 ## Keyboard Shortcuts
 
 | Key | Action | File |
 |-----|--------|------|
 | Cmd+Z | Undo | `src/actions/editing/undo.ts` |
-| Cmd+Shift+Z | Redo | `src/actions/editing/redo.ts` |
-| Delete / Backspace | Delete selected objects | `src/actions/editing/delete.ts` |
+| Cmd+Shift+Z, Ctrl+Y | Redo | `src/actions/editing/redo.ts` |
+| Delete / Backspace | Delete selected objects, or in the tray view, seedlings | `src/actions/editing/delete.ts` |
 | Cmd+C | Copy selection | `src/actions/editing/copy.ts` |
-| Cmd+V | Paste | `src/actions/editing/paste.ts` |
-| Cmd+A | Select all in active layer | `src/actions/editing/selectAll.ts` |
+| Cmd+V | Paste (garden view only) | `src/actions/editing/paste.ts` |
+| Cmd+A | Select all in active layer, or in the tray view, every seedling in the current tray | `src/actions/editing/selectAll.ts` |
 | Cmd+D | Duplicate selected objects | `src/actions/objects/duplicate.ts` |
 | Cmd+0 | Reset view (fit garden) | `src/actions/view/resetView.ts` |
-| Tab | Cycle to next object in layer, or move on to the next control if the keyboard has the focus on one | `src/actions/editing/cycleSelection.ts` |
+| Tab | After a click in the garden view, cycle to next object in layer; otherwise move on to the next control | `src/actions/editing/cycleSelection.ts` |
 | Shift+Tab | The same, backward | `src/actions/editing/cycleSelection.ts` |
 | R | Rotate selected 90° clockwise | `src/actions/objects/rotate.ts` |
 | Shift+R | Rotate 90° counter-clockwise | `src/actions/objects/rotate.ts` |

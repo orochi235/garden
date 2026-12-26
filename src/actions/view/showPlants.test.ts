@@ -49,14 +49,23 @@ it('brings plantings into sight', () => {
   expect(ui().gardenViewRequest).toEqual({ kind: 'reset' });
 });
 
-it('opens the first tray that seedlings are in, and selects them all', () => {
+it('opens the first tray that seedlings are in, and selects only those in it', () => {
   const { nurseryViewResetTick } = ui();
   showPlants(['s1', 's2']);
   expect(ui()).toMatchObject({ appMode: 'nursery', currentTrayId: 't1' });
-  expect(ui().selectedIds.toSorted()).toEqual(['s1', 's2']);
+  expect(ui().selectedIds).toEqual(['s2']);
   expect(ui().nurseryViewResetTick).toBeGreaterThan(nurseryViewResetTick);
   showPlants(['s1']);
   expect(ui()).toMatchObject({ currentTrayId: 't2', selectedIds: ['s1'] });
+});
+
+it('selects a seedling that is in no tray, where there is nothing to open', () => {
+  useGardenStore.setState(({ garden }) => {
+    const seedlings = garden.nursery.seedlings.map((s) => ({ ...s, trayId: null }));
+    return { garden: { ...garden, nursery: { ...garden.nursery, seedlings } } };
+  });
+  showPlants(['s1']);
+  expect(ui()).toMatchObject({ appMode: 'garden', selectedIds: ['s1'] });
 });
 
 it('does nothing for plants that are gone', () => {

@@ -1,6 +1,8 @@
 export interface Shortcut {
   key: string;
+  /** Cmd, or Ctrl. */
   meta?: boolean;
+  /** Ctrl and not Cmd, where a browser has its own use for the key with Cmd. */
   ctrl?: boolean;
   shift?: boolean;
   alt?: boolean;

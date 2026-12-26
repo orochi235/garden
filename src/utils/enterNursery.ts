@@ -1,6 +1,7 @@
 import { instantiatePreset } from '../model/trayCatalog';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
+import { openNurseryView } from './openNurseryView';
 
 /** Switch into nursery mode, picking or creating a tray if none is selected. */
 export function enterNursery() {
@@ -19,8 +20,5 @@ export function enterNursery() {
       }
     }
   }
-  if (ui.activeLayer !== 'plantings' && ui.activeLayer !== 'zones') {
-    ui.setActiveLayer('plantings');
-  }
-  ui.setAppMode('nursery');
+  openNurseryView();
 }

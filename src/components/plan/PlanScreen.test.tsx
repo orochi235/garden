@@ -1,6 +1,7 @@
 import { type Climate, createPlan, EMPTY_CLIMATE, type Plan, serializePlan } from '@eric/planner';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSeedling, createTray } from '../../model/nursery';
 import { createPlanting, createStructure } from '../../model/types';
@@ -35,6 +36,17 @@ const current = (): Plan => {
   return plan;
 };
 
+/** The screen, with the panel that "Show" sends the focus to. */
+function Page() {
+  const panel = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <PlanScreen returnFocus={panel} />
+      <div ref={panel} tabIndex={-1} data-testid="panel" />
+    </>
+  );
+}
+
 /** A stored plan with these crops, then the screen. */
 function setup({ climate = FROSTS, crops = [] }: { climate?: Climate; crops?: string[] } = {}) {
   const plan = store().createPlan();
@@ -43,7 +55,7 @@ function setup({ climate = FROSTS, crops = [] }: { climate?: Climate; crops?: st
     plan.id,
     crops.map((cultivarId) => ({ cultivarId, cropId: cultivarId.split('.')[0] })),
   );
-  const view = render(<PlanScreen />);
+  const view = render(<Page />);
   return { user: userEvent.setup(), ...view };
 }
 
@@ -67,7 +79,7 @@ const ON_TIME = [
 
 describe('opening the screen', () => {
   it('creates a plan for the default year and shows the climate form', () => {
-    render(<PlanScreen />);
+    render(<Page />);
     expect(store().plans).toHaveLength(1);
     expect(current().year).toBe(2027);
     expect(screen.getByRole('dialog', { name: 'Season plan' })).toBeDefined();
@@ -100,7 +112,7 @@ describe('opening the screen', () => {
     act(() => void store().copyToYear(current().id, 2028));
     expect(screen.queryByRole('button', { name: 'Use my location' })).toBeNull();
     unmount();
-    render(<PlanScreen />);
+    render(<Page />);
     expect(screen.queryByRole('button', { name: 'Use my location' })).toBeNull();
   });
 
@@ -109,7 +121,7 @@ describe('opening the screen', () => {
     const { unmount } = setup();
     expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Search crops' }));
     unmount();
-    render(<PlanScreen />);
+    render(<Page />);
     expect(screen.queryByRole('combobox', { name: 'Search crops' })).toBeNull();
   });
 
@@ -192,7 +204,7 @@ describe('adding crops', () => {
       { cultivarId: 'x.gone', cropId: 'nothing' },
     ]);
     const user = userEvent.setup();
-    render(<PlanScreen />);
+    render(<Page />);
     expect(card('Tomato')).toBeDefined();
     expect(card('x.gone')).toBeDefined();
     await user.click(screen.getByRole('tab', { name: 'By date' }));
@@ -263,6 +275,8 @@ describe('where a crop is', () => {
       appMode: 'garden',
       selectedIds: ['p1', 'p2'],
     });
+    // Whose controls are for those plants.
+    expect(document.activeElement).toBe(screen.getByTestId('panel'));
   });
 
   it('shows the plants in their tray when all are seedlings', async () => {
@@ -552,7 +566,7 @@ describe('the header', () => {
     make('b', 'Alpha', 2028);
     make('c', 'Beta', 2027);
     const user = userEvent.setup();
-    render(<PlanScreen />);
+    render(<Page />);
     const picker = screen.getByRole('combobox', { name: 'Plan' });
     expect(
       within(picker)

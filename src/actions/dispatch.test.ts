@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveKeyboardTarget, matchShortcut, resolveAction } from './dispatch';
+import { allActions } from './registry';
 import type { ActionDescriptor, Shortcut } from './types';
 
 describe('matchShortcut', () => {
@@ -31,6 +32,47 @@ describe('matchShortcut', () => {
     const shortcut: Shortcut = { key: 'R', shift: true };
     const event = new KeyboardEvent('keydown', { key: 'R', shiftKey: true });
     expect(matchShortcut(event, shortcut)).toBe(true);
+  });
+
+  it.each([
+    ['Z', { shift: false }, false],
+    ['z', { shift: true }, true],
+    ['Z', { shift: true }, true],
+  ])('compares %s without case, and Shift by itself', (key, { shift }, shifted) => {
+    const event = new KeyboardEvent('keydown', { key, metaKey: true, shiftKey: shift });
+    expect(matchShortcut(event, { key: 'z', meta: true })).toBe(!shifted);
+    expect(matchShortcut(event, { key: 'Z', meta: true, shift: true })).toBe(shifted);
+  });
+
+  it('compares longer names of keys as they are', () => {
+    const event = new KeyboardEvent('keydown', { key: 'tab' });
+    expect(matchShortcut(event, { key: 'Tab' })).toBe(false);
+  });
+
+  it('takes Ctrl alone where the shortcut asks for it', () => {
+    const matches = (init: KeyboardEventInit) =>
+      matchShortcut(new KeyboardEvent('keydown', { key: 'y', ...init }), { key: 'y', ctrl: true });
+    expect(matches({ ctrlKey: true })).toBe(true);
+    expect(matches({ metaKey: true })).toBe(false);
+    expect(matches({})).toBe(false);
+  });
+
+  it('has no two actions for one key press', () => {
+    const modifiers = [false, true].flatMap((shiftKey) =>
+      [false, true].flatMap((altKey) =>
+        [{}, { metaKey: true }, { ctrlKey: true }].map((held) => ({ shiftKey, altKey, ...held })),
+      ),
+    );
+    const keys = allActions.flatMap((a) => [a.shortcut ?? []].flat().map((s) => s.key));
+    for (const key of new Set(keys.flatMap((k) => [k, k.toLowerCase(), k.toUpperCase()]))) {
+      for (const held of modifiers) {
+        const event = new KeyboardEvent('keydown', { key, ...held });
+        const ids = allActions
+          .filter((a) => [a.shortcut ?? []].flat().some((s) => matchShortcut(event, s)))
+          .map((a) => a.id);
+        expect(ids.length, `${JSON.stringify({ key, ...held })}: ${ids}`).toBeLessThan(2);
+      }
+    }
   });
 });
 

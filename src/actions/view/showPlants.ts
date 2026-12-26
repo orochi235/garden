@@ -6,9 +6,10 @@ import { zoomToTray } from './resetView';
 
 /**
  * Selects plants in the view they are in. If any is a planting, that is the garden view, and only
- * the plantings are selected. Seedlings open the first tray that has any of them.
+ * the plantings are selected. Seedlings open the first tray that has any of them, and only those in
+ * it are selected. `refit` brings the whole garden or tray into sight.
  */
-export function showPlants(ids: string[]): void {
+export function showPlants(ids: string[], { refit = true } = {}): void {
   const { garden } = useGardenStore.getState();
   const wanted = new Set(ids);
   const plants = plantRefs(garden).filter((p) => wanted.has(p.id));
@@ -16,15 +17,21 @@ export function showPlants(ids: string[]): void {
   const ui = useUiStore.getState();
   if (plantings.length > 0) {
     ui.setLayerVisible('plantings', true);
-    if (ui.appMode === 'garden') ui.setGardenViewRequest({ kind: 'reset' });
+    if (ui.appMode === 'garden' && refit) ui.setGardenViewRequest({ kind: 'reset' });
     // Before the selection, which changing the view clears.
-    else ui.setAppMode('garden');
+    ui.setAppMode('garden');
     ui.setSelection(plantings.map((p) => p.id));
     return;
   }
   const tray = garden.nursery.trays.find((t) => plants.some((p) => p.parentId === t.id));
-  if (!tray) return;
+  if (!tray) {
+    // An old file can have seedlings in no tray, which only the plant list shows.
+    const loose = garden.nursery.seedlings.filter((s) => wanted.has(s.id));
+    if (loose.length > 0) ui.setSelection(loose.map((s) => s.id));
+    return;
+  }
   enterNursery();
-  zoomToTray(tray.id);
-  ui.setSelection(plants.map((p) => p.id));
+  if (refit) zoomToTray(tray.id);
+  else ui.setCurrentTrayId(tray.id);
+  ui.setSelection(plants.filter((p) => p.parentId === tray.id).map((p) => p.id));
 }

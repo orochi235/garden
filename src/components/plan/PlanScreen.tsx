@@ -6,7 +6,7 @@ import {
   timingFor,
   toSchedule,
 } from '@eric/planner';
-import { useEffect, useMemo, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { showPlants } from '../../actions/view/showPlants';
 import { entryName, placementsByEntry } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
@@ -28,8 +28,13 @@ import { stationName } from './stationName';
 const TABS = ['Crops', 'By date', 'Calendar'] as const;
 type Tab = (typeof TABS)[number];
 
-/** The season plan, filling the window. There is always a plan to work on. */
-export function PlanScreen() {
+type ReturnFocus = RefObject<HTMLElement | null>;
+
+/**
+ * The season plan, filling the window. There is always a plan to work on. `returnFocus` gets the
+ * focus when "Show" closes it.
+ */
+export function PlanScreen({ returnFocus }: { returnFocus: ReturnFocus }) {
   const setOpen = useUiStore((s) => s.setPlanOpen);
   const plan = useCurrentPlan();
   const [tab, setTab] = useState<Tab>('Crops');
@@ -66,7 +71,7 @@ export function PlanScreen() {
               ))}
             </div>
             <div role="tabpanel" aria-label={tab}>
-              <PlanContents key={plan.id} plan={plan} tab={tab} />
+              <PlanContents key={plan.id} plan={plan} tab={tab} returnFocus={returnFocus} />
             </div>
           </>
         )}
@@ -316,7 +321,15 @@ function WholeNumber({
   );
 }
 
-function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
+function PlanContents({
+  plan,
+  tab,
+  returnFocus,
+}: {
+  plan: Plan;
+  tab: Tab;
+  returnFocus: ReturnFocus;
+}) {
   const garden = useGardenStore((s) => s.garden);
   const { collection } = garden;
   const { updateEntry, removeEntry } = usePlanStore.getState();
@@ -358,6 +371,8 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
   function show(entryId: string) {
     useUiStore.getState().setPlanOpen(false);
     showPlants((placements.get(entryId) ?? []).flatMap((p) => p.plantIds));
+    // The panel there has the controls for what is now selected.
+    returnFocus.current?.focus();
   }
 
   if (tab === 'Crops') {

@@ -304,7 +304,7 @@ export function App() {
         <StatusBar />
       </div>
       {showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
-      {planOpen && <PlanScreen />}
+      {planOpen && <PlanScreen returnFocus={sidebar} />}
       {plantsModalOpen && <PlantsModal />}
       <KeepCollectionDialog />
       <SaveNotice />

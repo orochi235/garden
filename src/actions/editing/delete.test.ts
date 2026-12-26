@@ -88,6 +88,7 @@ describe('deleteAction', () => {
   });
 
   it('deletes selected seedlings and clears their tray slots', () => {
+    useUiStore.getState().setAppMode('nursery');
     useGardenStore
       .getState()
       .addTray(createTray({ rows: 2, cols: 3, cellSize: 'medium', label: 't' }));

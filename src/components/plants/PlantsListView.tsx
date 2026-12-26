@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { showPlants } from '../../actions/view/showPlants';
 import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
 import { plantRefs, type Stage } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
@@ -175,9 +176,6 @@ function compareRows(a: PlantRow, b: PlantRow, columnId: string): number {
 export function PlantsListView() {
   const garden = useGardenStore((s) => s.garden);
   const selectedIds = useUiStore((s) => s.selectedIds);
-  const setSelection = useUiStore((s) => s.setSelection);
-  const setAppMode = useUiStore((s) => s.setAppMode);
-  const setCurrentTrayId = useUiStore((s) => s.setCurrentTrayId);
 
   const plants = useMemo(() => plantRefs(garden), [garden]);
   const { schedule, notes, plan, today } = usePlacedSchedule(plants);
@@ -241,14 +239,6 @@ export function PlantsListView() {
       setSortColumn(colId);
       setSortDir('asc');
     }
-  }
-
-  function handleRowClick(row: PlantRow) {
-    if (row.kind === 'seedling' && row.parentId) {
-      setAppMode('nursery');
-      setCurrentTrayId(row.parentId);
-    }
-    setSelection([row.id]);
   }
 
   if (rows.length === 0) {
@@ -330,7 +320,7 @@ export function PlantsListView() {
                 key={row.id}
                 aria-label={row.name}
                 className={selectedIds.includes(row.id) ? styles.rowActive : undefined}
-                onClick={() => handleRowClick(row)}
+                onClick={() => showPlants([row.id], { refit: false })}
               >
                 {visibleColumns.map((col) => (
                   <td

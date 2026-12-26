@@ -1,6 +1,6 @@
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
-import { isFocusedByKeyboard } from '../focusOrigin';
+import { isHereByKeyboard } from '../focusOrigin';
 import type { ActionDescriptor } from '../types';
 
 function getLayerObjects(): { id: string }[] {
@@ -31,10 +31,11 @@ function cycleSelection(dir: 1 | -1): void {
 }
 
 /**
- * Tab goes on from a control the keyboard is on, as anywhere else, or the panels couldn't be reached
- * without a mouse. After a click, on the canvas or a button, it cycles.
+ * Tab moves on for someone who got here by keyboard, as anywhere else, or the controls couldn't be
+ * reached without a mouse. After a click, on the canvas, a button, or nothing, it cycles, in the view
+ * that shows what it selects.
  */
-const canCycle = () => !isFocusedByKeyboard();
+const canCycle = () => useUiStore.getState().appMode === 'garden' && !isHereByKeyboard();
 
 export const cycleSelectionNextAction: ActionDescriptor = {
   id: 'editing.cycleSelectionNext',

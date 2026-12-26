@@ -832,6 +832,18 @@ describe('one undo history', () => {
     expect(seedlings()).toHaveLength(1);
   });
 
+  it('goes to the tray view on a layer that view has, as its button does', () => {
+    ui().setAppMode('nursery');
+    addTray();
+    ui().setAppMode('garden');
+    ui().setActiveLayer('structures');
+    store().undo();
+    expect(ui()).toMatchObject({ appMode: 'nursery', activeLayer: 'plantings' });
+    ui().setActiveLayer('zones');
+    store().redo();
+    expect(ui().activeLayer).toBe('zones');
+  });
+
   it('undoes tray work from the garden view', () => {
     ui().setAppMode('nursery');
     addTray();

@@ -2,7 +2,8 @@ import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Modal, useEscapeLayer } from '../components/modal/Modal';
-import { createSeedling } from '../model/nursery';
+import { createSeedling, createTray, setCell, type Tray } from '../model/nursery';
+import { createPlanting, createStructure } from '../model/types';
 import { blankGarden, useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { useKeyboardActionDispatch } from './useKeyboardActionDispatch';
@@ -96,6 +97,7 @@ describe('useKeyboardActionDispatch', () => {
       { key: 'n', metaKey: true }, // Cmd+N (new window)
       { key: 'r', metaKey: true }, // Cmd+R (reload)
       { key: '0', metaKey: true }, // Cmd+0 (reset zoom)
+      { key: 'y', metaKey: true }, // Cmd+Y (history, Chrome)
     ];
 
     for (const opts of osShortcuts) {
@@ -190,7 +192,7 @@ describe('useKeyboardActionDispatch', () => {
     });
   });
 
-  it('moves the focus on from a control, and cycles the selection with none', () => {
+  it('moves the focus on from a control, and after it has gone, until a click', () => {
     const id = selectedStructure();
     setup();
     const { getByRole, unmount } = render(createElement('button', { type: 'button' }, 'Any'));
@@ -198,8 +200,138 @@ describe('useKeyboardActionDispatch', () => {
     for (const shiftKey of [false, true]) expect(untouched({ key: 'Tab', shiftKey })).toBe(true);
     expect(useUiStore.getState().selectedIds).toEqual([id]);
     unmount();
+    expect(document.activeElement).toBe(document.body);
+    expect(untouched({ key: 'Tab' })).toBe(true);
+    expect(useUiStore.getState().selectedIds).toEqual([id]);
+    fireEvent.pointerDown(document.body);
     expect(untouched({ key: 'Tab' })).toBe(false);
     expect(useUiStore.getState().selectedIds).not.toEqual([id]);
+  });
+
+  describe('Tab with nothing focused', () => {
+    const tab = { key: 'Tab' };
+
+    it('moves on, on a new page', () => {
+      const id = selectedStructure();
+      setup();
+      for (const shiftKey of [false, true]) expect(untouched({ ...tab, shiftKey })).toBe(true);
+      expect(useUiStore.getState().selectedIds).toEqual([id]);
+    });
+
+    it('cycles the selection, however often, after a click on what takes no focus', () => {
+      selectedStructure();
+      setup();
+      const button = render(createElement('button', { type: 'button' }, 'Any')).getByRole('button');
+      button.focus();
+      fireKey('Enter');
+      fireEvent.pointerDown(document.body);
+      button.blur();
+      const seen = [1, 2, 3].map(() => {
+        expect(untouched(tab)).toBe(false);
+        return useUiStore.getState().selectedIds[0];
+      });
+      expect(seen[0]).not.toBe(seen[1]);
+      expect(seen[0]).toBe(seen[2]);
+    });
+
+    it.each([
+      ['the keyboard', true],
+      ['the pointer', false],
+    ])('after a dialog is closed by %s, takes that for how it got there', (_, byKeyboard) => {
+      selectedStructure();
+      setup();
+      const dialog = openModal();
+      const close = dialog.getByRole('button', { name: 'Close' });
+      // Opened by a click, and then reached the other way.
+      fireEvent.pointerDown(document.body);
+      if (byKeyboard) {
+        close.focus();
+        fireEvent.keyDown(close, { key: 'Enter' });
+      } else {
+        fireEvent.keyDown(document.body, tab);
+        close.focus();
+        fireEvent.pointerDown(close);
+      }
+      dialog.unmount();
+      expect(document.activeElement).toBe(document.body);
+      expect(untouched(tab)).toBe(byKeyboard);
+    });
+  });
+
+  describe('in the tray view', () => {
+    /** Two trays of two seedlings, the first of them open, and a selected bed out of sight. */
+    function openTray() {
+      const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+      const trays = ['t1', 't2'].map((id) => {
+        let tray: Tray = { ...createTray({ rows: 1, cols: 2, cellSize: 'medium', label: id }), id };
+        const seedlings = [0, 1].map((col) => {
+          const seedling = createSeedling({ cultivarId: 'basil', trayId: id, row: 0, col });
+          tray = setCell(tray, 0, col, { state: 'sown', seedlingId: seedling.id });
+          return seedling;
+        });
+        return { tray, seedlings };
+      });
+      useGardenStore.getState().loadGarden({
+        ...blankGarden(),
+        structures: [bed],
+        plantings: [createPlanting({ parentId: bed.id, cultivarId: 'basil', x: 1, y: 1 })],
+        nursery: { trays: trays.map((t) => t.tray), seedlings: trays.flatMap((t) => t.seedlings) },
+      });
+      const ui = useUiStore.getState();
+      ui.setActiveLayer('plantings');
+      ui.setAppMode('nursery');
+      ui.setCurrentTrayId('t1');
+      setup();
+      return { bed, ids: trays[0].seedlings.map((s) => s.id) };
+    }
+    const garden = () => useGardenStore.getState().garden;
+    const selected = () => useUiStore.getState().selectedIds;
+
+    it("selects the current tray's seedlings on Cmd+A, and deletes them", () => {
+      const { ids } = openTray();
+      const { structures, plantings } = garden();
+      fireKey('a', { metaKey: true });
+      expect(selected()).toEqual(ids);
+      fireKey('Delete');
+      expect(garden().nursery.seedlings.map((s) => s.trayId)).toEqual(['t2', 't2']);
+      expect(garden().nursery.trays[0].slots.map((s) => s.state)).toEqual(['empty', 'empty']);
+      expect(garden()).toMatchObject({ structures, plantings });
+      fireKey('z', { metaKey: true });
+      expect(garden().nursery.seedlings).toHaveLength(4);
+      expect(useUiStore.getState()).toMatchObject({ appMode: 'nursery', currentTrayId: 't1' });
+      expect(selected()).toEqual(ids);
+    });
+
+    it('never deletes what is in the garden', () => {
+      const { bed } = openTray();
+      const before = garden();
+      useUiStore.getState().setSelection([bed.id, before.plantings[0].id]);
+      fireKey('Delete');
+      expect(garden()).toBe(before);
+      expect(useGardenStore.getState().canUndo()).toBe(false);
+    });
+
+    it('leaves Tab and Cmd+V to the browser', () => {
+      openTray();
+      fireEvent.pointerDown(document.body);
+      expect(untouched({ key: 'Tab' })).toBe(true);
+      expect(untouched({ key: 'Tab', shiftKey: true })).toBe(true);
+      expect(untouched({ key: 'v', metaKey: true })).toBe(true);
+      expect(selected()).toEqual([]);
+      expect(mockClipboard.paste).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ['Cmd+Shift+Z', { key: 'z', metaKey: true, shiftKey: true }],
+    ['Ctrl+Shift+Z on Windows', { key: 'Z', ctrlKey: true, shiftKey: true }],
+    ['Ctrl+Y', { key: 'y', ctrlKey: true }],
+  ])('redoes on %s', (_, init) => {
+    useGardenStore.getState().addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    useGardenStore.getState().undo();
+    setup();
+    expect(untouched(init)).toBe(false);
+    expect(useGardenStore.getState().garden.structures).toHaveLength(1);
   });
 
   it('leaves the garden and the keys alone while any modal is open', () => {
@@ -216,6 +348,7 @@ describe('useKeyboardActionDispatch', () => {
     expect(useUiStore.getState().selectedIds).toEqual([id]);
     outer.unmount();
 
+    fireEvent.pointerDown(document.body);
     expect(untouched({ key: 'Tab' })).toBe(false);
     expect(useUiStore.getState().selectedIds).not.toEqual([id]);
     expect(untouched({ key: 'z', metaKey: true })).toBe(false);
