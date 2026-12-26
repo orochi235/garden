@@ -7,13 +7,35 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
    "Needs a decision") the way a paying customer would expect, telling him what was chosen.
 2. Let gardeners mark seeds ordered and trays hardening off ("Ordering seeds and hardening off can't be ticked off" in
    `docs/TODO.md`).
-3. Show the garden on a chosen date. He hasn't said go on this one: it needs harvest dates, and a design he approves.
+3. Show the garden on a chosen date. It needs harvest dates. Offered on 2026-12-26 as "Shall I start on step 3 … I'd
+   bring you a design to approve before building anything", and he answered "yes to both", the other being the push.
 
-**State:** steps 1 and 2 are done and committed on `main`, not pushed (`git log --oneline @{u}..HEAD`). Pushing deploys
-the site, so ask first. The unit, browser, and visual tests, the typecheck, and lint passed on step 2.
+**State:** steps 1 and 2 are done, and pushed on 2026-12-26 at `220ae55` with his yes. That yes was for that push:
+ask before the next one, since pushing deploys the site. Step 3 is at the design stage, with nothing built.
 
-**Next:** ask him about the push and about step 3. Step 3 needs harvest dates, which `packages/planner` doesn't have, and
-a design he approves ("The garden can't be seen on a chosen date" in `docs/TODO.md`).
+**Next:** he was shown the approaches below, with the first recommended, and asked which. Once he picks, write the design
+in `docs/superpowers/specs/`, get his approval, then plan and build.
+
+1. **One garden, and each plant has a time in the ground (recommended).** It starts on its planted date, or the date its
+   sowing is planned for. It ends when the gardener marks it finished, or by the crop's harvest dates, or at first frost
+   for a crop that frost kills. A perennial stays.
+2. **A separate layout for each season,** as tabs. No harvest data, but a tomato that spans two has to be in both, and
+   there is no "Jul 10".
+3. **The first, with end dates typed by hand** and no harvest data. Much less work, but nothing ends until it is typed.
+
+What the first needs, from reading the code:
+
+- **Harvest data** for about 70 crops in `packages/planner/src/crops`: days from the outdoor date to first harvest, and how
+  long picking lasts. Nothing in the repo has any. Source it by the 19 rules in the season planner's plan, Task 5. This is
+  most of the work.
+- **Space by time.** `freePositions` and `planOut` (`src/model/bedSpace.ts`), `computeOccupancy` and `canPlaceFootprint`
+  (`src/model/cellOccupancy.ts`), and `addPlanting` all take every plant in a bed as there at once. They must compare only
+  plants whose times overlap, or tomatoes after peas show as a clash and "Place…" says the bed is full. "single",
+  "grid", and "snap points" layouts give slots by a plant's position in the list, so they need the same.
+- **Finished** is a new date on `Planting`, handled wherever `plantedOn` is: `src/scene/gardenConverters.ts`,
+  `src/scene/gardenScene.ts`, `src/utils/file.ts`, and copies, which start without it.
+- **The view** shows the whole season, as now, until a date is picked. If it opened on today, a garden planned in
+  winter would look empty. What a date hides must not be selectable or stay selected.
 
 **Decided on 2026-12-26 for step 2,** ticking off orders and hardening off, and told to him. The rules are in
 `docs/behavior.md`, "Season plan":
