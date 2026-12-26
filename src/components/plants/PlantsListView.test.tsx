@@ -290,7 +290,7 @@ describe('PlantsListView', () => {
     expect(inTray.textContent).toContain(`Transplant outdoors @ ${year}-06-15`);
   });
 
-  it('words a next action by its date, or by what it must come before once that has passed', () => {
+  it('words a next action by its date, or by its deadline once that has passed', () => {
     const { bed } = seedGarden();
     const plan = createPlan({ id: 'plan', name: 'Test', year: 2027 });
     plan.climate = { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' };
@@ -314,6 +314,7 @@ describe('PlantsListView', () => {
       expect(nextOn('2027-01-01')).toBe('Order seeds (2027-02-16)');
       expect(nextOn('2027-03-01')).toBe('Order seeds (now)');
       expect(nextOn('2027-05-01')).toBe('Harden off (before transplanting)');
+      expect(nextOn('2027-05-06')).toBe('Transplant outdoors (by 2027-05-08)');
       expect(nextOn('2027-05-09')).toBe('—');
     } finally {
       vi.useRealTimers();

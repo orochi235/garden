@@ -1,7 +1,7 @@
 import { createPlan, EMPTY_CLIMATE, type Plan } from '@eric/planner';
 import { describe, expect, it, vi } from 'vitest';
 import { getAllCultivars } from '../../model/cultivars';
-import { dueJobs } from '../../model/dueJobs';
+import { firstJob } from '../../model/dueJobs';
 import { createSeedling, createTray } from '../../model/nursery';
 import { createGarden, createPlanting, createStructure } from '../../model/types';
 import { buildPlantRows } from './plantsViewModel';
@@ -211,15 +211,16 @@ describe('buildPlantRows', () => {
     const garden = tomatoes({ planned: 1 });
     const next = (today: string) =>
       buildPlantRows(garden, { actions: [] }, PLAN, today)[0].nextAction;
-    expect(next('2026-05-06')).toMatchObject({ actionId: 'harden-off' });
+    expect(next('2026-05-03')).toMatchObject({ actionId: 'harden-off' });
+    expect(next('2026-05-08')).toMatchObject({ actionId: 'transplant' });
     expect(next('2026-05-09')).toBeNull();
   });
 
   it('works out what is due once for plants that are alike', () => {
-    vi.mocked(dueJobs).mockClear();
+    vi.mocked(firstJob).mockClear();
     const garden = tomatoes({ planned: 6, seedlings: 3 });
     const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows).toHaveLength(9);
-    expect(dueJobs).toHaveBeenCalledTimes(2);
+    expect(firstJob).toHaveBeenCalledTimes(2);
   });
 });

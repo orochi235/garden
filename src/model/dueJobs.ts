@@ -137,6 +137,30 @@ export function dueJobs(
   return { jobs, noIndoorTiming: [...noIndoorTiming] };
 }
 
+/** The jobs that a job kept past its own date leads to. */
+const LEADS_TO: Partial<Record<DueJob['when']['kind'], string[]>> = {
+  'order-now': ['sow', 'sow-outdoors', 'plant-out'],
+  'before-transplant': ['transplant'],
+};
+
+/**
+ * The one job to show for a plant, or for the plants of one entry. A late order, or hardening off,
+ * gives way once the job it leads to has reached its own date.
+ */
+export function firstJob(
+  scope: PlantRef[],
+  all: PlantRef[],
+  plan: Plan,
+  today: string,
+  collection?: Collection,
+): DueJob | undefined {
+  const { jobs } = dueJobs(scope, all, plan, today, collection);
+  return jobs.find(({ when }) => {
+    const next = LEADS_TO[when.kind] ?? [];
+    return !jobs.some((job) => next.includes(job.actionId) && job.date <= today);
+  });
+}
+
 /** The first job for an entry, as if one plant were planned when it has none placed. */
 export function nextJob(
   entry: PlanEntry,
@@ -151,5 +175,5 @@ export function nextJob(
   );
   const unplaced: PlantRef = { id: '', cultivarId, stage: 'planned', parentId: '', planEntryId };
   const plants = placed.length > 0 ? placed : [unplaced];
-  return dueJobs(plants, plants, plan, today, collection).jobs[0];
+  return firstJob(plants, plants, plan, today, collection);
 }

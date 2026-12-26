@@ -1,7 +1,7 @@
 import type { Plan, ResolvedAction, Schedule } from '@eric/planner';
 import { findCultivar } from '../../model/collection';
 import type { CultivarCategory } from '../../model/cultivars';
-import { type DueJob, dueJobs } from '../../model/dueJobs';
+import { type DueJob, firstJob } from '../../model/dueJobs';
 import { plantingStage, plantRefs, type Stage } from '../../model/planLinks';
 import { type Garden, structureTypeLabel } from '../../model/types';
 
@@ -23,7 +23,7 @@ export interface PlantRow {
   iconImage: string | null;
   x: number | null;
   y: number | null;
-  /** The first job still due for this plant. */
+  /** The one job to show for this plant. */
   nextAction: DueJob | null;
   allActions: ResolvedAction[];
 }
@@ -50,7 +50,7 @@ function nextActions(garden: Garden, plan: Plan, today: string): Map<string, Due
       const kind = JSON.stringify([plant.cultivarId, plant.stage, plant.planEntryId]);
       let job = alike.get(kind);
       if (job === undefined) {
-        job = dueJobs([plant], all, plan, today, garden.collection).jobs[0] ?? null;
+        job = firstJob([plant], all, plan, today, garden.collection) ?? null;
         alike.set(kind, job);
       }
       return [plant.id, job];

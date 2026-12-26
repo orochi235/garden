@@ -212,6 +212,54 @@ describe('dueJobs', () => {
 });
 
 describe('nextJob', () => {
+  const nextOn = (entry: PlanEntry, all: PlantRef[], today: string) => {
+    const job = nextJob(entry, all, planOf(entry), today);
+    return job && [job.actionId, job.when.kind, job.count];
+  };
+
+  it.each([
+    ['nothing placed', [], 1],
+    ['planned plants', plants(3, 'planned'), 3],
+  ])('moves on from a late order, and from hardening off, with %s', (_, all, count) => {
+    const on = (today: string) => nextOn(TOMATO, all, today);
+    expect(on('2027-02-16')).toEqual(['order', 'on', count]);
+    expect(on('2027-03-08')).toEqual(['order', 'order-now', count]);
+    expect(on('2027-03-09')).toEqual(['sow', 'on', count]);
+    expect(on('2027-04-06')).toEqual(['sow', 'by', count]);
+    expect(on('2027-04-07')).toEqual(['harden-off', 'on', count]);
+    expect(on('2027-05-03')).toEqual(['harden-off', 'before-transplant', count]);
+    expect(on('2027-05-04')).toEqual(['transplant', 'on', count]);
+    expect(on('2027-05-08')).toEqual(['transplant', 'by', count]);
+    expect(on('2027-05-09')).toBeUndefined();
+  });
+
+  it('moves seedlings on from hardening off, whatever their entry says', () => {
+    const direct: PlanEntry = { ...TOMATO, method: 'direct', outdoorDate: '2027-05-04' };
+    for (const entry of [TOMATO, direct]) {
+      const on = (today: string) => nextOn(entry, plants(2, 'seedling'), today);
+      expect(on('2027-03-08')).toEqual(['harden-off', 'on', 2]);
+      expect(on('2027-03-09')).toEqual(['harden-off', 'on', 2]);
+      expect(on('2027-05-03')).toEqual(['harden-off', 'before-transplant', 2]);
+      expect(on('2027-05-04')).toEqual(['transplant', 'on', 2]);
+    }
+  });
+
+  it.each([
+    ['direct', 'carrot', 'sow-outdoors'],
+    ['plant', 'potato', 'plant-out'],
+  ] as const)('moves on from the order of a %s crop on its outdoor date', (method, crop, step) => {
+    const entry = { id: 'e', cultivarId: crop, cropId: crop, method, outdoorDate: '2027-04-10' };
+    expect(nextOn(entry, [], '2027-04-09')).toEqual(['order', 'order-now', 1]);
+    expect(nextOn(entry, [], '2027-04-10')).toEqual([step, 'on', 1]);
+  });
+
+  it('leaves both jobs in the full list', () => {
+    const one = plants(1, 'planned');
+    const ids = (today: string) => dueJobs(one, one, PLAN, today).jobs.map((j) => j.actionId);
+    expect(ids('2027-03-09')).toEqual(['order', 'sow', 'harden-off', 'transplant']);
+    expect(ids('2027-05-04')).toEqual(['harden-off', 'transplant']);
+  });
+
   it('gives an unplaced entry its next job', () => {
     expect(nextJob(TOMATO, [], PLAN, '2027-04-10')).toMatchObject({
       entryId: 'e',
