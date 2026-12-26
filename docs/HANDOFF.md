@@ -10,17 +10,17 @@ leftovers (tabs that follow each other's garden, a reset that gives way to chang
 alone, one rule for cultivar ids, and calendar windows drawn as one bar a week). The unit, browser, and visual tests,
 the build, and lint passed on that commit before the push.
 
-**Next:** nothing is in progress. The natural next piece is linking plan entries to beds and trays, which starts with a
-design session with Mike.
+**Next:** carry on the design session for linking plan entries to beds and trays. Nothing is built or written up yet.
 
 **Waiting on Mike:**
 
-- Garlic's default date. It stays a week after first frost unless he says otherwise. Our sourcing rules would pick 6
-  weeks before, on two weak sources; the table is in the ledger's `deferred-c-report.md`.
-- Linking plan entries to beds and trays: needs a design with him.
+- Linking plan entries to beds and trays: he agreed on 2026-12-25 to design it. The design session has started, and the
+  first question is what he wants the link to do for him.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
+- Garlic stays a week after first frost. He had no preference when asked. Our sourcing rules would pick 6 weeks before,
+  on two weak sources; the table is in the ledger's `deferred-c-report.md`.
 - Fennel is sown indoors a week earlier than before.
 - A custom cultivar in a loaded file replaces one of the gardener's with the same id. The app names it first.
 - Escape on the question about keeping a collection cancels the whole load.

@@ -68,7 +68,7 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 - **Plan entries aren't linked to beds or trays.** The plan can't say where a crop goes, and a placed plant takes its method and date from the plan's first entry for its cultivar, so two sowings of one cultivar can't be told apart.
 - **Lemongrass gets no dates.** It is the one crop in `TIMING_GAPS`: no source numbers when to set it out.
-- **Garlic's ideal date may be too late.** It is a week after first frost, though five institutions say about 6 weeks before and three say a week or more after. The sourcing rules as written would pick 6 weeks before.
+- **Garlic's ideal date may be too late.** It is a week after first frost, though five institutions say about 6 weeks before and three say a week or more after. The sourcing rules as written would pick 6 weeks before. Kept on 2026-12-25, when Mike had no preference: change it only for a better source.
 
 ## Saving and loading
 
