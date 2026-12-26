@@ -77,5 +77,4 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Saving and loading
 
-- **Leaving a first visit early loses the default garden for good.** On a first visit the store opens a built-in stand-in, six beds and some paths, and `seedFirstVisit` (`src/utils/seedFirstVisit.ts`) fetches `default.garden` to replace it. The autosave effect in `src/components/App.tsx` saves the stand-in before that arrives, so after a reload `hasAutosave()` is true, the visit no longer counts as the first, and the default garden isn't fetched again. A fetch that fails has the same end, by reading the code. Seen on 2026-12-26 in a browser with the fetch held back: the stand-in was already stored, and was still the garden after a reload. That fits the flaky `tests/e2e/saving.spec.ts:107`, which reloads right after opening the app and then waits for the default garden: it failed 6 of 15 runs, with and without the plan-in-garden work. Closes when a first visit cut short before the default garden arrives gets it on the next one, a test holds that, and `saving.spec.ts:107` passes 15 of 15.
 - **The save messages haven't been tried with a real screen reader.**

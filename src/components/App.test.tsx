@@ -164,7 +164,10 @@ describe('a full browser store', () => {
 
   it('opens on a store that is already full', async () => {
     fillStorage();
-    await open();
+    const { garden } = await open();
+    // Nothing of the gardener's is unsaved yet.
+    expect(alertText()).toBe('');
+    await rename(garden, 'Back yard');
     expect(alertText()).toContain(GARDEN_UNSAVED);
   });
 
@@ -177,7 +180,8 @@ describe('a full browser store', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'key').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'length', 'get').mockImplementation(blocked);
-    await open();
+    const { garden } = await open();
+    await rename(garden, 'Back yard');
     expect(alertText()).toContain(GARDEN_UNSAVED);
   });
 
@@ -730,6 +734,48 @@ describe('a first visit whose default garden is slow', () => {
     expect(garden().garden.name).toBe('Default');
   });
 
+  it('stores nothing until it arrives, so a visit cut short gets it on the next one', async () => {
+    const cut = await firstVisit();
+    expect(cut.garden().garden.name).toBe('My Garden');
+    expect(localStorage.getItem(GARDEN)).toBeNull();
+    expect(alertText()).toBe('');
+    cleanup();
+    const { garden, arrive } = await firstVisit();
+    await arrive();
+    expect(garden().garden.name).toBe('Default');
+    expect(localStorage.getItem(GARDEN)).toContain('Default');
+  });
+
+  it('is fetched again on the next visit if it could not be', async () => {
+    await open();
+    expect(localStorage.getItem(GARDEN)).toBeNull();
+    cleanup();
+    const { garden, arrive } = await firstVisit();
+    await arrive();
+    expect(garden().garden.name).toBe('Default');
+  });
+
+  it('is still to come after a kept garden is removed', async () => {
+    localStorage.setItem(`${GARDEN}-damaged`, 'half');
+    const { user } = await firstVisit();
+    await press(user, 'Remove it');
+    await press(user, 'Remove');
+    expect(localStorage.getItem(`${GARDEN}-damaged`)).toBeNull();
+    expect(localStorage.getItem(GARDEN)).toBeNull();
+  });
+
+  it('saves every change at once, though it never arrives', async () => {
+    const { garden } = await firstVisit();
+    await rename(garden, 'Back yard');
+    expect(localStorage.getItem(GARDEN)).toContain('Back yard');
+    await rename(garden, 'My Garden');
+    expect(localStorage.getItem(GARDEN)).toContain('My Garden');
+    cleanup();
+    const again = await firstVisit();
+    await again.arrive();
+    expect(again.garden().garden.name).toBe('My Garden');
+  });
+
   it('keeps a change made meanwhile', async () => {
     const { garden, arrive } = await firstVisit();
     await rename(garden, 'Back yard');
@@ -946,6 +992,7 @@ describe('the actions for something unreadable', () => {
     expect(asked).toContain('may be the only copy');
     expect(asked).not.toContain('unreadable');
     await user.click(button('Cancel'));
+    await listened();
     expect(localStorage.getItem(KEPT)).toBe(text);
     await user.click(button('Remove it'));
     await user.click(button('Remove'));
@@ -1038,9 +1085,11 @@ describe('hearing the messages', () => {
     fillStorage();
     vi.resetModules();
     const { App } = await import('./App');
+    const { useGardenStore } = await import('../store/gardenStore');
     await act(async () => {
       render(<App />);
     });
+    await rename(useGardenStore.getState, 'Back yard');
     expect(alertText()).toBe('');
     await listened();
     expect(alertText()).toContain(GARDEN_UNSAVED);

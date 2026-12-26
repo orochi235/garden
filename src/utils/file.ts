@@ -443,6 +443,17 @@ export function carryStored(garden: Garden, next: Garden): void {
   if (asStored.has(garden) && !unsavedCollection) markStored(next);
 }
 
+/** The built-in garden that a first visit opens with, while it waits for the default one. */
+let standIn: Garden | null = null;
+
+/**
+ * Has `garden` never stored as it is. A garden in storage is what says a visit isn't the first, so
+ * the default garden would not be fetched again. Any change makes a new garden, which is saved.
+ */
+export function markStandIn(garden: Garden): void {
+  standIn = garden;
+}
+
 /**
  * The text of a stored garden that isn't the open one, while it is only under the garden's own key:
  * one that couldn't be read, or another tab's.
@@ -451,6 +462,7 @@ let unkept: string | null = null;
 
 /** Saves the garden in the browser, and reports whether that worked. Never throws. */
 export function autosave(garden: Garden): void {
+  if (garden === standIn) return;
   const text = autosaved();
   // Unless what was stored is gone, as when the gardener has removed it.
   if (text !== null && asStored.has(garden)) return;

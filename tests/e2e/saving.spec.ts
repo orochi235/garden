@@ -241,6 +241,38 @@ test('keeps the garden when the default one cannot be fetched', async ({ page })
   expect(await stored()).toBe(before);
 });
 
+test('gets the default garden on the next visit when the first is cut short', async ({ page }) => {
+  const stored = () => page.evaluate((key) => localStorage.getItem(key), GARDEN);
+  const open = () =>
+    page.evaluate(() => {
+      const { __gardenStore } = window as unknown as {
+        __gardenStore?: { getState(): { garden: { id: string } } };
+      };
+      return __gardenStore?.getState().garden.id;
+    });
+  let release = () => {};
+  const held = new Promise<void>((done) => {
+    release = done;
+  });
+  await page.route('**/default.garden', async (route) => {
+    await held;
+    // The first page is gone by then, and its request with it.
+    await route.continue().catch(() => {});
+  });
+  await page.goto('./');
+  await expect(page.getByText('Garden Planner')).toBeVisible();
+  await expect.poll(open).toBeTruthy();
+  // Past anything that opening the canvas does to the garden.
+  await page.waitForTimeout(1000);
+  expect(await stored()).toBeNull();
+  await page.reload();
+  await expect(page.getByText('Garden Planner')).toBeVisible();
+  expect(await stored()).toBeNull();
+  release();
+  await expect.poll(open).toBe('default-garden');
+  await expect.poll(stored).toContain('"default-garden"');
+});
+
 test('says so when the garden cannot be written out', async ({ page }) => {
   await page.goto('./?fixture=garden-mixed');
   await expect(page.getByText('Garden Planner')).toBeVisible();

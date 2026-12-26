@@ -21,8 +21,7 @@ every agent.
    `superpowers:subagent-driven-development`, on the most capable model. Give the reviewer the ledger's put-off
    findings to sort.
 3. One round of fixes: what that review finds, and the ledger's "final fix wave" list.
-4. Every test on the fleet, all green in one run. `tests/e2e/saving.spec.ts:107` fails now and then from a bug older
-   than this build, filed in `docs/TODO.md` under "Saving and loading".
+4. Every test on the fleet, all green in one run.
 5. Ask Mike whether to push. Pushing deploys the site.
 
 The design is `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Commit on `main`; don't make a worktree
@@ -52,8 +51,8 @@ He called it "a stupid question" when asked how he would use the feature himself
 - Select all and paste in the tray view reach the garden out of sight, and redo probably fails on Windows. Both are
   older, and both get fixed at the end.
 
-**Not told to him yet:** the flaky saving test points to a real bug, older than this build. Someone who leaves or
-reloads on a first visit before the default garden arrives never gets it. It is filed, not fixed.
+**Not told to him yet:** the flaky saving test pointed to a real bug, older than this build. Someone who left or
+reloaded on a first visit before the default garden arrived never got it. It is fixed: they get it on the next visit.
 
 **Waiting on Mike:** nothing until the fixes are in, then whether to push.
 
