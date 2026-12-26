@@ -8,13 +8,14 @@ export const selectAllAction: ActionDescriptor = {
   shortcut: { key: 'a', meta: true },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   execute: () => {
     const { activeLayer, appMode, currentTrayId, setSelection } = useUiStore.getState();
     const { garden } = useGardenStore.getState();
     let ids: string[] = [];
     if (appMode === 'nursery') {
-      ids = garden.nursery.seedlings.filter((s) => s.trayId === currentTrayId).map((s) => s.id);
+      ids = garden.nursery.seedlings
+        .filter((s) => s.trayId !== null && s.trayId === currentTrayId)
+        .map((s) => s.id);
     } else if (activeLayer === 'structures') ids = garden.structures.map((s) => s.id);
     else if (activeLayer === 'zones') ids = garden.zones.map((z) => z.id);
     else if (activeLayer === 'plantings') ids = garden.plantings.map((p) => p.id);

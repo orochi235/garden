@@ -9,7 +9,6 @@ export const cycleViewModeAction: ActionDescriptor = {
   shortcut: { key: '`' },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   execute: () => {
     const current = useUiStore.getState().viewMode;
     const idx = MODES.indexOf(current);

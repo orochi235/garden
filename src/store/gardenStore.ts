@@ -56,6 +56,7 @@ import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '
 import { openNurseryView } from '../utils/openNurseryView';
 import { createHistoryStack } from './history';
 import { type AppMode, useUiStore } from './uiStore';
+import { finishChanges } from './unfinishedChanges';
 
 interface SowOptions {
   /** Overwrite cells already sown. */
@@ -157,6 +158,10 @@ interface GardenStore {
    */
   plantOut: (seedlingIds: string[], parentId: string, plan: Plan | null, today: string) => string[];
   addTray: (tray: Tray) => void;
+  /**
+   * Add the tray that the tray view opens with when there is none. It makes no undo step, and joins
+   * those with no tray, so undoing or redoing something else doesn't take it away.
+   */
   addTraySilent: (tray: Tray) => void;
   removeTray: (trayId: string) => void;
   renameTray: (trayId: string, label: string) => void;
@@ -492,6 +497,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
    * Undo starts afresh. If any of it throws, the open garden is put back whole.
    */
   function adoptGarden(next: Garden) {
+    finishChanges();
     const open = currentStep();
     try {
       setBase(splitBase(next));
@@ -544,6 +550,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
 
   /** Undo or redo one step, and show where. */
   function travel(way: 'undo' | 'redo') {
+    finishChanges();
     const target = way === 'undo' ? history.nextUndo() : history.nextRedo();
     if (!target) return;
     const { view, nursery, trayId } = target.value;
@@ -620,6 +627,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   function checkpoint() {
     // Its "Undo" is for the last step only. Without this, a step that changes nothing would keep it.
     useUiStore.getState().setNotice(null);
+    finishChanges();
     if (isContinuing) return;
     history.push(currentStep(), useUiStore.getState().selectedIds);
   }
@@ -1061,6 +1069,11 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     addTraySilent: (tray) => {
       const { nursery } = get().garden;
       patch({ nursery: { ...nursery, trays: [...nursery.trays, tray] } });
+      history.amend((step) =>
+        step.nursery.trays.length > 0
+          ? step
+          : { ...step, nursery: { ...step.nursery, trays: [tray] } },
+      );
     },
 
     removeTray: (trayId) => {

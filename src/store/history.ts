@@ -16,6 +16,8 @@ export interface HistoryStack<T> {
   canUndo(): boolean;
   canRedo(): boolean;
   clear(): void;
+  /** Change every step, to undo and to redo. */
+  amend(change: (value: T) => T): void;
 }
 
 export function createHistoryStack<T>(): HistoryStack<T> {
@@ -44,6 +46,9 @@ export function createHistoryStack<T>(): HistoryStack<T> {
     clear: () => {
       past = [];
       future = [];
+    },
+    amend: (change) => {
+      for (const step of [...past, ...future]) step.value = structuredClone(change(step.value));
     },
   };
 }

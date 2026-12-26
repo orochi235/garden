@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { isModalOpen } from '../components/modal/Modal';
-import { useGardenStore } from '../store/gardenStore';
 import { deriveKeyboardTarget, resolveAction } from './dispatch';
 import { trackFocusOrigin } from './focusOrigin';
 import { allActions } from './registry';
@@ -19,10 +18,6 @@ export function useKeyboardActionDispatch(ctx: ActionContext) {
       if (!action) return;
 
       if (!action.allowDefault) e.preventDefault();
-
-      if (!action.transient) {
-        useGardenStore.getState().checkpoint();
-      }
 
       const target = deriveKeyboardTarget(action);
       action.execute({ ...ctx, target });

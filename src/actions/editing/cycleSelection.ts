@@ -43,7 +43,6 @@ export const cycleSelectionNextAction: ActionDescriptor = {
   shortcut: { key: 'Tab' },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   canExecute: canCycle,
   execute: () => cycleSelection(1),
 };
@@ -54,7 +53,6 @@ export const cycleSelectionPrevAction: ActionDescriptor = {
   shortcut: { key: 'Tab', shift: true },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   canExecute: canCycle,
   execute: () => cycleSelection(-1),
 };

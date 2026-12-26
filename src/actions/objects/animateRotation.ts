@@ -1,12 +1,13 @@
 import { useGardenStore } from '../../store/gardenStore';
+import { trackUnfinished } from '../../store/unfinishedChanges';
 
 const ROTATE_DURATION = 150;
-const activeAnimations = new Map<string, number>();
 
 function easeOut(t: number): number {
   return 1 - (1 - t) ** 3;
 }
 
+/** Turns a structure or zone in the garden over a few frames, or at once if something else needs it done. */
 export function animateRotation(
   id: string,
   layer: 'structures' | 'zones',
@@ -16,31 +17,30 @@ export function animateRotation(
   toH: number,
   finalRotation: number,
 ): void {
-  const existing = activeAnimations.get(id);
-  if (existing) cancelAnimationFrame(existing);
-
   const { updateStructure, updateZone } = useGardenStore.getState();
   const update = layer === 'structures' ? updateStructure : updateZone;
   const startTime = performance.now();
+  let frame = requestAnimationFrame(tick);
+  const untrack = trackUnfinished(finish);
 
-  function tick(now: number) {
-    const rawT = Math.min((now - startTime) / ROTATE_DURATION, 1);
-    const t = easeOut(rawT);
-    const w = fromW + (toW - fromW) * t;
-    const h = fromH + (toH - fromH) * t;
-    update(id, { width: w, length: h });
-
-    if (rawT < 1) {
-      activeAnimations.set(id, requestAnimationFrame(tick));
-    } else {
-      activeAnimations.delete(id);
-      const finalUpdate =
-        layer === 'structures'
-          ? { width: toW, length: toH, rotation: finalRotation }
-          : { width: toW, length: toH };
-      update(id, finalUpdate);
-    }
+  function finish() {
+    cancelAnimationFrame(frame);
+    untrack();
+    update(id, {
+      width: toW,
+      length: toH,
+      ...(layer === 'structures' && { rotation: finalRotation }),
+    });
   }
 
-  activeAnimations.set(id, requestAnimationFrame(tick));
+  function tick(now: number) {
+    const rawT = (now - startTime) / ROTATE_DURATION;
+    if (rawT >= 1) {
+      finish();
+      return;
+    }
+    const t = easeOut(rawT);
+    update(id, { width: fromW + (toW - fromW) * t, length: fromH + (toH - fromH) * t });
+    frame = requestAnimationFrame(tick);
+  }
 }

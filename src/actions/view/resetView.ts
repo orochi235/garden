@@ -37,7 +37,6 @@ export const resetViewAction: ActionDescriptor = {
   shortcut: { key: '0', meta: true },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   allowDefault: true,
   execute: resetCurrentCanvasView,
 };

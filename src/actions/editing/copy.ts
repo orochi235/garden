@@ -6,7 +6,6 @@ export const copyAction: ActionDescriptor = {
   shortcut: { key: 'c', meta: true },
   scope: 'canvas',
   targets: ['selection'],
-  transient: true,
   execute: (ctx) => {
     ctx.clipboard.copy();
   },

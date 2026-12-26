@@ -26,7 +26,6 @@ export interface ActionDescriptor {
   shortcut?: Shortcut | Shortcut[];
   scope: string;
   targets: ActionTarget['kind'][];
-  transient?: boolean;
   /** When true, do not call preventDefault — allows the browser's native handling to fire too. */
   allowDefault?: boolean;
   execute: (ctx: ActionContext) => void;

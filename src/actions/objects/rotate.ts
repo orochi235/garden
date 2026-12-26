@@ -1,9 +1,12 @@
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { finishChanges } from '../../store/unfinishedChanges';
 import type { ActionDescriptor } from '../types';
 import { animateRotation } from './animateRotation';
 
 function rotate(ccw: boolean): void {
+  // One still turning would be read, and left, at a size on the way.
+  finishChanges();
   const { selectedIds, layerLocked } = useUiStore.getState();
   const { garden, checkpoint } = useGardenStore.getState();
   const inSelection = ({ id }: { id: string }) => selectedIds.includes(id);
@@ -30,7 +33,6 @@ export const rotateCwAction: ActionDescriptor = {
   shortcut: { key: 'r' },
   scope: 'canvas',
   targets: ['selection'],
-  transient: true,
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => rotate(false),
 };
@@ -41,7 +43,6 @@ export const rotateCcwAction: ActionDescriptor = {
   shortcut: { key: 'R', shift: true },
   scope: 'canvas',
   targets: ['selection'],
-  transient: true,
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => rotate(true),
 };

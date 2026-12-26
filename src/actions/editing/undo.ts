@@ -7,7 +7,6 @@ export const undoAction: ActionDescriptor = {
   shortcut: { key: 'z', meta: true },
   scope: 'global',
   targets: ['none'],
-  transient: true,
   canExecute: () => useGardenStore.getState().canUndo(),
   execute: () => {
     useGardenStore.getState().undo();

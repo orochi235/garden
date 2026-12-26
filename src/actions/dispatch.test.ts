@@ -91,7 +91,6 @@ describe('resolveAction', () => {
     shortcut: { key: 'z', meta: true },
     scope: 'global',
     targets: ['none'],
-    transient: true,
     execute: () => {},
   };
 

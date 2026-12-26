@@ -168,6 +168,8 @@ Running list of intended application behaviors.
 - An undo or redo that switches the view ends a drag in progress, which then changes nothing.
 - Each of these is one undo step: a delete, a duplicate of several objects, and a seedling dragged to a tray's edge to fill a row, a column, or the tray. Duplicating or turning what can't be leaves no step.
 - Typing in a label, position, or size in the right-hand panel changes the garden as it is typed, and is one undo step until the field is left or Enter is pressed. So is picking a color, until the picker closes. A number field that is empty, or holds a size below its smallest, changes nothing, and shows the saved number again once it is left.
+- The tray that the first visit to the tray view makes is no undo step, and stays when changes from before that visit are undone.
+- Undoing while a bed is still turning puts it back, and any other change finishes the turn first, so a bed is never kept part way.
 - Undo and redo leave the collection as it is, except that a custom cultivar removed since comes back with a plant that uses it.
 - Cmd/Ctrl+Shift+Z redoes, and so does Ctrl+Y. Cmd+Y is left to the browser. Every shortcut that is a letter works with Caps Lock on.
 - In the tray view, keys reach only what is on the screen. Cmd/Ctrl+A selects the current tray's seedlings, Delete removes selected seedlings and nothing in the garden, and Tab and Cmd/Ctrl+V do what the browser does with them.

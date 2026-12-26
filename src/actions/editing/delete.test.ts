@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createTray } from '../../model/nursery';
+import { createSeedling, createTray } from '../../model/nursery';
 import { createStructure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
@@ -155,5 +155,30 @@ describe('deleteAction', () => {
     // One undo restores the entire group.
     useGardenStore.getState().undo();
     expect(useGardenStore.getState().garden.structures).toHaveLength(3);
+  });
+
+  describe('in the garden view', () => {
+    const store = () => useGardenStore.getState();
+
+    it('removes a seedling in no tray, as one undo step', () => {
+      const loose = createSeedling({ cultivarId: 'basil' });
+      store().loadGarden({ ...blankGarden(), nursery: { trays: [], seedlings: [loose] } });
+      useUiStore.getState().select(loose.id);
+      deleteAction.execute(ctx);
+      expect(store().garden.nursery.seedlings).toEqual([]);
+      expect(useUiStore.getState().selectedIds).toEqual([]);
+      store().undo();
+      expect(store().garden.nursery.seedlings).toHaveLength(1);
+      expect(store().canUndo()).toBe(false);
+    });
+
+    it('makes no undo step, and keeps redo, when it removes nothing', () => {
+      store().updateGarden({ name: 'Back yard' });
+      store().undo();
+      useUiStore.getState().select('gone');
+      deleteAction.execute(ctx);
+      expect(store().canUndo()).toBe(false);
+      expect(store().canRedo()).toBe(true);
+    });
   });
 });

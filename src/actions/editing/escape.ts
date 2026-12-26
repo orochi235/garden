@@ -8,7 +8,6 @@ export const escapeAction: ActionDescriptor = {
   shortcut: { key: 'Escape' },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   canExecute: () => {
     const ui = useUiStore.getState();
     return ui.appMode === 'garden' && (ui.plottingTool != null || ui.selectedIds.length > 0);

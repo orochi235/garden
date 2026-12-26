@@ -16,7 +16,6 @@ export const duplicateAction: ActionDescriptor = {
   shortcut: { key: 'd', meta: true },
   scope: 'canvas',
   targets: ['selection'],
-  transient: true,
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => {
     const { selectedIds, layerLocked, setSelection } = useUiStore.getState();

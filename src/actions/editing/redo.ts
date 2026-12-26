@@ -10,7 +10,6 @@ export const redoAction: ActionDescriptor = {
   ],
   scope: 'global',
   targets: ['none'],
-  transient: true,
   canExecute: () => useGardenStore.getState().canRedo(),
   execute: () => {
     useGardenStore.getState().redo();

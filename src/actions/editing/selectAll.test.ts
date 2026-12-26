@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createSeedling } from '../../model/nursery';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import type { ActionContext } from '../types';
@@ -22,5 +23,13 @@ describe('selectAllAction', () => {
     useUiStore.getState().setActiveLayer('structures');
     selectAllAction.execute(ctx);
     expect(useUiStore.getState().selectedIds).toHaveLength(2);
+  });
+
+  it('selects no seedling that is in no tray, in a tray view with none', () => {
+    const nursery = { trays: [], seedlings: [createSeedling({ cultivarId: 'basil' })] };
+    useGardenStore.getState().loadGarden({ ...blankGarden(), nursery });
+    useUiStore.getState().setAppMode('nursery');
+    selectAllAction.execute(ctx);
+    expect(useUiStore.getState().selectedIds).toEqual([]);
   });
 });

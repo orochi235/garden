@@ -24,7 +24,6 @@ export const cycleLayerDownAction: ActionDescriptor = {
   shortcut: { key: 'ArrowDown' },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   execute: () => cycleLayer(1),
 };
 
@@ -34,7 +33,6 @@ export const cycleLayerUpAction: ActionDescriptor = {
   shortcut: { key: 'ArrowUp' },
   scope: 'canvas',
   targets: ['none'],
-  transient: true,
   execute: () => cycleLayer(-1),
 };
 

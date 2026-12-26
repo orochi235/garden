@@ -6,7 +6,6 @@ export const cutAction: ActionDescriptor = {
   shortcut: { key: 'x', meta: true },
   scope: 'canvas',
   targets: ['selection'],
-  transient: true,
   execute: (ctx) => {
     ctx.clipboard.cut();
   },
