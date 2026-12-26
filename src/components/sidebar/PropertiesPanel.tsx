@@ -300,7 +300,7 @@ export function PropertiesPanel() {
                 checked={structure.clipChildren !== false}
                 onChange={(e) => updateObj({ clipChildren: e.target.checked })}
               />
-              <span>Clip plantings to container</span>
+              <span>Clip plants to container</span>
             </label>
           </>
         )}
@@ -330,7 +330,7 @@ export function PropertiesPanel() {
               <option value="none">None</option>
               <option value="single">Single</option>
               <option value="grid">Grid</option>
-              <option value="snap-points">Snap Points</option>
+              <option value="snap-points">Snap points</option>
             </select>
 
             {obj.layout?.type === 'grid' && (

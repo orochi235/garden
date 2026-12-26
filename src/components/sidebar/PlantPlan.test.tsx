@@ -334,13 +334,13 @@ describe('planted', () => {
     expect(screen.queryByLabelText('Planted date')).toBeNull();
   });
 
-  it('is disabled, with the sowing, while the plantings layer is locked, and says why', () => {
+  it('is disabled, with the sowing, while the plants layer is locked, and says why', () => {
     setPlan([TOMATO, LATE]);
     setGarden({});
     act(() => useUiStore.getState().setLayerLocked('plantings', true));
     show(0);
     expect((button('Mark as planted') as HTMLButtonElement).disabled).toBe(true);
     expect(menu().disabled).toBe(true);
-    expect(screen.getByText('The plantings layer is locked.')).toBeDefined();
+    expect(screen.getByText('The plants layer is locked.')).toBeDefined();
   });
 });

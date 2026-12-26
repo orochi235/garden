@@ -392,7 +392,7 @@ describe('from a row of the plan', () => {
     act(() => useUiStore.getState().setLayerLocked('plantings', true));
     expect(row().disabled).toBe(true);
     const why = document.getElementById(row().getAttribute('aria-describedby') ?? '');
-    expect(why?.textContent).toBe('The plantings layer is locked.');
+    expect(why?.textContent).toBe('The plants layer is locked.');
   });
 
   it('still sows while plantings are locked', () => {
@@ -400,7 +400,7 @@ describe('from a row of the plan', () => {
     showSection('nursery');
     act(() => useUiStore.getState().setLayerLocked('plantings', true));
     expect(row().disabled).toBe(false);
-    expect(screen.queryByText('The plantings layer is locked.')).toBeNull();
+    expect(screen.queryByText('The plants layer is locked.')).toBeNull();
   });
 });
 
@@ -625,7 +625,7 @@ describe('planting out', () => {
       const button = plantOut();
       expect(button?.disabled).toBe(true);
       const why = document.getElementById(button?.getAttribute('aria-describedby') ?? '');
-      expect(why?.textContent).toBe('The plantings layer is locked.');
+      expect(why?.textContent).toBe('The plants layer is locked.');
     });
   });
 });

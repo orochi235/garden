@@ -202,7 +202,7 @@ test('asks which collection to keep, and changes nothing when called off', async
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).toBe(before);
 
   page.on('dialog', (asked) => asked.accept());
-  await page.getByRole('button', { name: 'Reset to Default Garden' }).click();
+  await page.getByRole('button', { name: 'Reset to default garden' }).click();
   await expect(dialog).toBeVisible();
   await page.screenshot({ path: 'test-results/last-fix-reset.png' });
   await dialog.getByRole('button', { name: 'Close' }).click();
@@ -234,7 +234,7 @@ test('keeps the garden when the default one cannot be fetched', async ({ page })
     return dialog.accept();
   });
   await page.route('**/default.garden', (route) => route.abort());
-  await page.getByRole('button', { name: 'Reset to Default Garden' }).click();
+  await page.getByRole('button', { name: 'Reset to default garden' }).click();
   await expect
     .poll(() => said[1])
     .toBe("Couldn't load the default garden. Your garden hasn't changed.");

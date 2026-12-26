@@ -1,0 +1,33 @@
+.segmented {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.segmented button {
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--color-text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--color-panel-border);
+}
+.segmented button + button {
+  border-left: none;
+}
+.segmented button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.segmented button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.segmented button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.segmented button:hover:enabled {
+  background: rgba(255, 255, 255, 0.12);
+}
+.segmented button[aria-pressed="true"]:enabled {
+  color: var(--color-panel);
+  background: var(--color-text);
+}

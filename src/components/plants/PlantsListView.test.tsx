@@ -107,7 +107,7 @@ describe('PlantsListView', () => {
     expect(screen.getByText('South Bed')).toBeDefined();
   });
 
-  it('filters by stage chip', async () => {
+  it('filters by stage', async () => {
     useGardenStore.getState().reset();
     useUiStore.getState().reset();
     const garden = useGardenStore.getState().garden;
@@ -175,7 +175,7 @@ describe('PlantsListView', () => {
     render(<PlantsListView />);
     expect(screen.getByRole('columnheader', { name: /variety/i })).toBeDefined();
     await user.click(screen.getByRole('button', { name: /columns/i }));
-    await user.click(screen.getByRole('checkbox', { name: /variety/i }));
+    await user.click(screen.getByRole('checkbox', { name: 'Variety' }));
     expect(screen.queryByRole('columnheader', { name: /variety/i })).toBeNull();
     const stored = JSON.parse(window.localStorage.getItem('plantsListView.visibleColumns') ?? '[]');
     expect(stored).not.toContain('variety');
@@ -304,8 +304,8 @@ describe('PlantsListView', () => {
     }));
     render(<PlantsListView />);
     const [inBed, inTray] = screen.getAllByRole('row', { name: 'Basil' });
-    expect(inBed.textContent).toContain(`Sow outdoors @ ${year}-06-15`);
-    expect(inTray.textContent).toContain(`Transplant outdoors @ ${year}-06-15`);
+    expect(inBed.textContent).toContain('Sow outdoors Jun 15');
+    expect(inTray.textContent).toContain('Transplant outdoors Jun 15');
   });
 
   it('words a next action by its date, or by its deadline once that has passed', () => {
@@ -329,10 +329,10 @@ describe('PlantsListView', () => {
     };
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
-      expect(nextOn('2027-01-01')).toBe('Order seeds (2027-02-16)');
+      expect(nextOn('2027-01-01')).toBe('Order seeds (Feb 16)');
       expect(nextOn('2027-03-01')).toBe('Order seeds (now)');
       expect(nextOn('2027-05-01')).toBe('Harden off (before transplanting)');
-      expect(nextOn('2027-05-06')).toBe('Transplant outdoors (by 2027-05-08)');
+      expect(nextOn('2027-05-06')).toBe('Transplant outdoors (by May 8)');
       expect(nextOn('2027-05-09')).toBe('—');
     } finally {
       vi.useRealTimers();

@@ -16,23 +16,6 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.scope {
-  display: inline-flex;
-  gap: 0;
-}
-.scopeBtn {
-  padding: 4px 8px;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text);
-  border: 1px solid var(--color-panel-border);
-  font-size: 12px;
-}
-.scopeBtnActive {
-  background: var(--color-text);
-  color: var(--color-panel);
-  border-color: var(--color-text);
-}
 .nav {
   display: inline-flex;
   flex-wrap: wrap;

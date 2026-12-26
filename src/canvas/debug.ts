@@ -24,6 +24,11 @@ export function isDebugEnabled(token: string): boolean {
   return DEBUG_TOKENS.has(token);
 }
 
+/** Whether to show the tools for working on the app: in development, or on any page with `?debug=`. */
+export function debugToolsShown(): boolean {
+  return import.meta.env.DEV || DEBUG_TOKENS.size > 0;
+}
+
 /** Test-only: parse arbitrary input. Production code uses `debugTokens()`. */
 export function parseDebugTokens(raw: string | null | undefined): Set<string> {
   if (!raw) return new Set<string>();

@@ -169,7 +169,7 @@ function usePlantsLocked(plants: PlantRef[]): boolean {
 }
 
 export function LockedNote() {
-  return <p className={styles.note}>The plantings layer is locked.</p>;
+  return <p className={styles.note}>The plants layer is locked.</p>;
 }
 
 /** Whether some plantings are in the ground yet, and since when. Nothing, for seedlings. */

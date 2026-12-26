@@ -26,7 +26,7 @@ export function CustomTrayBuilder({ onClose }: Props) {
 
   return (
     <Modal
-      title="Custom Tray"
+      title="Custom tray"
       onClose={onClose}
       className={styles.dialog}
       actions={

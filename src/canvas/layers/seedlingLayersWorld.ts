@@ -191,7 +191,7 @@ export function createSeedlingLayers(
     {
       id: 'seedling-labels',
       space: 'screen' as const,
-      label: 'Seedling Labels',
+      label: 'Seedling labels',
       defaultVisible: false,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const ui = getUi();

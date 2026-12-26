@@ -39,7 +39,7 @@ const canCycle = () => useUiStore.getState().appMode === 'garden' && !isHereByKe
 
 export const cycleSelectionNextAction: ActionDescriptor = {
   id: 'editing.cycleSelectionNext',
-  label: 'Select Next Object',
+  label: 'Select next object',
   shortcut: { key: 'Tab' },
   scope: 'canvas',
   targets: ['none'],
@@ -49,7 +49,7 @@ export const cycleSelectionNextAction: ActionDescriptor = {
 
 export const cycleSelectionPrevAction: ActionDescriptor = {
   id: 'editing.cycleSelectionPrev',
-  label: 'Select Previous Object',
+  label: 'Select previous object',
   shortcut: { key: 'Tab', shift: true },
   scope: 'canvas',
   targets: ['none'],

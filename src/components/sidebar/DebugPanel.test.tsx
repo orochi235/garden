@@ -7,7 +7,7 @@ import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { autosave, serializeGarden } from '../../utils/file';
 import { replaceGarden } from '../../utils/replaceGarden';
 import { KeepCollectionDialog } from '../collection/KeepCollectionDialog';
-import { DebugThemePanel } from './DebugThemePanel';
+import { DebugPanel } from './DebugPanel';
 
 const GARDEN = 'garden-planner-autosave';
 const COLLECTION = 'garden-planner-collection';
@@ -29,7 +29,7 @@ const press = (name: string) => userEvent.setup().click(screen.getByRole('button
 async function click(name: string) {
   render(
     <>
-      <DebugThemePanel />
+      <DebugPanel />
       <KeepCollectionDialog />
     </>,
   );
@@ -60,8 +60,8 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('Reset to Default Garden', () => {
-  const RESET = 'Reset to Default Garden';
+describe('Reset to default garden', () => {
+  const RESET = 'Reset to default garden';
   const defaultFile = () => serializeGarden({ ...blankGarden(), name: 'Default' });
 
   it.each([
@@ -188,9 +188,9 @@ describe('Reset to Default Garden', () => {
   });
 });
 
-describe('Reset Collection', () => {
+describe('Reset collection', () => {
   it('keeps the custom cultivars that plants use', async () => {
-    await click('Reset Collection');
+    await click('Reset collection');
     expect(garden().collection).toEqual([planted]);
     expect(savedIds()).toEqual(['planted']);
   });

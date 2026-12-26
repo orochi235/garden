@@ -25,12 +25,12 @@ import { descriptorById } from './worldLayerData';
  * stays as a custom-keyed layer.
  */
 export const PLANTING_LAYER_DESCRIPTORS: readonly LayerDescriptor[] = [
-  { id: 'container-overlays', label: 'Container Overlays' },
-  { id: 'planting-conflicts', label: 'Spacing Conflicts' },
-  { id: 'planting-spacing', label: 'Planting Spacing' },
-  { id: 'planting-measurements', label: 'Planting Measurements', defaultVisible: false },
-  { id: 'planting-labels', label: 'Planting Labels' },
-  { id: 'container-walls', label: 'Container Walls' },
+  { id: 'container-overlays', label: 'Container overlays' },
+  { id: 'planting-conflicts', label: 'Spacing conflicts' },
+  { id: 'planting-spacing', label: 'Plant spacing' },
+  { id: 'planting-measurements', label: 'Plant measurements', defaultVisible: false },
+  { id: 'planting-labels', label: 'Plant labels' },
+  { id: 'container-walls', label: 'Container walls' },
 ];
 
 interface RenderedRect {

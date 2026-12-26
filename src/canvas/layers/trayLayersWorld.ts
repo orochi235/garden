@@ -133,7 +133,7 @@ export function createTrayLayers(getTrays: GetTrays): RenderLayer<unknown>[] {
     {
       id: 'tray-body',
       space: 'screen' as const,
-      label: 'Tray Body',
+      label: 'Tray body',
       alwaysOn: true,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const children = getTrays().map((tray) =>
@@ -145,7 +145,7 @@ export function createTrayLayers(getTrays: GetTrays): RenderLayer<unknown>[] {
     {
       id: 'tray-wells',
       space: 'screen' as const,
-      label: 'Tray Wells',
+      label: 'Tray wells',
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const children = getTrays().map((tray) =>
           trayGroupCommand(tray, trayWellsCommands(tray, view)),
@@ -156,7 +156,7 @@ export function createTrayLayers(getTrays: GetTrays): RenderLayer<unknown>[] {
     {
       id: 'tray-grid',
       space: 'screen' as const,
-      label: 'Tray Grid',
+      label: 'Tray grid',
       defaultVisible: true,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const children = getTrays().map((tray) => trayGroupCommand(tray, trayGridCommands(tray)));
@@ -166,7 +166,7 @@ export function createTrayLayers(getTrays: GetTrays): RenderLayer<unknown>[] {
     {
       id: 'tray-labels',
       space: 'screen' as const,
-      label: 'Tray Labels',
+      label: 'Tray labels',
       alwaysOn: true,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const children = getTrays().map((tray) =>

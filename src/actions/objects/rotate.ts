@@ -29,7 +29,7 @@ function rotate(ccw: boolean): void {
 
 export const rotateCwAction: ActionDescriptor = {
   id: 'objects.rotateCw',
-  label: 'Rotate Clockwise',
+  label: 'Rotate clockwise',
   shortcut: { key: 'r' },
   scope: 'canvas',
   targets: ['selection'],
@@ -39,7 +39,7 @@ export const rotateCwAction: ActionDescriptor = {
 
 export const rotateCcwAction: ActionDescriptor = {
   id: 'objects.rotateCcw',
-  label: 'Rotate Counter-Clockwise',
+  label: 'Rotate counterclockwise',
   shortcut: { key: 'R', shift: true },
   scope: 'canvas',
   targets: ['selection'],

@@ -141,5 +141,5 @@ export const paletteItems: PaletteEntry[] = buildPaletteItems(getAllCultivars())
 export const categories = [
   { id: 'structures', label: 'Structures' },
   { id: 'zones', label: 'Zones' },
-  { id: 'plantings', label: 'Plantings' },
+  { id: 'plantings', label: 'Plants' },
 ] as const;

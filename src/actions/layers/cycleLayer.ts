@@ -20,7 +20,7 @@ function cycleLayer(dir: 1 | -1): void {
 
 export const cycleLayerDownAction: ActionDescriptor = {
   id: 'layers.cycleDown',
-  label: 'Next Layer',
+  label: 'Next layer',
   shortcut: { key: 'ArrowDown' },
   scope: 'canvas',
   targets: ['none'],
@@ -29,7 +29,7 @@ export const cycleLayerDownAction: ActionDescriptor = {
 
 export const cycleLayerUpAction: ActionDescriptor = {
   id: 'layers.cycleUp',
-  label: 'Previous Layer',
+  label: 'Previous layer',
   shortcut: { key: 'ArrowUp' },
   scope: 'canvas',
   targets: ['none'],

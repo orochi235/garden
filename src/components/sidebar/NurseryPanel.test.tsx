@@ -159,7 +159,7 @@ describe('"Plant out…"', () => {
 
   it('is disabled while plantings are locked, and says why', () => {
     render(<NurseryPanel />);
-    const why = 'The plantings layer is locked.';
+    const why = 'The plants layer is locked.';
     expect(screen.queryByText(why)).toBeNull();
     act(() => useUiStore.getState().setLayerLocked('plantings', true));
     for (const ids of [[], [seedlings()[0].id]]) {

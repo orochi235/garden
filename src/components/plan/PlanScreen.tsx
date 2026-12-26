@@ -13,6 +13,7 @@ import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { downloadPlan, openPlanFile } from '../../utils/planFile';
+import { Tabs } from '../controls/Tabs';
 import { ConfirmDialog, Modal, modalStyles } from '../modal/Modal';
 import { CalendarView } from '../schedule/calendar/CalendarView';
 import { todayIso } from '../schedule/calendar/calendarLayout';
@@ -25,8 +26,11 @@ import { PlanEntryCard } from './PlanEntryCard';
 import styles from './PlanScreen.module.css';
 import { stationName } from './stationName';
 
-const TABS = ['Crops', 'By date', 'Calendar'] as const;
-type Tab = (typeof TABS)[number];
+type Tab = 'Crops' | 'By date' | 'Calendar';
+const TABS = (['Crops', 'By date', 'Calendar'] as const).map((name) => ({
+  value: name,
+  label: name,
+}));
 
 type ReturnFocus = RefObject<HTMLElement | null>;
 
@@ -56,20 +60,7 @@ export function PlanScreen({ returnFocus }: { returnFocus: ReturnFocus }) {
           <>
             <PlanToolbar plan={plan} />
             <PlanSettings key={plan.id} plan={plan} />
-            <div className={styles.tabs} role="tablist">
-              {TABS.map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === name}
-                  className={styles.tab}
-                  onClick={() => setTab(name)}
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
+            <Tabs tabs={TABS} value={tab} onChange={setTab} />
             <div role="tabpanel" aria-label={tab}>
               <PlanContents key={plan.id} plan={plan} tab={tab} returnFocus={returnFocus} />
             </div>

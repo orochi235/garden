@@ -5,9 +5,11 @@ import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
 import { plantRefs, type Stage } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { type Segment, Segmented } from '../controls/Segmented';
 import { useEscapeLayer } from '../modal/Modal';
 import { whenText } from '../plan/jobText';
 import { ScheduleNotes } from '../schedule/ScheduleNotes';
+import { formatDate } from '../schedule/scheduleViewModel';
 import { usePlacedSchedule } from '../schedule/usePlacedSchedule';
 import styles from './PlantsListView.module.css';
 import { buildPlantRows, type PlantRow } from './plantsViewModel';
@@ -15,7 +17,8 @@ import { buildPlantRows, type PlantRow } from './plantsViewModel';
 interface ColumnDef {
   id: string;
   label: string;
-  render: (row: PlantRow) => ReactNode;
+  /** `planYear` is the plan's. A date in another year says which. */
+  render: (row: PlantRow, planYear: number) => ReactNode;
   numeric?: boolean;
   defaultVisible: boolean;
 }
@@ -27,9 +30,13 @@ const STAGE_LABELS: Record<Stage, string> = {
   planted: 'Planted',
   seedling: 'Seedling',
 };
-const STAGE_FILTERS = ['all', 'planned', 'planted', 'seedling'] as const;
-
-const isoDate = (iso: string) => iso;
+const STAGE_FILTERS: Segment<'all' | Stage>[] = [
+  { value: 'all', label: 'All' },
+  ...(['planned', 'planted', 'seedling'] as const).map((value) => ({
+    value,
+    label: STAGE_LABELS[value],
+  })),
+];
 
 const COLUMNS: ColumnDef[] = [
   {
@@ -73,11 +80,13 @@ const COLUMNS: ColumnDef[] = [
     id: 'nextAction',
     label: 'Next action',
     defaultVisible: true,
-    render: ({ nextAction }) =>
-      nextAction ? `${nextAction.label} (${whenText(nextAction.when, isoDate)})` : '—',
+    render: ({ nextAction }, planYear) =>
+      nextAction
+        ? `${nextAction.label} (${whenText(nextAction.when, (iso) => formatDate(iso, planYear))})`
+        : '—',
   },
   { id: 'rowId', label: 'ID', defaultVisible: false, render: (r) => r.id },
-  { id: 'cultivarId', label: 'Cultivar ID', defaultVisible: false, render: (r) => r.cultivarId },
+  { id: 'cultivarId', label: 'Variety ID', defaultVisible: false, render: (r) => r.cultivarId },
   { id: 'speciesId', label: 'Species ID', defaultVisible: false, render: (r) => r.speciesId },
   { id: 'parentId', label: 'Parent ID', defaultVisible: false, render: (r) => r.parentId ?? '—' },
   {
@@ -97,10 +106,8 @@ const COLUMNS: ColumnDef[] = [
     id: 'allActions',
     label: 'All actions',
     defaultVisible: false,
-    render: (r) =>
-      r.allActions.length === 0
-        ? '—'
-        : r.allActions.map((a) => `${a.label} @ ${a.date}`).join('; '),
+    render: (r, planYear) =>
+      r.allActions.map((a) => `${a.label} ${formatDate(a.date, planYear)}`).join('; ') || '—',
   },
 ];
 
@@ -255,18 +262,12 @@ export function PlantsListView() {
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
         />
-        <div className={styles.chips}>
-          {STAGE_FILTERS.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`${styles.chip} ${stageFilter === s ? styles.chipActive : ''}`}
-              onClick={() => setStageFilter(s)}
-            >
-              {s === 'all' ? 'All' : STAGE_LABELS[s]}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Stage"
+          segments={STAGE_FILTERS}
+          value={stageFilter}
+          onChange={setStageFilter}
+        />
         <div ref={colEditorRef} className={styles.colEditor}>
           <button
             type="button"
@@ -329,7 +330,7 @@ export function PlantsListView() {
                       col.numeric ? styles.numeric : col.id === 'icon' ? styles.iconCell : undefined
                     }
                   >
-                    {col.render(row)}
+                    {col.render(row, plan.year)}
                   </td>
                 ))}
               </tr>

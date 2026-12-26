@@ -1,7 +1,9 @@
+import { debugToolsShown } from '../../canvas/debug';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { AlmanacPanel } from './AlmanacPanel';
-import { DebugThemePanel } from './DebugThemePanel';
+import { DebugPanel } from './DebugPanel';
+import { LabelsPanel } from './LabelsPanel';
 import styles from './LayerPropertiesPanel.module.css';
 import { LayerSection } from './LayerSection';
 import f from './PropertiesPanel.module.css';
@@ -35,8 +37,13 @@ export function LayerPropertiesPanel() {
     return (
       <div className={styles.panel}>
         <AlmanacPanel />
-        <DebugThemePanel />
-        <ThemeDebugPanel />
+        <LabelsPanel />
+        {debugToolsShown() && (
+          <>
+            <DebugPanel />
+            <ThemeDebugPanel />
+          </>
+        )}
       </div>
     );
   }
@@ -213,7 +220,7 @@ export function LayerPropertiesPanel() {
       </LayerSection>
       */}
 
-      <LayerSection title="Plantings" layerId="plantings">
+      <LayerSection title="Plants" layerId="plantings">
         <div className={f.grid}>
           <label className={shared.surfaceToggle}>
             <input
@@ -244,8 +251,9 @@ export function LayerPropertiesPanel() {
         </div>
       </LayerSection>
 
+      <LabelsPanel />
       <RenderLayersPanel />
-      <DebugThemePanel />
+      {debugToolsShown() && <DebugPanel />}
     </div>
   );
 }

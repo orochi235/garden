@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { debugToolsShown } from '../canvas/debug';
 import { defaultGarden, useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { enterNursery } from '../utils/enterNursery';
@@ -6,26 +7,14 @@ import { downloadGarden, NewerGardenError, openGardenFile } from '../utils/file'
 import { replaceGarden } from '../utils/replaceGarden';
 import { CustomTrayBuilder } from './CustomTrayBuilder';
 import { CollectionEditor } from './collection/CollectionEditor';
+import { DevMenu } from './DevMenu';
 import styles from './MenuBar.module.css';
 import { ModeOnly } from './ModeOnly';
-import { useEscapeLayer } from './modal/Modal';
 import { TraySwitcher } from './TraySwitcher';
 
 export function MenuBar() {
   const garden = useGardenStore((s) => s.garden);
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [devOpen, setDevOpen] = useState(false);
-  const devRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!devOpen) return;
-    function onPointerDown(e: PointerEvent) {
-      if (!devRef.current?.contains(e.target as Node)) setDevOpen(false);
-    }
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [devOpen]);
-  useEscapeLayer(() => setDevOpen(false), devOpen);
   const collectionEditorOpen = useUiStore((s) => s.collectionEditorOpen);
   const setCollectionEditorOpen = useUiStore((s) => s.setCollectionEditorOpen);
   const setPlanOpen = useUiStore((s) => s.setPlanOpen);
@@ -111,36 +100,8 @@ export function MenuBar() {
       </ModeOnly>
       {builderOpen && <CustomTrayBuilder onClose={() => setBuilderOpen(false)} />}
       {collectionEditorOpen && <CollectionEditor />}
-      {/* Dev fixtures menu hidden — top bar was too crowded. Reachable
-          via the URL `?fixture=<name>` until we move it into the dev menu. */}
       <div className={styles.spacer} />
-      <div ref={devRef} className={styles.devDropdown}>
-        <button
-          type="button"
-          className={styles.devTrigger}
-          aria-haspopup="menu"
-          aria-expanded={devOpen}
-          onClick={() => setDevOpen((v) => !v)}
-        >
-          <span className={styles.devLabel}>dev</span> <span aria-hidden>▾</span>
-        </button>
-        {devOpen && (
-          <div className={styles.devMenu} role="menu">
-            <a href="docs/patterns.html" target="_blank" rel="noreferrer" role="menuitem">
-              Patterns
-            </a>
-            <a href="docs/cultivars.html" target="_blank" rel="noreferrer" role="menuitem">
-              Flora
-            </a>
-            <a href="docs/themes.html" target="_blank" rel="noreferrer" role="menuitem">
-              Themes
-            </a>
-            <a href="drag-lab.html" target="_blank" rel="noreferrer" role="menuitem">
-              Layouts
-            </a>
-          </div>
-        )}
-      </div>
+      {debugToolsShown() && <DevMenu />}
       <div className={styles.menus}>
         <button type="button" onClick={handleNew} className={styles.actionButton}>
           New

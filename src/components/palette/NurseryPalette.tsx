@@ -109,7 +109,7 @@ export function NurseryPalette({ onDragBegin }: Props) {
         <input
           className={styles.searchInput}
           type="text"
-          placeholder="Search seedables…"
+          placeholder="Search plants…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -125,7 +125,7 @@ export function NurseryPalette({ onDragBegin }: Props) {
           }}
         >
           <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
-          Show all cultivars
+          Show all varieties
         </label>
       </div>
       <div className={styles.scrollArea}>
@@ -140,11 +140,11 @@ export function NurseryPalette({ onDragBegin }: Props) {
                     className={styles.inlineLink}
                     onClick={() => setEditorOpen(true)}
                   >
-                    Edit Collection
+                    Edit collection
                   </button>
                 </>
               ) : (
-                'No seedable cultivars in your collection'
+                'No plants to start indoors in your collection'
               )}
             </div>
           </div>
@@ -196,7 +196,7 @@ export function NurseryPalette({ onDragBegin }: Props) {
           className={styles.editCollectionButton}
           onClick={() => setEditorOpen(true)}
         >
-          Edit Collection…
+          Edit collection…
         </button>
       </div>
     </div>

@@ -138,7 +138,7 @@ describe('what is due', () => {
     select(bed.id);
     act(() => useUiStore.getState().setLayerLocked('plantings', true));
     expect((screen.getByRole('button', MARK_ALL) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText('The plantings layer is locked.')).toBeDefined();
+    expect(screen.getByText('The plants layer is locked.')).toBeDefined();
   });
 
   it("shows a zone's jobs, and none for something that holds no plants", () => {

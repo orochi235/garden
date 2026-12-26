@@ -1,12 +1,18 @@
 import type { ResolvedAction, Schedule } from '@eric/planner';
 import { useState } from 'react';
 import { getCultivar } from '../../model/cultivars';
+import { Segmented } from '../controls/Segmented';
 import { barSpan } from './calendar/calendarLayout';
 import type { SchedulePlantInput } from './ScheduleView';
 import styles from './ScheduleView.module.css';
 import { formatDate, formatDateAndWindow, groupByDate, groupByPlant } from './scheduleViewModel';
 
-type ListMode = 'flat' | 'by-date' | 'by-plant';
+const MODES = [
+  { value: 'flat', label: 'Flat' },
+  { value: 'by-date', label: 'By date' },
+  { value: 'by-plant', label: 'By plant' },
+] as const;
+type ListMode = (typeof MODES)[number]['value'];
 
 export interface ListViewProps {
   schedule: Schedule;
@@ -32,19 +38,7 @@ export function ListView({
     <div>
       {!fixedMode && (
         <div className={styles.controls}>
-          <span className={styles.toggle}>
-            <ToggleBtn label="Flat" active={mode === 'flat'} onClick={() => setMode('flat')} />
-            <ToggleBtn
-              label="By date"
-              active={mode === 'by-date'}
-              onClick={() => setMode('by-date')}
-            />
-            <ToggleBtn
-              label="By plant"
-              active={mode === 'by-plant'}
-              onClick={() => setMode('by-plant')}
-            />
-          </span>
+          <Segmented label="Group the list" segments={MODES} value={mode} onChange={setMode} />
         </div>
       )}
 
@@ -56,26 +50,6 @@ export function ListView({
         <ByPlantList schedule={schedule} plantsById={plantsById} planYear={planYear} />
       )}
     </div>
-  );
-}
-
-function ToggleBtn({
-  label,
-  active,
-  onClick,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`${styles.toggleBtn}${active ? ` ${styles.toggleBtnActive}` : ''}`}
-    >
-      {label}
-    </button>
   );
 }
 

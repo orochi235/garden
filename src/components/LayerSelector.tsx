@@ -16,7 +16,7 @@ interface LayerDef {
 const ALL_LAYERS: LayerDef[] = [
   {
     id: 'plantings',
-    label: 'Plantings',
+    label: 'Plants',
     color: '#4A7C59',
     dark: '#3a6a48',
     side1: '#3f6d4e',

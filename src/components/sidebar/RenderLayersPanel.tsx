@@ -24,7 +24,7 @@ export function RenderLayersPanel() {
   const layers = useRegisteredLayers(mode);
 
   return (
-    <LayerSection title="Render Layers" defaultOpen={false}>
+    <LayerSection title="Render layers" defaultOpen={false}>
       {layers.length === 0 && (
         <div className={shared.radioLegend} style={{ opacity: 0.6 }}>
           (no layers registered yet)

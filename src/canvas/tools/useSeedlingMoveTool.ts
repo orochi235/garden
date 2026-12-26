@@ -482,7 +482,7 @@ export function useSeedlingMoveGesture(): {
   const overlay = useMemo<RenderLayer<unknown>>(
     () => ({
       id: 'seedling-move-gutter-overlay',
-      label: 'Seedling Gutter Affordances',
+      label: 'Seedling gutter affordances',
       space: 'screen',
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const s = scratchRef.current;

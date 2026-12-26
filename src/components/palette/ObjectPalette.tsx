@@ -56,7 +56,7 @@ export function ObjectPalette({ onDragBegin }: Props) {
                       className={styles.inlineLink}
                       onClick={() => setEditorOpen(true)}
                     >
-                      Edit Collection
+                      Edit collection
                     </button>
                   </div>
                 </div>
@@ -126,7 +126,7 @@ export function ObjectPalette({ onDragBegin }: Props) {
           className={styles.editCollectionButton}
           onClick={() => setEditorOpen(true)}
         >
-          Edit Collection…
+          Edit collection…
         </button>
       </div>
     </div>

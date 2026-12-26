@@ -4,7 +4,7 @@ import type { ActionDescriptor } from '../types';
 
 export const selectAllAction: ActionDescriptor = {
   id: 'editing.selectAll',
-  label: 'Select All',
+  label: 'Select all',
   shortcut: { key: 'a', meta: true },
   scope: 'canvas',
   targets: ['none'],

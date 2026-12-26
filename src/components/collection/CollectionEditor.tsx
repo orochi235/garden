@@ -11,6 +11,7 @@ import {
 } from '../../model/cultivars';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { Segmented } from '../controls/Segmented';
 import { ConfirmDialog, Modal, modalStyles } from '../modal/Modal';
 import styles from './CollectionEditor.module.css';
 import { CollectionList } from './CollectionList';
@@ -18,7 +19,11 @@ import { CultivarDataGrid } from './CultivarDataGrid';
 import { CultivarIconView } from './CultivarIconView';
 import shared from './collectionShared.module.css';
 
-type ViewMode = 'list' | 'icons';
+const VIEWS = [
+  { value: 'list', label: 'List view', icon: '☰' },
+  { value: 'icons', label: 'Icon view', icon: '▦' },
+] as const;
+type ViewMode = (typeof VIEWS)[number]['value'];
 
 export function CollectionEditor() {
   const garden = useGardenStore((s) => s.garden);
@@ -180,24 +185,13 @@ export function CollectionEditor() {
                 <span className={styles.chipCount}>{categoryCounts[cat] ?? 0}</span>
               </button>
             ))}
-            <div className={styles.viewToggle}>
-              <button
-                type="button"
-                className={`${styles.viewToggleButton} ${viewMode === 'list' ? styles.viewToggleActive : ''}`}
-                onClick={() => setViewMode('list')}
-                title="List view"
-              >
-                ☰
-              </button>
-              <button
-                type="button"
-                className={`${styles.viewToggleButton} ${viewMode === 'icons' ? styles.viewToggleActive : ''}`}
-                onClick={() => setViewMode('icons')}
-                title="Icon view"
-              >
-                ▦
-              </button>
-            </div>
+            <Segmented
+              className={styles.viewToggle}
+              label="View"
+              segments={VIEWS}
+              value={viewMode}
+              onChange={setViewMode}
+            />
           </div>
           {viewMode === 'icons' ? (
             <div className={shared.gridWrap}>
@@ -227,7 +221,7 @@ export function CollectionEditor() {
         </div>
         <div className={styles.right}>
           <div className={styles.paneTitle}>
-            <span>In Collection ({state.pending.length})</span>
+            <span>In collection ({state.pending.length})</span>
           </div>
           <CollectionList
             collection={state.pending}
@@ -307,7 +301,7 @@ export function CollectionEditor() {
 
       {warnRemovals && (
         <ConfirmDialog
-          title="Remove cultivars in use?"
+          title="Remove varieties in use?"
           onClose={() => setWarnRemovals(null)}
           actions={
             <>
@@ -329,18 +323,18 @@ export function CollectionEditor() {
           }
         >
           <p>
-            {warnRemovals.length} cultivar{warnRemovals.length === 1 ? '' : 's'} in your garden will
-            no longer appear in palettes:
+            {warnRemovals.length} variet{warnRemovals.length === 1 ? 'y' : 'ies'} in your garden
+            will no longer appear in palettes:
           </p>
           <ul>
             {warnRemovals.map((id) => (
               <li key={id}>{findCultivar(garden.collection, id)?.name ?? id}</li>
             ))}
           </ul>
-          <p>Existing plantings will remain.</p>
+          <p>Plants already in your garden stay there.</p>
           {warnRemovals.some((id) => !getBuiltinCultivar(id)) && (
             <p>
-              A cultivar that isn't built in can't be added back, and its plants lose its details.
+              A variety that isn't built in can't be added back, and its plants lose its details.
             </p>
           )}
         </ConfirmDialog>

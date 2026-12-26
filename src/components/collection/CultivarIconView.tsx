@@ -240,7 +240,7 @@ export function CultivarIconView(props: Props) {
   }, [props.visibleCultivars]);
 
   if (sorted.length === 0) {
-    return <div className={shared.emptyMessage}>No cultivars match</div>;
+    return <div className={shared.emptyMessage}>No varieties match</div>;
   }
 
   return (

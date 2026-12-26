@@ -51,7 +51,7 @@ function makeHitboxLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unkno
   return {
     id: 'debug-hitboxes',
     space: 'screen' as const,
-    label: 'Debug: Hitboxes',
+    label: 'Debug: hitboxes',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
       const g = getGarden();
@@ -72,7 +72,7 @@ function makeBoundsLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unkno
   return {
     id: 'debug-bounds',
     space: 'screen' as const,
-    label: 'Debug: Bounds',
+    label: 'Debug: bounds',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
       const g = getGarden();
@@ -112,7 +112,7 @@ function makeAxesLayer(): RenderLayer<unknown> {
   return {
     id: 'debug-axes',
     space: 'screen' as const,
-    label: 'Debug: Axes',
+    label: 'Debug: axes',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
       const px = (n: number) => n / Math.max(0.0001, view.scale.x);
@@ -159,7 +159,7 @@ function makeGridLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unknown
   return {
     id: 'debug-grid',
     space: 'screen' as const,
-    label: 'Debug: Grid',
+    label: 'Debug: grid',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
       const g = getGarden();

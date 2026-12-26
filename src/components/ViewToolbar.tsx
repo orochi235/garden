@@ -88,7 +88,7 @@ const icons: Record<ViewMode, JSX.Element> = {
 
 const tools: { mode: ViewMode; label: string }[] = [
   { mode: 'select', label: 'Select' },
-  { mode: 'select-area', label: 'Select Area' },
+  { mode: 'select-area', label: 'Select area' },
   { mode: 'draw', label: 'Draw' },
   { mode: 'pan', label: 'Pan' },
   { mode: 'zoom', label: 'Zoom' },

@@ -1,5 +1,6 @@
 import type { ResolvedAction, Schedule } from '@eric/planner';
 import { useId, useMemo, useState } from 'react';
+import { Segmented } from '../../controls/Segmented';
 import type { SchedulePlantInput } from '../ScheduleView';
 import type { ColorEncoding } from './barColors';
 import styles from './CalendarView.module.css';
@@ -107,20 +108,20 @@ export function CalendarView({
   return (
     <div className={`${styles.root} ${className ?? ''}`}>
       <div className={styles.controls}>
-        <span className={styles.scope}>
-          <ScopeBtn
-            label="Month"
-            active={viewScope === 'month'}
-            onClick={() => setViewScope('month')}
-          />
-          <ScopeBtn
-            label="Full season"
-            active={viewScope === 'season'}
-            onClick={() => setViewScope('season')}
-            disabled={!seasonHasMultiple}
-            title={seasonHasMultiple ? '' : 'Only one month in range'}
-          />
-        </span>
+        <Segmented
+          label="How much to show"
+          segments={[
+            { value: 'month', label: 'Month' },
+            {
+              value: 'season',
+              label: 'Full season',
+              disabled: !seasonHasMultiple,
+              title: seasonHasMultiple ? undefined : 'Only one month in range',
+            },
+          ]}
+          value={viewScope}
+          onChange={setViewScope}
+        />
 
         {viewScope === 'month' && (
           <span className={styles.nav}>
@@ -209,31 +210,5 @@ export function CalendarView({
         })}
       </div>
     </div>
-  );
-}
-
-function ScopeBtn({
-  label,
-  active,
-  onClick,
-  disabled,
-  title,
-}: {
-  label: string;
-  active: boolean;
-  onClick: () => void;
-  disabled?: boolean;
-  title?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      title={title}
-      className={`${styles.scopeBtn}${active ? ` ${styles.scopeBtnActive}` : ''}`}
-    >
-      {label}
-    </button>
   );
 }

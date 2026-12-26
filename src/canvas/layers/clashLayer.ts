@@ -21,7 +21,7 @@ export function createStructureClashLayer(
 ): RenderLayer<unknown> {
   return {
     id: 'structure-clash',
-    label: 'Structure Clash',
+    label: 'Structure clash',
     alwaysOn: true,
     space: 'screen' as const,
     draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {

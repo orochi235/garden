@@ -20,7 +20,7 @@ function px(view: View, p: number): number {
  * removed here. Only the label sub-layer remains.
  */
 export const ZONE_LAYER_DESCRIPTORS: readonly LayerDescriptor[] = [
-  { id: 'zone-labels', label: 'Zone Labels' },
+  { id: 'zone-labels', label: 'Zone labels' },
 ];
 
 export function createZoneLayers(getZones: () => Zone[], getUi: GetUi): RenderLayer<unknown>[] {

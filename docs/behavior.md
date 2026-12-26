@@ -29,6 +29,13 @@ Running list of intended application behaviors.
 - In select mode, show an arrow cursor while not over a valid target, and a pointer over a valid target
 - Clicking an object makes it the current selection; support multiple selections
 
+## Wording and controls
+
+- Labels, titles, and buttons are in sentence case: "Edit collection…". Names are not: "Garden Planner", and the names given to new beds and trays, such as "Raised Bed 2", which saved gardens already hold.
+- What grows is a "plant". The kinds of a plant are its "varieties", and those are what the collection holds. The season plan calls what it schedules "crops". The code's own words, cultivar, planting, and seedable, don't appear in the app.
+- A date reads "Dec 29", and "Dec 29, 2026" where it isn't in the plan's year.
+- A choice between ways to show the same things ("Flat", "By date", "By plant") is one joined control, `Segmented`, with the chosen part filled in. Underlined tabs, `Tabs`, switch between views of a page or panel. Green marks a dialog's main button, and what is armed for placing.
+
 ## Tools
 
 - The outline on a palette item says that it is armed: dragging on the canvas draws it, and one drag draws one
@@ -43,7 +50,7 @@ Running list of intended application behaviors.
   - `\n` or literal newlines for line breaks
   - Backslash-escape special characters: `\*`, `\[`, `\]`, `\(`, `\)`, `\\`
   - Labels accept a max width for word wrapping at space boundaries
-- Label visibility is controlled by a debug toggle with three modes: all layers, active layer, selection only (default)
+- "Labels and icons" in the right-hand panel sets the size of labels and plant icons, and which labels show: all layers, the active layer, or only the selection (the default)
 
 ## Scale Indicator
 
@@ -122,7 +129,7 @@ Running list of intended application behaviors.
 
 - The app has two modes — Garden and Seed Starting — switched via tabs in the top bar
 - Seed Starting mode displays one tray at a time; the active tray is selected via a switcher in the top bar
-- Trays are created from a catalog of presets or via the Custom Tray dialog
+- Trays are created from a catalog of presets or via the Custom tray dialog
 - Cells are sown by dragging a startable cultivar from the sidebar onto a cell
 - Shift-dropping a cultivar on a tray fills all empty cells with that cultivar
 - Seed-starting state (trays and seedlings) is saved alongside the garden in the same file under `seedStarting`
@@ -229,6 +236,9 @@ Running list of intended application behaviors.
 - Click on empty space inside the seed-starting tray view (no seedling under
   the cursor) clears the current selection. Shift-click on empty space leaves
   the current selection alone (legacy parity).
+- The Debug and Theme sections of the right-hand panel and the menu bar's
+  "dev" menu show only in development, or with anything in `?debug=`, as in
+  `?debug=on`.
 - The URL accepts a `?debug=` query param whose value is a comma-separated
   set of overlay tokens. Tokens supported today: `hitboxes` (red 0.3-alpha
   bbox wireframes around each scene node), `bounds` (cyan dashed rectangle
@@ -285,7 +295,7 @@ Running list of intended application behaviors.
   `TRAY_GUTTER_IN = 6` inches gutter. There is no per-tray `(x, y)` field on
   the data model: a tray's world origin is computed from the running sum of
   prior trays' widths plus `gutter * priorIndex`.
-- Default fit-view (Cmd+0 / "Reset View" in seed-starting mode) now fits the
+- Default fit-view (Cmd+0 / "Reset view" in seed-starting mode) now fits the
   union AABB of all trays (`seedStartingWorldBounds`), not just the
   `currentTrayId` tray. Single-tray gardens are unaffected — the union
   reduces to the single tray's dimensions.
@@ -349,13 +359,13 @@ Running list of intended application behaviors.
 - In a bed with cells, or with no layout, two plants fit when they are at least half of one's spacing plus half of the other's apart, counting a footprint wider than its crop's spacing as the spacing, and when the footprint is inside the walls. They go in straight rows, and in the gaps that other plants leave, if that holds the number asked for. If not, they are staggered where that holds more. The number said to fit is the most the bed holds either way. A plant whose cultivar the garden lacks takes half a foot. A "single", "grid", or "snap points" layout has one place for each slot that is left, whatever the crop's size, and placing there moves the plants already in the bed to its first slots, as dragging one in does.
 - The dialog follows the garden while it is open. If the chosen bed goes, it asks for another, and places nothing until there is one. Closing it returns the focus to the row's button.
 - In a bed with cells, two plants overlap when their centers are closer than half of one's footprint plus half of the other's, and the cells both reach into are marked red. Where one's spacing reaches the other's footprint but the footprints are clear of each other, the cells they share are marked yellow. Plants that are clear of each other can reach into the same cell, which is not marked, so a bed that "Place…" fills has no marks.
-- "Plant out…" moves seedlings from their trays into a bed. It is in the tray view's right-hand panel, for the selected seedlings, in whichever trays they are, or for the whole current tray when none is selected, and on a row of the plan in the garden view whose crop has seedlings. It isn't there when there is nothing to move. While the plantings layer is locked it is disabled, and the panel says why.
+- "Plant out…" moves seedlings from their trays into a bed. It is in the tray view's right-hand panel, for the selected seedlings, in whichever trays they are, or for the whole current tray when none is selected, and on a row of the plan in the garden view whose crop has seedlings. It isn't there when there is nothing to move. While the plants layer is locked it is disabled, and the panel says why.
 - It opens the same dialog, which starts with every seedling that fits: "8 of 12 fit. The other 4 stay in the tray." A smaller number can be typed, and a larger one is cut as in "Place…". Those that go are the first by tray, in the garden's order, and then by cell. The bed it starts on is the selected one if that has room, or else the one with the most places planned for them, or else the first with room.
 - Seedlings first take the places of the bed's planned plants of the same sowing, which count as room, and then free ones, one crop at a time. A plant of the same cultivar is of the same sowing when both belong to the same plan entry, or neither to any. Each is planted today, with the seedling's cultivar, label, and link. A seedling with no link gives the plant one to the entry it belonged to, so planting it out never moves it to another sowing. A planned plant whose place is taken becomes that plant, and keeps its own link if the seedling has none and is in no entry. It stays where it is, but in a bed with a "grid", "single", or "snap points" layout it may shift when other plants are added with it, as every plant there does. Another sowing's planned plants are left alone.
 - The move is one undo step for the bed and the trays, and leaves the tray's cells empty. The dialog closes, and nothing moves, if the chosen bed or all the seedlings go while it is open.
 - After it, the view stays as it was, and a message says "12 planted in Raised Bed 2". "Show" opens the garden, fits it to the window, and selects the plants, and "Undo" takes back the move. The message goes after 10 seconds, or at the next change to the garden or trays, so its "Undo" is only ever for that move: if a click on it saves a date being typed, the message goes and nothing is undone. The 10 seconds wait while the pointer is over it or the focus is in it, and start again at each press of Tab. It doesn't take the focus.
 - The focus goes back to the button that opened the dialog, or if that has gone, to the row's "Place…" or the right-hand panel. It goes to the right-hand panel when the message goes while the focus is in it.
-- While the plantings layer is locked, "Place…" and "Plant out…" are disabled in the garden view, and the section says "The plantings layer is locked."
+- While the plants layer is locked, "Place…" and "Plant out…" are disabled in the garden view, and the section says "The plants layer is locked."
 - A row's job follows the plant list's next action, worded "Transplant outdoors May 4", "Transplant outdoors by May 8", "Harden off before transplanting", or "Order now". Where a cultivar has several entries, a row whose job has no date, or reads the same as another's, adds the entry's outdoor date where that tells it apart ("Order now · outdoors Jun 15"), and otherwise a number ("sowing 1 of 2"). A row with nothing due says only which sowing it is, by the same rule: "Jun 15 sowing".
 - A crop whose cultivar this garden lacks is listed as "Not in this garden's collection", under its species' name, and can't be dragged or armed.
 - "2 crops here aren't in the plan" counts the cultivars in the garden and trays that have no entry, in both views, and "Add them" adds one entry for each. A plant whose cultivar the garden lacks isn't counted.
@@ -378,11 +388,11 @@ Running list of intended application behaviors.
 - A plant in no entry says "Not in your plan", and "Add to plan" adds an entry for its cultivar and links the plant to it. Undo takes back the link and leaves the entry.
 - With several plants of one cultivar selected, "Planned as" applies to all of them, and reads "Several sowings" while they differ. With different cultivars selected there is no "Planned as".
 - "Mark as planted" sets a planting's date to today. The date can then be changed, and "Mark as not planted" takes it back. When only some of the selected plantings are planted, both are there, each for its own. "Mark all as planted" in a bed's panel marks its planned plants, and isn't there when it has none. Each is one undo step. A date being typed is saved when the field is left, by a click on the canvas or a selection of another plant too, or on Enter, Escape, or a shortcut such as undo, so it is one step however many dates it passes through. A date picked from the calendar is saved at once when the calendar was opened by a click or with Space. Opened with another key, such as F4, it is saved like a typed one. Emptying the field, or leaving part of a date in it, changes nothing. Seedlings have none of these.
-- While the plantings layer is locked, "Planned as" and the planted controls are disabled for plantings, and the panel says "The plantings layer is locked." The entry's method and date can still be changed.
+- While the plants layer is locked, "Planned as" and the planted controls are disabled for plantings, and the panel says "The plants layer is locked." The entry's method and date can still be changed.
 - A click on a row of the plant list selects that plant in the view it is in, and switches to that view if need be.
 - The plant list calls each plant "Planned", "Planted", or "Seedling", and filters by the same three.
 - Its next action is the first thing still to do for that plant. A planted plant has none, and a seedling starts at hardening off. A seedling and a planned plant of one plan entry are the same plant at two stages, so once an entry has as many seedlings as planned plants, those planned plants no longer need ordering or sowing. Plants of one cultivar in no entry are matched up the same way.
-- A next action stays until its window ends or its own date passes, whichever is later, and past its own date gives its deadline: "Transplant outdoors (by 2027-05-08)". A past order reads "Order seeds (now)" until the day it is time to sow or plant, and then gives way to that. Past its own date, hardening off reads "Harden off (before transplanting)", and gives way on the transplant date. The "All actions" column keeps every step.
+- A next action stays until its window ends or its own date passes, whichever is later, and past its own date gives its deadline: "Transplant outdoors (by May 8)". A past order reads "Order seeds (now)" until the day it is time to sow or plant, and then gives way to that. Past its own date, hardening off reads "Harden off (before transplanting)", and gives way on the transplant date. The "All actions" column keeps every step.
 - In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
 
 ### Saving in the browser

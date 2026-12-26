@@ -3,13 +3,19 @@ import { findCultivar } from '../../model/collection';
 import { entryFor, type Stage } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan } from '../../store/planStore';
+import { Tabs } from '../controls/Tabs';
 import { CalendarView } from './calendar/CalendarView';
 import { ListView } from './ListView';
 import { ScheduleNotes } from './ScheduleNotes';
-import { type ScheduleTab, ScheduleTabs } from './ScheduleTabs';
 import styles from './ScheduleView.module.css';
 import { groupAlikePlants } from './scheduleViewModel';
 import { usePlacedSchedule } from './usePlacedSchedule';
+
+const TABS = [
+  { value: 'list', label: 'List' },
+  { value: 'calendar', label: 'Calendar' },
+] as const;
+export type ScheduleTab = (typeof TABS)[number]['value'];
 
 export interface SchedulePlantInput {
   id: string;
@@ -69,7 +75,7 @@ export function ScheduleView({ plants, defaultTab = 'list', onEnlarge }: Schedul
       {schedule.actions.length > 0 && (
         <>
           <div className={styles.head}>
-            <ScheduleTabs active={tab} onChange={setTab} />
+            <Tabs className={styles.tabs} tabs={TABS} value={tab} onChange={setTab} />
             {onEnlarge && (
               <button type="button" className={styles.enlarge} onClick={() => onEnlarge(tab)}>
                 Larger

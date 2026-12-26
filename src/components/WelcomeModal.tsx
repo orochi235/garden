@@ -43,12 +43,12 @@ export function WelcomeModal({ onClose }: Props) {
               setCollectionEditorOpen(true);
             }}
           >
-            Edit Collection…
+            Edit collection…
           </button>
         </>
       }
     >
-      Your collection is empty. Pick the cultivars you want to grow before laying out your garden.
+      Your collection is empty. Pick the varieties you want to grow before laying out your garden.
     </ConfirmDialog>
   );
 }

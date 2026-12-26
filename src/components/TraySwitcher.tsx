@@ -6,7 +6,7 @@ import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { CloseButton, useEscapeLayer } from './modal/Modal';
 import { ScheduleModal } from './schedule/ScheduleModal';
-import type { ScheduleTab } from './schedule/ScheduleTabs';
+import type { ScheduleTab } from './schedule/ScheduleView';
 import { ScheduleView } from './schedule/ScheduleView';
 import styles from './TraySwitcher.module.css';
 
@@ -111,7 +111,7 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
         <div className={styles.menu} role="menu">
           {trays.length > 0 && (
             <div className={styles.section}>
-              <div className={styles.sectionLabel}>Your Trays</div>
+              <div className={styles.sectionLabel}>Your trays</div>
               {trays.map((t) => (
                 <button
                   key={t.id}

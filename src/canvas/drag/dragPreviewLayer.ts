@@ -17,7 +17,7 @@ export function createDragPreviewLayer(
   return {
     id: 'drag-preview',
     space: 'screen' as const,
-    label: 'Drag Preview',
+    label: 'Drag preview',
     alwaysOn: true,
     draw(_data, view, _dims): DrawCommand[] {
       const slot = useUiStore.getState().dragPreview;

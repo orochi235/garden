@@ -33,7 +33,7 @@ export function zoomToTray(trayId: string): void {
 
 export const resetViewAction: ActionDescriptor = {
   id: 'view.resetView',
-  label: 'Reset View',
+  label: 'Reset view',
   shortcut: { key: '0', meta: true },
   scope: 'canvas',
   targets: ['none'],

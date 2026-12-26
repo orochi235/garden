@@ -20,24 +20,6 @@
   border: 1px solid var(--color-panel-border);
   border-radius: 3px;
 }
-.chips {
-  display: flex;
-  gap: 4px;
-}
-.chip {
-  padding: 2px 8px;
-  border: 1px solid var(--color-panel-border);
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--color-text);
-  border-radius: 12px;
-  font-size: 12px;
-  cursor: pointer;
-}
-.chipActive {
-  background: var(--color-text);
-  color: var(--color-panel);
-  border-color: var(--color-text);
-}
 .notes {
   display: flex;
   flex-direction: column;

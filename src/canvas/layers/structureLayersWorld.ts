@@ -22,8 +22,8 @@ import { descriptorById } from './worldLayerData';
  * deleted entirely. Only the non-body sub-layers remain.
  */
 export const STRUCTURE_LAYER_DESCRIPTORS: readonly LayerDescriptor[] = [
-  { id: 'structure-plantable-area', label: 'Plantable Area', defaultVisible: false },
-  { id: 'structure-labels', label: 'Structure Labels' },
+  { id: 'structure-plantable-area', label: 'Plantable area', defaultVisible: false },
+  { id: 'structure-labels', label: 'Structure labels' },
 ];
 
 function pxToWorld(view: View, px: number): number {

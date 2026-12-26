@@ -25,9 +25,9 @@ import { descriptorById } from './worldLayerData';
  * debug-gated overlay, not a regular sidebar-toggleable layer.
  */
 export const SELECTION_LAYER_DESCRIPTORS: readonly LayerDescriptor[] = [
-  { id: 'group-outlines', label: 'Group Outlines', alwaysOn: true },
-  { id: 'selection-outlines', label: 'Selection Outlines', alwaysOn: true },
-  { id: 'selection-handles', label: 'Selection Handles', alwaysOn: true },
+  { id: 'group-outlines', label: 'Group outlines', alwaysOn: true },
+  { id: 'selection-outlines', label: 'Selection outlines', alwaysOn: true },
+  { id: 'selection-handles', label: 'Selection handles', alwaysOn: true },
 ];
 
 const SELECTION_META = descriptorById(SELECTION_LAYER_DESCRIPTORS);
@@ -291,7 +291,7 @@ export interface AllHandlesGetters {
 export function createAllHandlesLayer(getters: AllHandlesGetters): RenderLayer<unknown> {
   return {
     id: 'debug-all-handles',
-    label: 'Debug: All Handles',
+    label: 'Debug: all handles',
     alwaysOn: true,
     space: 'screen',
     draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {

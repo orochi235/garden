@@ -88,7 +88,7 @@ export function CultivarDataGrid(props: Props) {
         </div>
         {groups.length === 0 && (
           <div className={shared.emptyMessage} style={{ gridColumn: '1 / -1' }}>
-            No cultivars match
+            No varieties match
           </div>
         )}
         {groups.map((g) => (

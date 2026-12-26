@@ -89,9 +89,9 @@
 }
 
 .chipActive {
-  background: var(--color-leaf);
-  border-color: transparent;
-  color: #fff;
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-panel);
 }
 
 .chipCount {
@@ -102,22 +102,4 @@
 
 .viewToggle {
   margin-left: auto;
-  display: flex;
-  gap: 2px;
-}
-
-.viewToggleButton {
-  padding: 2px 8px;
-  border-radius: 4px;
-  border: 1px solid var(--color-panel-border);
-  background: var(--color-input-bg);
-  color: inherit;
-  cursor: pointer;
-  font-size: 0.95em;
-}
-
-.viewToggleActive {
-  background: var(--color-leaf);
-  border-color: transparent;
-  color: #fff;
 }

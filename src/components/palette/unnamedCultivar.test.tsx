@@ -32,7 +32,7 @@ beforeEach(() => {
 
 describe('custom cultivars with no name', () => {
   it.each([
-    ['nursery', NurseryPalette, 'Search seedables…'],
+    ['nursery', NurseryPalette, 'Search plants…'],
     ['garden', ObjectPalette, 'Search objects…'],
   ])("are found in the %s palette by their species' name", async (_, Palette, placeholder) => {
     const user = userEvent.setup();

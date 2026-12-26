@@ -327,7 +327,7 @@ test('leaves the palette in reach of a long plan', async ({ page }) => {
     const rows = planRows(page, 'Tomato');
     await expect(rows).toHaveCount(30);
     const palette = page.locator('[class*="_scrollArea_"]');
-    const editCollection = page.getByRole('button', { name: 'Edit Collection…' });
+    const editCollection = page.getByRole('button', { name: 'Edit collection…' });
     expect(await heightOf(page.getByRole('region', { name: 'Season plan' }))).toBeGreaterThan(100);
     expect(await heightOf(palette)).toBeGreaterThan(100);
     await expect(editCollection).toBeInViewport({ ratio: 1 });

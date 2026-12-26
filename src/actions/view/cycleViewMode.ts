@@ -5,7 +5,7 @@ const MODES: ViewMode[] = ['select', 'select-area', 'draw', 'pan', 'zoom'];
 
 export const cycleViewModeAction: ActionDescriptor = {
   id: 'view.cycleViewMode',
-  label: 'Cycle View Mode',
+  label: 'Cycle view mode',
   shortcut: { key: '`' },
   scope: 'canvas',
   targets: ['none'],
