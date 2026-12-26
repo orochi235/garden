@@ -1,6 +1,7 @@
 import * as ops from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createPlanting, createStructure } from '../../model/types';
+import { cutSelection } from '../../actions/editing/cutSelection';
+import { createPlanting, createStructure, createZone } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { createInsertAdapter } from './insert';
@@ -235,9 +236,9 @@ describe('createInsertAdapter — commitPaste and the season plan', () => {
   ) {
     const parentId = useGardenStore.getState().garden.structures[0].id;
     const planting = createPlanting({ parentId, x: 1, y: 1, cultivarId: 'tomato', ...fields });
+    useGardenStore.getState().applyGardenPatch({ plantings: [planting] });
     const a = createInsertAdapter();
-    const snap = { items: [{ kind: 'planting', data: planting }] };
-    return a.commitPaste!(snap, { dx: 0.5, dy: 0.5 }, ctx)[0];
+    return a.commitPaste!(a.snapshotSelection!([planting.id]), { dx: 0.5, dy: 0.5 }, ctx)[0];
   }
 
   describe.each([
@@ -253,5 +254,125 @@ describe('createInsertAdapter — commitPaste and the season plan', () => {
     it('pastes an unlinked plant unlinked', () => {
       expect(paste({}, ctx)).not.toHaveProperty('planEntryId');
     });
+  });
+});
+
+describe('createInsertAdapter — cut and paste', () => {
+  const store = () => useGardenStore.getState();
+  const bed = {
+    ...createStructure({
+      type: 'raised-bed',
+      label: 'By the fence',
+      x: 0,
+      y: 0,
+      width: 4,
+      length: 4,
+    }),
+    color: '#123456',
+    layout: null,
+  };
+  const zone = { ...createZone({ label: 'Herbs', x: 9, y: 0, width: 3, length: 3 }), layout: null };
+  const inBed = createPlanting({
+    parentId: bed.id,
+    x: 1,
+    y: 1,
+    cultivarId: 'tomato',
+    label: 'From Ann',
+    plantedOn: '2027-05-04',
+    planEntryId: 'e1',
+  });
+  const inZone = createPlanting({ parentId: zone.id, x: 1, y: 1, cultivarId: 'basil' });
+  const a = createInsertAdapter();
+
+  beforeEach(() => {
+    store().reset();
+    useUiStore.getState().reset();
+    store().loadGarden({
+      ...blankGarden(),
+      structures: [bed],
+      zones: [zone],
+      plantings: [inBed, inZone],
+    });
+  });
+
+  function cut(id: string) {
+    useUiStore.getState().setSelection([id]);
+    let items: unknown[] = [];
+    cutSelection((ids) => {
+      ({ items } = a.snapshotSelection!(ids));
+      return items.length > 0;
+    });
+    return { items };
+  }
+
+  /** Pastes as the kit does, and returns what it selects. */
+  function paste(
+    snap: { items: unknown[] },
+    ctx?: { dropPoint: { x: number; y: number } },
+  ): string[] {
+    const made = a.commitPaste!(snap, { dx: 1, dy: 1 }, ctx);
+    a.applyOps!(
+      made.map((node) => ops.insert({ node })),
+      'Paste',
+    );
+    return made.map((o) => o.id);
+  }
+
+  it.each([
+    ['in place', undefined, { parentId: bed.id, x: 2, y: 2 }],
+    ['at the pointer', { dropPoint: { x: 10, y: 1 } }, { parentId: zone.id, x: 1, y: 1 }],
+  ])('keeps all there is to a plant pasted %s', (_, ctx, at) => {
+    paste(cut(inBed.id), ctx);
+    expect(store().garden.plantings.at(-1)).toEqual({ ...inBed, ...at, id: expect.any(String) });
+  });
+
+  it('pastes a planned plant once the cut is undone, as the first one is still there', () => {
+    const snap = cut(inBed.id);
+    store().undo();
+    paste(snap);
+    expect(store().garden.plantings.at(-1)).not.toHaveProperty('plantedOn');
+  });
+
+  it('pastes a planned plant the second time', () => {
+    const ids = paste(cut(inBed.id));
+    paste(a.snapshotSelection!(ids));
+    expect(store().garden.plantings.map((p) => p.plantedOn)).toEqual([
+      undefined,
+      '2027-05-04',
+      undefined,
+    ]);
+  });
+
+  it.each([
+    ['bed', bed, inBed, () => store().garden.structures],
+    ['zone', zone, inZone, () => store().garden.zones],
+  ])('keeps a %s as it was, with its plants, and selects only it', (_, parent, plant, all) => {
+    const ids = paste(cut(parent.id));
+    expect(all()).toEqual([
+      { ...parent, id: expect.any(String), x: parent.x + 1, y: parent.y + 1 },
+    ]);
+    const [{ id }] = all();
+    expect(ids).toEqual([id]);
+    expect(store().garden.plantings).toContainEqual({
+      ...plant,
+      id: expect.any(String),
+      parentId: id,
+    });
+    expect(store().garden.plantings).toHaveLength(2);
+    store().undo();
+    expect(all()).toEqual([]);
+  });
+
+  it('gives a bed another name when its own has been taken', () => {
+    const snap = cut(bed.id);
+    store().applyGardenPatch({ structures: [{ ...bed, id: 'other' }] });
+    paste(snap);
+    expect(store().garden.structures[1].label).toBe('Raised Bed 1');
+  });
+
+  it('copies a bed without its plants', () => {
+    paste(a.snapshotSelection!([bed.id]));
+    expect(store().garden.structures[1].label).toBe('Raised Bed 1');
+    expect(store().garden.plantings).toHaveLength(2);
   });
 });

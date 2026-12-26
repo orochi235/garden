@@ -153,6 +153,7 @@ Running list of intended application behaviors.
   contents.)
 - Repeated pastes cascade by one grid cell down-right per paste.
 - A pasted or alt-dragged plant is planned, not planted, whatever it was copied from, and belongs to the same sowing in the season plan.
+- Pasting what is no longer in the garden, as after a cut, moves it. A plant keeps its planted date and label. A bed or zone comes back as it was, with its plants, and with its own name unless something else has taken it. A second paste makes a new one, as does a paste after the cut is undone. A bed that is copied, not cut, is pasted without its plants.
 
 ## Selection rides on history (2026-05-01)
 
