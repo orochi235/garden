@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { shownCultivars } from '../../model/collection';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { PlanSection } from '../plan/PlanSection';
 import styles from './ObjectPalette.module.css';
 import { PaletteItem, PlantingChildRow, PlantingLeafRow, PlantingParentRow } from './PaletteItem';
 import { buildPaletteItems, categories, type PaletteEntry } from './paletteData';
@@ -30,6 +31,7 @@ export function ObjectPalette({ onDragBegin }: Props) {
 
   return (
     <div className={styles.palette}>
+      <PlanSection view="garden" onDragBegin={onDragBegin} />
       <div className={styles.search}>
         <input
           className={styles.searchInput}

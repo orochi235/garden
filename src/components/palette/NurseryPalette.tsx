@@ -12,9 +12,10 @@ import { getSpecies } from '../../model/species';
 import { instantiatePreset, TRAY_CATALOG } from '../../model/trayCatalog';
 import { useGardenStore } from '../../store/gardenStore';
 import { type AlmanacFilters, useUiStore } from '../../store/uiStore';
+import { PlanSection } from '../plan/PlanSection';
 import styles from './ObjectPalette.module.css';
 import { PlantingChildRow, PlantingLeafRow, PlantingParentRow } from './PaletteItem';
-import type { PaletteEntry } from './paletteData';
+import { type PaletteEntry, plantingEntry } from './paletteData';
 import { usePlantingTree } from './usePlantingTree';
 
 interface Props {
@@ -32,24 +33,13 @@ function buildSeedablePaletteEntries(
 ): PaletteEntry[] {
   const entries: PaletteEntry[] = [];
   for (const c of cultivars) {
-    const species = getSpecies(c.speciesId);
     if (!showAll) {
+      const species = getSpecies(c.speciesId);
       const resolved = resolveSeedStarting(species?.seedStarting, c.seedStarting);
       if (!resolved.startable) continue;
       if (!passesAlmanacFilters(c, species, filters)) continue;
     }
-    entries.push({
-      id: c.id,
-      name: c.name,
-      category: 'plantings',
-      speciesId: c.speciesId,
-      speciesName: species?.name ?? c.speciesId,
-      varietyLabel: c.variety ?? c.name,
-      type: 'planting',
-      defaultWidth: 0,
-      defaultLength: 0,
-      color: c.color,
-    });
+    entries.push(plantingEntry(c));
   }
   return entries;
 }
@@ -98,6 +88,7 @@ export function NurseryPalette({ onDragBegin }: Props) {
 
   return (
     <div className={styles.palette}>
+      <PlanSection view="nursery" onDragBegin={onDragBegin} />
       <div className={styles.category}>
         <div className={styles.categoryLabel}>Trays</div>
         <div className={styles.treeContainer}>

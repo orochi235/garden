@@ -177,9 +177,12 @@ interface UiStore {
   almanacFilters: AlmanacFilters;
   collectionEditorOpen: boolean;
   planOpen: boolean;
+  /** The part of the Plan screen to open, which the screen reads once and clears. */
+  planFocus: 'climate' | 'crops' | null;
   plantsModalOpen: boolean;
   setCollectionEditorOpen: (open: boolean) => void;
   setPlanOpen: (open: boolean) => void;
+  openPlan: (focus?: 'climate' | 'crops') => void;
   setPlantsModalOpen: (open: boolean) => void;
   setShowSeedlingWarnings: (show: boolean) => void;
   setHighlightOpacity: (opacity: number) => void;
@@ -300,6 +303,7 @@ function defaultState() {
     } as AlmanacFilters,
     collectionEditorOpen: readCollectionParam(),
     planOpen: false,
+    planFocus: null as UiStore['planFocus'],
     plantsModalOpen: false,
   };
 }
@@ -375,6 +379,7 @@ export const useUiStore = create<UiStore>((set) => ({
       almanacFilters: { cellSizes: [], seasons: [], usdaZone: null },
     }),
   setPlanOpen: (open) => set({ planOpen: open }),
+  openPlan: (focus) => set({ planOpen: true, planFocus: focus ?? null }),
   setPlantsModalOpen: (open) => set({ plantsModalOpen: open }),
   setCollectionEditorOpen: (open) => {
     if (typeof window !== 'undefined') {

@@ -87,7 +87,7 @@ export function PaletteItem({ entry, onDragBegin }: Props) {
 
 const SMALL_ICON_RADIUS = 18;
 
-function SmallPlantIcon({ cultivarId, color }: { cultivarId: string; color: string }) {
+export function SmallPlantIcon({ cultivarId, color }: { cultivarId: string; color: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tick, setTick] = useState(0);
 
@@ -117,7 +117,7 @@ function SmallPlantIcon({ cultivarId, color }: { cultivarId: string; color: stri
  * Whether an entry is armed for click-to-sow, and a click handler that arms or disarms it. A
  * cultivar and each of its sowings in the plan are armed separately.
  */
-function useArming(entry: PaletteEntry): { armed: boolean; toggleArmed: () => void } {
+export function useArming(entry: PaletteEntry): { armed: boolean; toggleArmed: () => void } {
   const inNursery = useUiStore((s) => s.appMode === 'nursery');
   const isInHand = useUiStore(
     (s) => s.armedCultivarId === entry.id && s.armedPlanEntryId === (entry.planEntryId ?? null),

@@ -88,6 +88,27 @@ describe('opening the screen', () => {
     expect(screen.getByRole('button', { name: new RegExp(summary) })).toBeDefined();
   });
 
+  it('opens the climate form when asked for, and only that once', () => {
+    useUiStore.getState().openPlan('climate');
+    const { unmount } = setup({ climate: FROSTS });
+    expect(screen.getByRole('button', { name: 'Use my location' })).toBeDefined();
+    // Another plan opens as usual, and so does the screen the next time.
+    act(() => void store().copyToYear(current().id, 2028));
+    expect(screen.queryByRole('button', { name: 'Use my location' })).toBeNull();
+    unmount();
+    render(<PlanScreen />);
+    expect(screen.queryByRole('button', { name: 'Use my location' })).toBeNull();
+  });
+
+  it('opens the crop search when asked for, and only that once', () => {
+    useUiStore.getState().openPlan('crops');
+    const { unmount } = setup();
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Search crops' }));
+    unmount();
+    render(<PlanScreen />);
+    expect(screen.queryByRole('combobox', { name: 'Search crops' })).toBeNull();
+  });
+
   it('closes on Escape', async () => {
     const { user } = setup();
     await user.keyboard('{Escape}');

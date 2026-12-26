@@ -317,6 +317,14 @@ describe('uiStore', () => {
     });
   });
 
+  it('openPlan opens the plan at the part asked for, or at none', () => {
+    const ui = () => useUiStore.getState();
+    ui().openPlan('climate');
+    expect(ui()).toMatchObject({ planOpen: true, planFocus: 'climate' });
+    ui().openPlan();
+    expect(ui()).toMatchObject({ planOpen: true, planFocus: null });
+  });
+
   it('toggles plantsModalOpen', () => {
     expect(useUiStore.getState().plantsModalOpen).toBe(false);
     useUiStore.getState().setPlantsModalOpen(true);

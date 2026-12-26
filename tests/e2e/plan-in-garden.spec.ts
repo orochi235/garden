@@ -28,8 +28,8 @@ interface Stores {
   __uiStore?: { getState(): { gardenZoom: number; gardenPanX: number; gardenPanY: number } };
 }
 
-/** Opens a fixture with the plan above, and tomato and basil in the palette. */
-async function open(page: Page, query: string) {
+/** Opens a fixture with a plan of these entries, and tomato and basil in the palette. */
+async function open(page: Page, query: string, entries: object[] = ENTRIES) {
   await page.clock.setFixedTime(new Date(2027, 0, 1));
   await page.addInitScript((entries) => {
     const climate = {
@@ -42,7 +42,7 @@ async function open(page: Page, query: string) {
     };
     const plan = { id: 'p', version: 1, name: '2027 plan', year: 2027, orderLeadWeeks: 3 };
     localStorage.setItem('garden-planner-plans/p', JSON.stringify({ ...plan, climate, entries }));
-  }, ENTRIES);
+  }, entries);
   await page.goto(`./?${query}`);
   await page.waitForSelector('[data-canvas-ready="true"]');
   await page.waitForFunction(() => {
@@ -58,6 +58,46 @@ async function open(page: Page, query: string) {
 
 const paletteRow = (page: Page, name: string) =>
   page.locator('[class*="_row_"]', { hasText: new RegExp(`^${name}$`) });
+
+/** The plan's rows, at the top of the palette. */
+const planRows = (page: Page, name: string) =>
+  page
+    .getByRole('list', { name: '2027 plan' })
+    .getByRole('listitem')
+    .filter({ has: page.getByText(name, { exact: true }) });
+
+/** The middle of the raised bed in the garden-mixed fixture. */
+async function bedMiddle(page: Page) {
+  const canvas = (await page.locator('[data-canvas-ready="true"]').boundingBox())!;
+  const readView = () =>
+    page.evaluate(() => {
+      const ui = (window as unknown as Required<Stores>).__uiStore.getState();
+      return { zoom: ui.gardenZoom, x: ui.gardenPanX, y: ui.gardenPanY };
+    });
+  // The store's zoom is 1 until the canvas has fitted the garden.
+  await expect.poll(async () => (await readView()).zoom).toBeGreaterThan(1);
+  const view = await readView();
+  // The bed's middle is at 4 by 14 feet.
+  return {
+    x: canvas.x + view.x + 4 * view.zoom,
+    y: canvas.y + view.y + 14 * view.zoom,
+  };
+}
+
+/** Finds points in the nursery-with-seedlings fixture's tray, by row and column. */
+async function trayPoints(page: Page) {
+  const canvas = (await page.locator('[data-canvas-ready="true"]').boundingBox())!;
+  // The tray, fitted to the canvas as computeFitView does, in inches.
+  const tray = { width: 7.3, height: 5.1, pitch: 1.1, border: 0.35 };
+  const fit = Math.min(canvas.width / tray.width, canvas.height / tray.height) * 0.85;
+  const scale = Math.min(100, fit);
+  const at = (row: number, col: number) => ({
+    x: canvas.x + (canvas.width - tray.width * fit) / 2 + (tray.border + col * tray.pitch) * scale,
+    y:
+      canvas.y + (canvas.height - tray.height * fit) / 2 + (tray.border + row * tray.pitch) * scale,
+  });
+  return { at, cell: (row: number, col: number) => at(row + 0.5, col + 0.5) };
+}
 
 async function drag(page: Page, row: Locator, to: { x: number; y: number }) {
   await row.hover();
@@ -81,20 +121,7 @@ async function added(page: Page, kind: 'plantings' | 'seedlings', gesture: () =>
 
 test('links a plant dragged into a bed to the only entry for its cultivar', async ({ page }) => {
   await open(page, 'fixture=garden-mixed');
-  const canvas = (await page.locator('[data-canvas-ready="true"]').boundingBox())!;
-  const readView = () =>
-    page.evaluate(() => {
-      const ui = (window as unknown as Required<Stores>).__uiStore.getState();
-      return { zoom: ui.gardenZoom, x: ui.gardenPanX, y: ui.gardenPanY };
-    });
-  // The store's zoom is 1 until the canvas has fitted the garden.
-  await expect.poll(async () => (await readView()).zoom).toBeGreaterThan(1);
-  const view = await readView();
-  // The middle of the raised bed, in feet.
-  const bed = {
-    x: canvas.x + view.x + 4 * view.zoom,
-    y: canvas.y + view.y + 14 * view.zoom,
-  };
+  const bed = await bedMiddle(page);
 
   const [tomato] = await added(page, 'plantings', () =>
     drag(page, paletteRow(page, 'Tomato'), bed),
@@ -110,17 +137,7 @@ test('links seedlings sown by click, by dragging to a cell, and by filling a row
   page,
 }) => {
   await open(page, 'fixture=nursery-with-seedlings&mode=nursery');
-  const canvas = (await page.locator('[data-canvas-ready="true"]').boundingBox())!;
-  // The fixture's tray, fitted to the canvas as computeFitView does, in inches.
-  const tray = { width: 7.3, height: 5.1, pitch: 1.1, border: 0.35 };
-  const fit = Math.min(canvas.width / tray.width, canvas.height / tray.height) * 0.85;
-  const scale = Math.min(100, fit);
-  const at = (row: number, col: number) => ({
-    x: canvas.x + (canvas.width - tray.width * fit) / 2 + (tray.border + col * tray.pitch) * scale,
-    y:
-      canvas.y + (canvas.height - tray.height * fit) / 2 + (tray.border + row * tray.pitch) * scale,
-  });
-  const cell = (row: number, col: number) => at(row + 0.5, col + 0.5);
+  const { at, cell } = await trayPoints(page);
 
   const tomato = paletteRow(page, 'Tomato');
   await tomato.click();
@@ -140,4 +157,61 @@ test('links seedlings sown by click, by dragging to a cell, and by filling a row
   );
   expect(basil).toMatchObject({ cultivarId: 'basil', row: 3, col: 1 });
   expect(basil).not.toHaveProperty('planEntryId');
+});
+
+test('links a plant dragged from the second of two sowings to that one', async ({ page }) => {
+  await open(page, 'fixture=garden-mixed');
+  const bed = await bedMiddle(page);
+  const basil = planRows(page, 'Basil');
+  await expect(basil).toHaveCount(2);
+
+  const [plant] = await added(page, 'plantings', () => drag(page, basil.nth(1), bed));
+  expect(plant).toMatchObject({ cultivarId: 'basil', parentId: 'struct-1', planEntryId: 'b2' });
+  await expect(basil.nth(1)).toContainText('1 planned in Raised Bed');
+});
+
+test('sows from a plan row armed by click, by Enter, and by Space', async ({ page }) => {
+  await open(page, 'fixture=nursery-with-seedlings&mode=nursery');
+  const { cell } = await trayPoints(page);
+  const tomato = planRows(page, 'Tomato').getByRole('button');
+  const sow = (col: number) =>
+    added(page, 'seedlings', () => page.mouse.click(cell(3, col).x, cell(3, col).y));
+
+  await tomato.click();
+  await expect(tomato).toHaveAttribute('aria-pressed', 'true');
+  expect(await sow(0)).toMatchObject([{ cultivarId: 'tomato', row: 3, col: 0, planEntryId: 't' }]);
+
+  // The second basil, so that it is the row's own entry that is linked.
+  const basil = planRows(page, 'Basil').nth(1).getByRole('button');
+  for (const [i, key] of ['Enter', 'Space'].entries()) {
+    await page.keyboard.press('Escape');
+    for (const row of [tomato, basil]) await expect(row).toHaveAttribute('aria-pressed', 'false');
+    await basil.focus();
+    await page.keyboard.press(key);
+    await expect(basil).toHaveAttribute('aria-pressed', 'true');
+    expect(await sow(i + 1)).toMatchObject([{ cultivarId: 'basil', planEntryId: 'b2' }]);
+  }
+});
+
+test('leaves the palette in reach of a long plan', async ({ page }) => {
+  const entries = Array.from({ length: 30 }, (_, i) => ({ ...ENTRIES[0], id: `t${i}` }));
+  const heightOf = async (locator: Locator) => (await locator.boundingBox())!.height;
+  for (const query of ['fixture=garden-mixed', 'fixture=nursery-with-seedlings&mode=nursery']) {
+    await page.setViewportSize({ width: 1280, height: 600 });
+    await open(page, query, entries);
+    const rows = planRows(page, 'Tomato');
+    await expect(rows).toHaveCount(30);
+    const palette = page.locator('[class*="_scrollArea_"]');
+    const editCollection = page.getByRole('button', { name: 'Edit Collection…' });
+    expect(await heightOf(page.getByRole('region', { name: 'Season plan' }))).toBeGreaterThan(100);
+    expect(await heightOf(palette)).toBeGreaterThan(100);
+    await expect(editCollection).toBeInViewport({ ratio: 1 });
+
+    // Too short for all of it at once, the palette scrolls as a whole.
+    await page.setViewportSize({ width: 1280, height: 420 });
+    await rows.last().scrollIntoViewIfNeeded();
+    await expect(rows.last()).toBeInViewport();
+    await editCollection.scrollIntoViewIfNeeded();
+    await expect(editCollection).toBeInViewport({ ratio: 1 });
+  }
 });

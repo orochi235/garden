@@ -1,6 +1,5 @@
 import {
   type Plan,
-  type PlanEntry,
   PlanFormatError,
   type PlannedEntry,
   planEntry,
@@ -8,8 +7,7 @@ import {
   toSchedule,
 } from '@eric/planner';
 import { useEffect, useMemo, useState } from 'react';
-import { findCultivar } from '../../model/collection';
-import { getSpecies } from '../../model/species';
+import { entryName } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -37,6 +35,11 @@ export function PlanScreen() {
   useEffect(() => {
     // Asked of the store, so a repeated effect doesn't make a second plan.
     if (!plan && usePlanStore.getState().plans.length === 0) usePlanStore.getState().createPlan();
+  }, [plan]);
+
+  useEffect(() => {
+    // The first plan shown has opened what was asked for. The next one opens as usual.
+    if (plan) useUiStore.setState({ planFocus: null });
   }, [plan]);
 
   return (
@@ -207,10 +210,11 @@ function PlanSettings({ plan }: { plan: Plan }) {
   const { climate } = plan;
   const [expanded, setExpanded] = useState(
     () =>
-      !climate.lastFrost &&
-      !climate.firstFrost &&
-      !climate.zone &&
-      climate.frostPattern === 'seasonal',
+      useUiStore.getState().planFocus === 'climate' ||
+      (!climate.lastFrost &&
+        !climate.firstFrost &&
+        !climate.zone &&
+        climate.frostPattern === 'seasonal'),
   );
 
   const summary = [
@@ -313,7 +317,7 @@ function WholeNumber({
 function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
   const collection = useGardenStore((s) => s.garden.collection);
   const { updateEntry, removeEntry } = usePlanStore.getState();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => useUiStore.getState().planFocus === 'crops');
   const today = todayIso();
 
   const planned: PlannedEntry[] = useMemo(
@@ -330,14 +334,16 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
     [plan, today],
   );
   const schedule = useMemo(() => toSchedule(planned), [planned]);
-  const plantsById = useMemo(() => {
-    // A cultivar that no longer exists is called by its species.
-    const nameOf = ({ cultivarId, cropId }: PlanEntry) =>
-      findCultivar(collection, cultivarId)?.name ?? getSpecies(cropId)?.name ?? cultivarId;
-    return new Map(
-      plan.entries.map((e) => [e.id, { id: e.id, cultivarId: e.cultivarId, label: nameOf(e) }]),
-    );
-  }, [plan.entries, collection]);
+  const plantsById = useMemo(
+    () =>
+      new Map(
+        plan.entries.map((e) => [
+          e.id,
+          { id: e.id, cultivarId: e.cultivarId, label: entryName(e, collection) },
+        ]),
+      ),
+    [plan.entries, collection],
+  );
 
   if (tab === 'Crops') {
     return (

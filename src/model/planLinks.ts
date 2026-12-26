@@ -1,5 +1,6 @@
 import { type Method, type Plan, type PlanEntry, timingFor } from '@eric/planner';
-import { findCultivar } from './collection';
+import { type Collection, findCultivar } from './collection';
+import { getSpecies } from './species';
 import { type Garden, type Planting, structureTypeLabel } from './types';
 
 /** A plant in a bed is planned until it has a planting date. */
@@ -56,6 +57,10 @@ export function entryMethod(entry: PlanEntry): Method | undefined {
   if (!crop) return entry.method;
   return entry.method && crop.methods[entry.method] ? entry.method : crop.defaultMethod;
 }
+
+/** What a view calls an entry's crop: its species, where the garden doesn't have the cultivar. */
+export const entryName = ({ cultivarId, cropId }: PlanEntry, collection?: Collection): string =>
+  findCultivar(collection, cultivarId)?.name ?? getSpecies(cropId)?.name ?? cultivarId;
 
 const isIndoors = (entry: PlanEntry) => entryMethod(entry) === 'indoors';
 

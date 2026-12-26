@@ -1,0 +1,169 @@
+.section {
+  flex-shrink: 0;
+  padding: 0 4px 8px 12px;
+}
+/* A long plan scrolls in its panel, and leaves most of the height to the palette below. */
+.section:has(.row + .row) {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 108px;
+  max-height: 40%;
+}
+
+/* This is over the lightest part of the background, where the palette's own colors are too faint. */
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 4px 4px 4px 0;
+}
+.heading {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--theme-menu-title, #ffffff);
+  text-align: left;
+  text-transform: uppercase;
+  cursor: pointer;
+  background: none;
+  border: none;
+  border-radius: 6px;
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 5px 3px;
+  color: rgba(255, 255, 255, 0.75);
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+}
+.panel[hidden] {
+  display: none;
+}
+.scroll {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.prompt {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  padding: 4px 8px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+/* Rows scroll out of sight behind this one. */
+.scroll:has(.row) + .prompt {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.promptText {
+  flex: 1 1 120px;
+}
+
+.button {
+  flex-shrink: 0;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  background: rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+}
+.button:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.rows {
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  margin: 0 4px;
+  border-radius: 8px;
+}
+.row:hover {
+  background: var(--theme-list-hover, rgba(255, 255, 255, 0.06));
+}
+.armed {
+  background: var(--theme-list-hover, rgba(255, 255, 255, 0.06));
+  outline: 2px solid var(--color-leaf);
+  outline-offset: -2px;
+}
+.main {
+  display: flex;
+  flex: 1;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  padding: 4px;
+  text-align: left;
+  cursor: grab;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 8px;
+}
+.main:active {
+  cursor: grabbing;
+}
+.unplaceable,
+.unplaceable:active {
+  /* In line with the rows that have an icon. */
+  padding-left: 42px;
+  cursor: default;
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+.heading:focus-visible,
+.button:focus-visible,
+.main:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+  outline-offset: -2px;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+.crop {
+  overflow: hidden;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.9);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.detail {
+  font-size: 11px;
+}
+.detail::first-letter {
+  text-transform: uppercase;
+}

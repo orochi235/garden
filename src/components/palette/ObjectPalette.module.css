@@ -1,10 +1,11 @@
 .palette {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  padding-top: var(--menu-height);
+  height: calc(100% - var(--menu-height));
+  margin-top: var(--menu-height);
   border-right: none;
-  overflow: hidden;
+  /* Scrolls only in a window too short for the least height of each part. */
+  overflow: hidden auto;
 }
 .search {
   padding: 8px 12px 8px 12px;
@@ -13,6 +14,8 @@
 }
 .scrollArea {
   flex: 1;
+  /* The plan above gives way before the palette gets shorter than this. */
+  min-height: 108px;
   overflow-y: scroll;
 }
 .searchInput {
