@@ -33,7 +33,8 @@ export function PropertiesPanel() {
   const unit = garden.displayUnit;
   const panel = useRef<HTMLDivElement>(null);
   const plantsLocked = useUiStore((s) => s.layerLocked.plantings);
-  const plants = useMemo(() => plantRefs(garden), [garden]);
+  const today = todayIso();
+  const plants = useMemo(() => plantRefs(garden, today), [garden, today]);
   /** The selected plant, or the plants in the selected bed. */
   const covered = useMemo(
     () => plants.filter((p) => selectedIds.includes(p.id) || selectedIds.includes(p.parentId)),

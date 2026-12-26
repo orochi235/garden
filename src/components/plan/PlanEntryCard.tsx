@@ -6,7 +6,7 @@ import { modalStyles } from '../modal/Modal';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
 import { formatDate } from '../schedule/scheduleViewModel';
-import { type EntryPatch, MethodField, OutdoorDate } from './EntryDateFields';
+import { type EntryPatch, MethodField, OutDate, OutdoorDate } from './EntryDateFields';
 import { describePlacements } from './jobText';
 import styles from './PlanScreen.module.css';
 
@@ -37,6 +37,9 @@ export function PlanEntryCard({
   const titleId = useId();
   const { entry, method, steps, flags } = planned;
   const outdoor = outdoorStep(planned);
+  const planted = placements
+    .filter((p) => p.stage === 'planted' || p.stage === 'finished')
+    .reduce((sum, p) => sum + p.plantIds.length, 0);
 
   return (
     <article className={styles.card} aria-labelledby={titleId}>
@@ -92,6 +95,18 @@ export function PlanEntryCard({
               {outdoor?.midpoint && <MidpointNote step={outdoor} />}
             </OutdoorDate>
           </li>
+          {planned.out && (
+            <li key="out" className={styles.step}>
+              <OutDate planned={planned} onChange={onChange} />
+              {planted > 0 && (
+                <span className={styles.midpoint}>
+                  {planted === 1
+                    ? 'The planted one keeps its own dates.'
+                    : `${planted} planted ones keep their own dates.`}
+                </span>
+              )}
+            </li>
+          )}
         </ul>
       )}
     </article>

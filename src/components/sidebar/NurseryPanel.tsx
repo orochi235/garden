@@ -3,6 +3,7 @@ import { plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { PlaceButton } from '../plan/PlaceDialog';
+import { todayIso } from '../schedule/calendar/calendarLayout';
 import { NextJobs } from './NextJobs';
 import { LockedNote, SelectedPlants, usePlantsName } from './PlantPlan';
 import styles from './PlantPlan.module.css';
@@ -14,7 +15,7 @@ export function NurseryPanel() {
   const selectedIds = useUiStore((s) => s.selectedIds);
   const currentTrayId = useUiStore((s) => s.currentTrayId);
   const seedlings = useMemo(
-    () => plantRefs(garden).filter((p) => p.stage === 'seedling'),
+    () => plantRefs(garden, todayIso()).filter((p) => p.stage === 'seedling'),
     [garden],
   );
   const selected = useMemo(

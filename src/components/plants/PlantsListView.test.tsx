@@ -117,11 +117,12 @@ describe('PlantsListView', () => {
     const inBed = { parentId: bed.id, x: 0, y: 0, cultivarId: cv.id };
     const planned = createPlanting(inBed);
     const planted = createPlanting({ ...inBed, plantedOn: '2027-05-04' });
+    const finished = createPlanting({ ...inBed, plantedOn: '2020-05-04', outOn: '2020-10-01' });
     useGardenStore.setState({
       garden: {
         ...garden,
         structures: [bed],
-        plantings: [planned, planted],
+        plantings: [planned, planted, finished],
         nursery: {
           trays: [
             {
@@ -149,13 +150,13 @@ describe('PlantsListView', () => {
         .getAllByRole('row')
         .slice(1)
         .map((tr) => within(tr).getAllByRole('cell')[5].textContent);
-    expect(stages()).toEqual(['Planned', 'Planted', 'Seedling']);
-    for (const stage of ['Planned', 'Planted', 'Seedling']) {
+    expect(stages()).toEqual(['Planned', 'Planted', 'Finished', 'Seedling']);
+    for (const stage of ['Planned', 'Planted', 'Finished', 'Seedling']) {
       await user.click(screen.getByRole('button', { name: stage }));
       expect(stages()).toEqual([stage]);
     }
     await user.click(screen.getByRole('button', { name: 'All' }));
-    expect(stages()).toHaveLength(3);
+    expect(stages()).toHaveLength(4);
 
     act(() =>
       useGardenStore.setState(({ garden }) => {

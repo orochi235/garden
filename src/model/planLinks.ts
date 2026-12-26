@@ -4,10 +4,10 @@ import { placeLabels } from './placeLabels';
 import { getSpecies } from './species';
 import type { Garden, Planting } from './types';
 
-/** A plant in a bed is planned until it has a planting date. */
-export type Stage = 'planned' | 'planted' | 'seedling';
+/** A plant in a bed is planned until it has a planting date, and finished once the day it comes out is here. */
+export type Stage = 'planned' | 'planted' | 'finished' | 'seedling';
 
-const STAGES: Stage[] = ['planned', 'planted', 'seedling'];
+const STAGES: Stage[] = ['planned', 'planted', 'finished', 'seedling'];
 
 export interface PlantRef {
   id: string;
@@ -21,17 +21,26 @@ export interface PlantRef {
   hardeningSince?: string;
 }
 
-export const plantingStage = (planting: Pick<Planting, 'plantedOn'>): Stage =>
-  planting.plantedOn ? 'planted' : 'planned';
+export function plantingStage(
+  { plantedOn, outOn }: Pick<Planting, 'plantedOn' | 'outOn'>,
+  today: string,
+): Stage {
+  if (!plantedOn) return 'planned';
+  return outOn && outOn <= today ? 'finished' : 'planted';
+}
+
+/** Whether a plant is still to go in the ground, so that there are jobs for it. */
+export const isToPlant = ({ stage }: Pick<PlantRef, 'stage'>) =>
+  stage === 'planned' || stage === 'seedling';
 
 /** Every planting, and every seedling that is in a tray. */
-export function plantRefs(garden: Garden): PlantRef[] {
+export function plantRefs(garden: Garden, today: string): PlantRef[] {
   return [
     ...garden.plantings.map(
       (p): PlantRef => ({
         id: p.id,
         cultivarId: p.cultivarId,
-        stage: plantingStage(p),
+        stage: plantingStage(p, today),
         parentId: p.parentId,
         planEntryId: p.planEntryId,
         label: p.label,
@@ -119,11 +128,15 @@ export interface Placement {
 
 /**
  * Where each entry's plants are, by entry id, with nothing for an entry that has none. Places are in
- * the order the garden holds beds, then zones, then trays. In one bed, planned comes before planted.
+ * the order the garden holds beds, then zones, then trays. In one bed, planned comes before planted, and that before finished.
  */
-export function placementsByEntry(garden: Garden, plan: Plan): Map<string, Placement[]> {
+export function placementsByEntry(
+  garden: Garden,
+  plan: Plan,
+  today: string,
+): Map<string, Placement[]> {
   const plantsIn = new Map<string, PlantRef[]>();
-  for (const plant of plantRefs(garden)) {
+  for (const plant of plantRefs(garden, today)) {
     const plants = plantsIn.get(plant.parentId);
     if (plants) plants.push(plant);
     else plantsIn.set(plant.parentId, [plant]);
@@ -152,9 +165,13 @@ export function placementsByEntry(garden: Garden, plan: Plan): Map<string, Place
  * Cultivars growing or planned here with no entry, each once. One this garden doesn't know is left
  * out, as there is no crop to plan it as.
  */
-export function unplanned(garden: Garden, plan: Plan): { cultivarId: string; cropId: string }[] {
+export function unplanned(
+  garden: Garden,
+  plan: Plan,
+  today: string,
+): { cultivarId: string; cropId: string }[] {
   const planned = new Set(plan.entries.map((e) => e.cultivarId));
-  const growing = new Set(plantRefs(garden).map((p) => p.cultivarId));
+  const growing = new Set(plantRefs(garden, today).map((p) => p.cultivarId));
   return [...growing].flatMap((cultivarId) => {
     const cultivar = planned.has(cultivarId)
       ? undefined

@@ -157,7 +157,7 @@ describe('plantOut', () => {
     const both = plan(DIRECT, INDOORS);
     const basil = (id: string, planEntryId?: string) => ({ id, cultivarId: 'basil', planEntryId });
     const places = () =>
-      [...placementsByEntry(store().garden, both)].map(([entryId, there]) => [
+      [...placementsByEntry(store().garden, both, TODAY)].map(([entryId, there]) => [
         entryId,
         there.map((p) => `${p.plantIds.length} ${p.stage}`),
       ]);

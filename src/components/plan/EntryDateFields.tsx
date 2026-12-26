@@ -3,21 +3,35 @@ import { type ReactNode, useEffect, useRef } from 'react';
 import { outdoorStep } from '../../model/placedPlantSchedule';
 import styles from './EntryDateFields.module.css';
 
-export type EntryPatch = Partial<Pick<PlanEntry, 'method' | 'outdoorDate' | 'orderedOn'>>;
+export type EntryPatch = Partial<
+  Pick<PlanEntry, 'method' | 'outdoorDate' | 'outDate' | 'orderedOn'>
+>;
 
 interface Props {
   planned: PlannedEntry;
   onChange: (patch: EntryPatch) => void;
 }
 
-/** How and when a plan entry's crop goes outdoors, to edit in a sidebar. */
-export function EntryDateFields({ planned, onChange }: Props) {
+/** How and when a plan entry's crop goes outdoors, and comes out, to edit in a sidebar. */
+export function EntryDateFields({
+  planned,
+  hasOut,
+  onChange,
+}: Props & {
+  /** Whether to have the day out of the ground, which plants already planted don't take. */
+  hasOut: boolean;
+}) {
   return (
     <div className={styles.fields}>
       <MethodField planned={planned} onChange={onChange} className={styles.field} />
       {planned.method && (
         <div className={styles.field}>
           <OutdoorDate planned={planned} onChange={onChange} />
+        </div>
+      )}
+      {hasOut && planned.out && (
+        <div className={styles.field}>
+          <OutDate planned={planned} onChange={onChange} />
         </div>
       )}
     </div>
@@ -76,6 +90,41 @@ export function OutdoorDate({ planned, onChange, children }: Props & { children?
           onClick={() => onChange({ outdoorDate: undefined })}
         >
           {hasIdealDate ? 'Reset to ideal date' : 'Clear date'}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** "Out of the ground about", as an estimate never reads like a fact. */
+export const outLabel = (isEstimate: boolean) =>
+  isEstimate ? 'Out of the ground about' : 'Out of the ground';
+
+/** The day the crop comes out of the ground, how it was counted, and a way back to the estimate. */
+export function OutDate({ planned, onChange }: Props) {
+  const { entry, out } = planned;
+  if (!out) return null;
+  return (
+    <>
+      <span>{outLabel(out.date !== undefined && !out.byHand)}</span>
+      <DateField
+        label="Out of the ground date"
+        value={out.date ?? ''}
+        onChange={(outDate) => onChange({ outDate })}
+      />
+      <span className={styles.basis}>{out.date ? out.basis : 'Stays until you say'}</span>
+      {out.ignored && (
+        <span className={styles.warning}>
+          Your date is no later than the day it goes in, so it isn’t used.
+        </span>
+      )}
+      {entry.outDate && (
+        <button
+          type="button"
+          className={styles.reset}
+          onClick={() => onChange({ outDate: undefined })}
+        >
+          {out.hasEstimate ? 'Reset to estimate' : 'Clear date'}
         </button>
       )}
     </>

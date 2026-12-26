@@ -1,7 +1,7 @@
 import type { Plan, PlanEntry, PlannedStep } from '@eric/planner';
 import type { Collection } from './collection';
 import { planPlant } from './placedPlantSchedule';
-import { entryFor, type PlantRef } from './planLinks';
+import { entryFor, isToPlant, type PlantRef } from './planLinks';
 
 export interface DueJob {
   /** Unique in a list, and the same between renders. */
@@ -44,7 +44,7 @@ interface Group {
 function groupPlants(plants: PlantRef[], plan: Plan): Map<string, Group> {
   const groups = new Map<string, Group>();
   for (const plant of plants) {
-    if (plant.stage === 'planted') continue;
+    if (!isToPlant(plant)) continue;
     const { cultivarId } = plant;
     const entry = entryFor(plant, plan);
     const key = entry ? `entry:${entry.id}` : `cultivar:${cultivarId}`;

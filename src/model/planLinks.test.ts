@@ -13,6 +13,8 @@ import {
 } from './planLinks';
 import { createGarden, createPlanting, createStructure, createZone, type Garden } from './types';
 
+const TODAY = '2027-06-01';
+
 const A: PlanEntry = {
   id: 'a',
   cultivarId: 'basil',
@@ -54,6 +56,8 @@ describe('plantRefs', () => {
     const at = { parentId: bed.id, x: 1, y: 1, cultivarId: 'basil' };
     const planned = createPlanting({ ...at, planEntryId: 'b', label: 'By the door' });
     const planted = createPlanting({ ...at, plantedOn: '2027-05-12' });
+    const toComeOut = createPlanting({ ...at, plantedOn: '2027-05-12', outOn: '2027-06-02' });
+    const finished = createPlanting({ ...at, plantedOn: '2027-05-12', outOn: TODAY });
     const plain = createSeedling({ cultivarId: 'basil', trayId: tray.id, planEntryId: 'a' });
     const named = {
       ...createSeedling({ cultivarId: 'basil', trayId: tray.id }),
@@ -63,14 +67,16 @@ describe('plantRefs', () => {
     const gone = createSeedling({ cultivarId: 'basil' });
     const garden = gardenOf({
       structures: [bed],
-      plantings: [planned, planted],
+      plantings: [planned, planted, toComeOut, finished],
       nursery: { trays: [tray], seedlings: [plain, named, gone] },
     });
     const inBed = { cultivarId: 'basil', parentId: bed.id };
     const inTray = { cultivarId: 'basil', parentId: tray.id, stage: 'seedling' };
-    expect(plantRefs(garden)).toEqual([
+    expect(plantRefs(garden, TODAY)).toEqual([
       { ...inBed, id: planned.id, stage: 'planned', planEntryId: 'b', label: 'By the door' },
       { ...inBed, id: planted.id, stage: 'planted', label: 'Basil' },
+      { ...inBed, id: toComeOut.id, stage: 'planted', label: 'Basil' },
+      { ...inBed, id: finished.id, stage: 'finished', label: 'Basil' },
       { ...inTray, id: plain.id, planEntryId: 'a' },
       { ...inTray, id: named.id, label: 'Gift', hardeningSince: '2027-04-27' },
     ]);
@@ -162,7 +168,7 @@ describe('placementsByEntry', () => {
 
     const ids = (plants: { id: string }[]) => plants.map((p) => p.id);
     const inBed = { parentId: bed.id, label: 'Raised Bed 2' };
-    const placements = placementsByEntry(garden, planOf(A, B, TOMATO));
+    const placements = placementsByEntry(garden, planOf(A, B, TOMATO), TODAY);
     expect([...placements.keys()].sort()).toEqual(['a', 'b']);
     expect(placements.get('a')).toEqual([
       { ...inBed, stage: 'planned', plantIds: ids(planned) },
@@ -183,7 +189,7 @@ it('names a place with no label by its kind', () => {
       createPlanting({ parentId: id, x: 1, y: 1, cultivarId: 'basil' }),
     ),
   });
-  const placements = placementsByEntry(garden, planOf(A)).get('a');
+  const placements = placementsByEntry(garden, planOf(A), TODAY).get('a');
   expect(placements?.map((p) => p.label)).toEqual(['Raised Bed', 'Zone']);
 });
 
@@ -196,7 +202,7 @@ it('tells places that share a name apart', () => {
       createPlanting({ parentId: id, x: 1, y: 1, cultivarId: 'basil' }),
     ),
   });
-  const placements = placementsByEntry(garden, planOf(A)).get('a');
+  const placements = placementsByEntry(garden, planOf(A), TODAY).get('a');
   expect(placements?.map((p) => p.label)).toEqual(['Small Pot 1', 'Small Pot 2']);
 });
 
@@ -218,7 +224,7 @@ describe('unplanned', () => {
       },
       collection: [{ ...roma, id: 'tomato.mine' }],
     });
-    expect(unplanned(garden, planOf(A))).toEqual([
+    expect(unplanned(garden, planOf(A), TODAY)).toEqual([
       { cultivarId: 'tomato.roma', cropId: 'tomato' },
       { cultivarId: 'tomato.mine', cropId: 'tomato' },
       { cultivarId: 'carrot', cropId: 'carrot' },

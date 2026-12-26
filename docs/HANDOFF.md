@@ -15,10 +15,39 @@ ask before the next one, since pushing deploys the site. Step 3 is being built.
 
 **Next:** he approved the design on 2026-12-26 ("approved"), having been told the build would follow the plan straight away.
 Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`. Plan: `docs/superpowers/plans/2026-12-26-garden-on-a-date.md`.
-The commits on `main` show which of its nine tasks are done.
+Built in one session, task by task, with a fresh reviewer at the end and no agent per task. Tasks 1, 3, and 4 are done; task 2
+is part done; 5 to 9 are not begun. `git log --oneline 0fb9642..` shows what has landed.
 
-Found while writing it: only about 36 of the 70 crops need harvest numbers. The others stay until the gardener says, or end at
-first frost.
+**Task 2, the harvest numbers,** is sourced by four agents, whose tables and quotes are in
+`.superpowers/sdd/2026-12-26-garden-on-a-date/evidence-*.md` (git-ignored, on this machine), with the brief beside them. Fruits,
+squash, and legumes, roots and alliums, and greens and herbs are finished. The other vegetables and flowers were still being
+sourced when this was written: if `evidence-vegetables-flowers.md` is missing or says "in progress", source that table again from
+the brief. None is checked or entered yet. The plan says to check three records from each against their pages first, and the whole table if one is wrong. Until then
+every crop with no `ends` reads as staying. Tests don't depend on the real numbers: `src/testing/knownEndings.ts` gives four crops
+fixed ones.
+
+Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
+
+- One bean record can't describe both kinds, so it takes the bush bean's numbers and is `picked`. Pole beans bear until frost, which
+  a gardener can say on the card.
+- Zucchini and summer squash end at first frost. No source says how long picking lasts.
+- Shallot sets and onion transplants take the middle of the sources' range (`idealIsMidpoint`), 91 and 105 days. The voting rule gave
+  shallots 75 on two sources, and made onion transplants slower than onion seed.
+- Celeriac, shallot, and bulb fennel have no sourced length of harvest, so they are lifted all at once, and go in `HARVEST_GAPS`.
+- Spinach, mustard, and bok choy started indoors take their number from seed less the 10 to 14 days they spend in trays, the way
+  Oklahoma State counts it. The sourced ones made transplants slower than seed.
+- Cilantro started indoors has no sourced number and goes in `HARVEST_GAPS`. So does arugula's length of harvest.
+- Watermelon's length of harvest comes from variety trials, the weakest number in the tables. Say so in its comment.
+
+**Decided while building it, and not yet told to him:**
+
+- Planted plants have a date of their own in the panel, separate from the sowing's. The sowing's shows only while some of the
+  selected plants, or seedlings, are still to go in.
+- A date that isn't used, because it is no later than the day the crop goes in, stays in the plan and says so.
+- The message after marking several crops finished gives only a count.
+
+**Working on it:** a script that runs the types and the named tests side by side on the fleet saved a lot of waiting: two
+`onto do` calls in the background, each logged to a file, then the failures printed from the logs.
 
 **Decided on 2026-12-26 for step 2,** ticking off orders and hardening off, and told to him. The rules are in
 `docs/behavior.md`, "Season plan":

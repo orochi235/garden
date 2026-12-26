@@ -3,7 +3,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import type { Collection } from '../../model/collection';
 import { type DueJob, dueJobs } from '../../model/dueJobs';
 import { schedulePlacedPlants } from '../../model/placedPlantSchedule';
-import { type PlantRef, plantName, plantRefs } from '../../model/planLinks';
+import { isToPlant, type PlantRef, plantName, plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -56,7 +56,7 @@ export function NextJobs({ scope, name }: Props) {
   const { collection } = garden;
 
   const { jobs, noIndoorTiming } = useMemo(
-    () => dueJobs(scope, plantRefs(garden), plan, today, collection),
+    () => dueJobs(scope, plantRefs(garden, today), plan, today, collection),
     [scope, garden, plan, today, collection],
   );
   const notes = useMemo(
@@ -64,7 +64,7 @@ export function NextJobs({ scope, name }: Props) {
     [jobs, plan, today, collection],
   );
   const shown = jobs.slice(0, MOST_SHOWN);
-  const waiting = scope.filter((p) => p.stage !== 'planted');
+  const waiting = scope.filter(isToPlant);
   const needsFrosts = waiting.length > 0 && needsFrostDates(plan.climate);
   const undated = undatedCrops(waiting, noIndoorTiming, plan, today, collection);
   const nameOf = (cultivarId: string, planEntryId?: string) =>

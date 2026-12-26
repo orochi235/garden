@@ -1,12 +1,14 @@
 import type { Plan } from '@eric/planner';
 import { useRef } from 'react';
 import { findCultivar } from '../../model/collection';
+import { timeFor } from '../../model/groundTime';
 import { planPlant } from '../../model/placedPlantSchedule';
-import { entryFor, type PlantRef, plantName, plantRefs } from '../../model/planLinks';
+import { entryFor, isToPlant, type PlantRef, plantName, plantRefs } from '../../model/planLinks';
+import type { Planting } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
-import { EntryDateFields } from '../plan/EntryDateFields';
+import { EntryDateFields, outLabel } from '../plan/EntryDateFields';
 import { sowingNames } from '../plan/jobText';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
@@ -49,6 +51,7 @@ export function SelectedPlants({
         ) : (
           <div className={styles.section}>
             <Planted plants={plants} />
+            <Out plants={plants} />
             <Hardening plants={plants} />
           </div>
         ))}
@@ -65,6 +68,7 @@ export function PlantPlan({ plants }: { plants: PlantRef[] }) {
     <section ref={section} className={styles.section} aria-label="Plan" tabIndex={-1}>
       {plan && <PlannedAs plan={plan} plants={plants} onAdded={() => section.current?.focus()} />}
       <Planted plants={plants} />
+      <Out plants={plants} />
       <Hardening plants={plants} />
     </section>
   );
@@ -119,7 +123,7 @@ function PlannedAs({
   const planned =
     entry &&
     planPlant({ id: entry.id, cultivarId, stage: 'planned' }, entry, plan, today, collection);
-  const hasOthers = plantRefs(garden).some(
+  const hasOthers = plantRefs(garden, today).some(
     (p) => p.cultivarId === cultivarId && !ids.includes(p.id) && entryFor(p, plan) === entry,
   );
   return (
@@ -150,6 +154,7 @@ function PlannedAs({
           <EntryDateFields
             key={entry.id}
             planned={planned}
+            hasOut={plants.some(isToPlant)}
             onChange={(patch) => updateEntry(plan.id, entry.id, patch)}
           />
           {hasOthers && planned.method && <p className={styles.note}>Changes the whole sowing</p>}
@@ -187,6 +192,92 @@ function Planted({ plants }: { plants: PlantRef[] }) {
       locked={locked}
       onMark={markPlanted}
     />
+  );
+}
+
+/**
+ * When some planted plants come out of the ground, by their own dates or the estimate, with a button
+ * to say that they have. Nothing, for plants not planted.
+ */
+function Out({ plants }: { plants: PlantRef[] }) {
+  // Without a count, as the message has its own.
+  const name = usePlantsName(plants.slice(0, 1));
+  const garden = useGardenStore((s) => s.garden);
+  const markOut = useGardenStore((s) => s.markOut);
+  const plan = useCurrentPlan();
+  const locked = usePlantsLocked(plants);
+  const button = useRef<HTMLButtonElement>(null);
+  const today = todayIso();
+  const wanted = new Set(plants.map((p) => p.id));
+  const planted = garden.plantings.filter((p) => wanted.has(p.id) && p.plantedOn);
+  if (planted.length === 0) return null;
+
+  const ids = planted.map((p) => p.id);
+  const outs = planted.map((p) => {
+    const { to, estimated, basis } = timeFor(p, plan, today, garden.collection);
+    return { date: p.outOn ?? to ?? '', estimated, basis };
+  });
+  const [first] = outs;
+  const isSame = outs.every((o) => o.date === first.date && o.estimated === first.estimated);
+  const isFinished = (p: Planting) => p.outOn !== undefined && p.outOn <= today;
+  const growing = planted.filter((p) => !isFinished(p)).map((p) => p.id);
+  const finished = planted.filter(isFinished).map((p) => p.id);
+  const canReset = planted.some((p) => p.outOn);
+  const hasEstimate = planted.every(
+    (p) => timeFor({ ...p, outOn: undefined }, plan, today, garden.collection).to,
+  );
+  const some = growing.length > 0 && finished.length > 0;
+
+  function finish() {
+    markOut(growing, today);
+    const text = `${growing.length} finished${ofOneCultivar(plants) ? `: ${name}` : ''}`;
+    useUiStore.getState().setNotice({ text, plantIds: growing });
+  }
+  return (
+    <>
+      <div className={styles.row}>
+        <span>
+          {some
+            ? `${finished.length} of ${planted.length} finished`
+            : outLabel(isSame && first.estimated)}
+        </span>
+        <FinishedDateField
+          key={ids.join()}
+          label="Day these come out of the ground"
+          value={isSame ? first.date : ''}
+          disabled={locked}
+          onChange={(day) => markOut(ids, day)}
+        />
+      </div>
+      {isSame && !canReset && (
+        <p className={styles.note}>{first.date ? first.basis : 'Stays until you say'}</p>
+      )}
+      <div className={styles.actions}>
+        {/* One button for both, so that the focus stays on it as it changes. */}
+        <button
+          ref={button}
+          type="button"
+          className={f.actionButton}
+          disabled={locked}
+          onClick={growing.length > 0 ? finish : () => markOut(ids, null)}
+        >
+          {growing.length > 0 ? 'Mark as finished' : 'Mark as not finished'}
+        </button>
+        {canReset && growing.length > 0 && (
+          <button
+            type="button"
+            className={f.actionButton}
+            disabled={locked}
+            onClick={() => {
+              button.current?.focus();
+              markOut(some ? finished : ids, null);
+            }}
+          >
+            {some ? 'Mark as not finished' : hasEstimate ? 'Reset to estimate' : 'Clear date'}
+          </button>
+        )}
+      </div>
+    </>
   );
 }
 

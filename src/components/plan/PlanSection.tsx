@@ -109,10 +109,10 @@ function PlanBody({
   const { collection } = garden;
   const today = todayIso();
 
-  const placements = useMemo(() => placementsByEntry(garden, plan), [garden, plan]);
-  const missing = useMemo(() => unplanned(garden, plan), [garden, plan]);
+  const placements = useMemo(() => placementsByEntry(garden, plan, today), [garden, plan, today]);
+  const missing = useMemo(() => unplanned(garden, plan, today), [garden, plan, today]);
   const jobs = useMemo(
-    () => jobTexts(plan, plantRefs(garden), today, collection),
+    () => jobTexts(plan, plantRefs(garden, today), today, collection),
     [plan, garden, today, collection],
   );
   const entries =

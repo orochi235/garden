@@ -3,6 +3,7 @@ import { getCultivar } from '../../model/cultivars';
 import { plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
+import { todayIso } from '../schedule/calendar/calendarLayout';
 import { SelectedPlants } from './PlantPlan';
 import f from './PropertiesPanel.module.css';
 import s from './SelectionPanel.module.css';
@@ -24,7 +25,8 @@ export function SelectionPanel() {
   const selectedIds = useUiStore((u) => u.selectedIds);
   const select = useUiStore((u) => u.select);
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const plants = useMemo(() => plantRefs(garden), [garden]);
+  const today = todayIso();
+  const plants = useMemo(() => plantRefs(garden, today), [garden, today]);
   const selectedPlants = plants.filter((p) => selectedSet.has(p.id));
   // Those in a selected bed count too.
   const covered = useMemo(

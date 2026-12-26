@@ -138,8 +138,8 @@ describe('dueJobs', () => {
     ]);
   });
 
-  it('asks nothing for a planted plant', () => {
-    const planted = plants(3, 'planted');
+  it.each(['planted', 'finished'] as const)('asks nothing for a %s plant', (stage) => {
+    const planted = plants(3, stage);
     expect(dueJobs(planted, planted, PLAN, TODAY)).toEqual({ jobs: [], noIndoorTiming: [] });
 
     const all = [...planted, ...plants(2, 'planned')];

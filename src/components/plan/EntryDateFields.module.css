@@ -1,3 +1,9 @@
+.basis {
+  color: var(--color-text-muted);
+}
+.warning {
+  color: var(--color-danger-text);
+}
 .fields {
   display: flex;
   flex-direction: column;
@@ -20,6 +26,11 @@
   flex: 0 0 124px;
 }
 
+/* On a line of its own, under the name and the date. */
+.field > .basis,
+.field > .warning {
+  flex: 1 0 100%;
+}
 .date {
   font-variant-numeric: tabular-nums;
 }

@@ -351,7 +351,7 @@ function PlanContents({
       ),
     [plan.entries, collection],
   );
-  const placements = useMemo(() => placementsByEntry(garden, plan), [garden, plan]);
+  const placements = useMemo(() => placementsByEntry(garden, plan, today), [garden, plan, today]);
   // Only for cultivars sown more than once.
   const sowings = useMemo(() => {
     const cultivarIds = plan.entries.map((e) => e.cultivarId);

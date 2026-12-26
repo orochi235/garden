@@ -5,6 +5,7 @@ import { instantiatePreset, TRAY_CATALOG } from '../model/trayCatalog';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { CloseButton, useEscapeLayer } from './modal/Modal';
+import { todayIso } from './schedule/calendar/calendarLayout';
 import { ScheduleModal } from './schedule/ScheduleModal';
 import type { ScheduleTab } from './schedule/ScheduleView';
 import { ScheduleView } from './schedule/ScheduleView';
@@ -27,7 +28,7 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
   // Not a selector: one that returns a new array each time loops `useSyncExternalStore`.
   const garden = useGardenStore((s) => s.garden);
   const trayPlants = useMemo(
-    () => plantRefs(garden).filter((p) => p.parentId === currentTrayId),
+    () => plantRefs(garden, todayIso()).filter((p) => p.parentId === currentTrayId),
     [garden, currentTrayId],
   );
   const rootRef = useRef<HTMLDivElement | null>(null);

@@ -128,7 +128,7 @@ describe('ticking a job off', () => {
     const since = () =>
       useGardenStore.getState().garden.nursery.seedlings.map((s) => s.hardeningSince);
     // All but the last are asked about.
-    show(plantRefs(useGardenStore.getState().garden).slice(0, 3), '2027-04-27');
+    show(plantRefs(useGardenStore.getState().garden, '2027-04-27').slice(0, 3), '2027-04-27');
     await tick('Harden off: Tomato, Roma (2)');
     expect(since()).toEqual(['2027-04-20', '2027-04-27', '2027-04-27', undefined]);
     expect(notice()).toEqual({

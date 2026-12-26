@@ -113,7 +113,7 @@ function useSeedlings(request: PlaceRequest): PlantRef[] {
   const garden = useGardenStore((s) => s.garden);
   return useMemo(() => {
     const ids = new Set(request.kind === 'plant-out' ? request.seedlingIds : []);
-    return plantRefs(garden).filter((p) => p.stage === 'seedling' && ids.has(p.id));
+    return plantRefs(garden, todayIso()).filter((p) => p.stage === 'seedling' && ids.has(p.id));
   }, [garden, request]);
 }
 
@@ -135,7 +135,8 @@ function useUsualCount(kind: PlaceRequest['kind'], planEntryId: string | undefin
   const garden = useGardenStore((s) => s.garden);
   const plan = useCurrentPlan();
   return useMemo(() => {
-    const placements = (plan && placementsByEntry(garden, plan).get(planEntryId ?? '')) ?? [];
+    const placements =
+      (plan && placementsByEntry(garden, plan, todayIso()).get(planEntryId ?? '')) ?? [];
     const count = (stage: Stage) =>
       placements.reduce((sum, p) => sum + (p.stage === stage ? p.plantIds.length : 0), 0);
     const extraSeedlings = count('seedling') - count('planned');

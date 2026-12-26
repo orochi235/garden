@@ -1,5 +1,6 @@
-import { CROP_TIMING, type CropTiming, createPlan, type Plan, type PlanEntry } from '@eric/planner';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createPlan, type Plan, type PlanEntry } from '@eric/planner';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { withKnownEndings } from '../testing/knownEndings';
 import {
   type GroundTime,
   groundTimes,
@@ -13,28 +14,8 @@ import * as schedule from './placedPlantSchedule';
 import { createGarden, createPlanting } from './types';
 
 const TODAY = '2027-01-01';
-const days = (ideal: number) => ({ min: ideal, ideal, max: ideal });
-
-// Its own endings, so that better sources for the real ones change nothing here.
-const real: Record<string, CropTiming> = {};
-beforeEach(() => {
-  const give = (id: string, ending: Partial<CropTiming>) => {
-    real[id] = CROP_TIMING[id];
-    CROP_TIMING[id] = { ...real[id], ...ending };
-  };
-  const { direct } = CROP_TIMING.peas.methods;
-  if (!direct) throw new Error('Peas are sown outdoors.');
-  give('peas', {
-    ends: 'picked',
-    methods: { direct: { ...direct, picking: { first: days(63), lasts: days(14) } } },
-  });
-  give('tomato', { ends: 'frost' });
-  give('kale', { ends: 'stays' });
-});
-afterEach(() => {
-  Object.assign(CROP_TIMING, real);
-  vi.restoreAllMocks();
-});
+withKnownEndings();
+afterEach(() => vi.restoreAllMocks());
 
 function planWith(entries: PlanEntry[] = [], year = 2027): Plan {
   const plan = createPlan({ id: 'p', name: 'plan', year });

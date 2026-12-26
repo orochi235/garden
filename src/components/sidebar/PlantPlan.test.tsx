@@ -8,7 +8,11 @@ import { createPlanting, createStructure, type Planting } from '../../model/type
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
-import { PlantPlan } from './PlantPlan';
+import { withKnownEndings } from '../../testing/knownEndings';
+import { todayIso } from '../schedule/calendar/calendarLayout';
+import { PlantPlan, SelectedPlants } from './PlantPlan';
+
+withKnownEndings();
 
 const FROSTS: Climate = { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' };
 const TOMATO: PlanEntry = { id: 't1', cultivarId: 'tomato', cropId: 'tomato' };
@@ -59,7 +63,10 @@ function setGarden(...tomatoes: Partial<Planting>[]) {
 
 /** The panel for some of the plants, by position, as the garden has them now. */
 function Panel({ which }: { which: number[] }) {
-  const refs = plantRefs(useGardenStore((s) => s.garden));
+  const refs = plantRefs(
+    useGardenStore((s) => s.garden),
+    todayIso(),
+  );
   return <PlantPlan plants={which.map((i) => refs[i])} />;
 }
 function show(...which: number[]) {
@@ -363,5 +370,127 @@ describe('planted', () => {
     expect((button('Mark as planted') as HTMLButtonElement).disabled).toBe(true);
     expect(menu().disabled).toBe(true);
     expect(screen.getByText('The plants layer is locked.')).toBeDefined();
+  });
+});
+
+describe('out of the ground', () => {
+  const PEAS: PlanEntry = { id: 'p1', cultivarId: 'peas', cropId: 'peas' };
+  const KALE: PlanEntry = { id: 'k', cultivarId: 'kale', cropId: 'kale' };
+  const planned = () => screen.getByLabelText<HTMLInputElement>('Out of the ground date');
+  const own = () => screen.getByLabelText<HTMLInputElement>('Day these come out of the ground');
+  const outs = () => garden().plantings.map((p) => p.outOn);
+  const undo = () => act(() => useGardenStore.getState().undo());
+
+  it("shows a planned plant's estimate, and changes it for the sowing", async () => {
+    setPlan([PEAS]);
+    setGarden({ cultivarId: 'peas' });
+    const user = show(0);
+    expect(planned().value).toBe('2027-06-08');
+    expect(screen.getByText('Out of the ground about')).toBeDefined();
+    expect(screen.getByText('11 weeks after sowing')).toBeDefined();
+    missing('Reset to estimate');
+    fireEvent.change(planned(), { target: { value: '2027-06-01' } });
+    expect(entries()[0].outDate).toBe('2027-06-01');
+    expect(screen.queryByText('Out of the ground about')).toBeNull();
+    await user.click(button('Reset to estimate'));
+    expect(entries()[0]).not.toHaveProperty('outDate');
+    expect(planned().value).toBe('2027-06-08');
+  });
+
+  it('says when a date is too early to be used', () => {
+    setPlan([{ ...PEAS, outDate: '2027-03-01' }]);
+    setGarden({ cultivarId: 'peas' });
+    show(0);
+    expect(planned().value).toBe('2027-06-08');
+    expect(screen.getByText(/isn’t used/)).toBeDefined();
+    expect(button('Reset to estimate')).toBeDefined();
+  });
+
+  it('has no date for a crop that stays, and clears one set by hand', async () => {
+    setPlan([KALE]);
+    setGarden({ cultivarId: 'kale' });
+    const user = show(0);
+    expect(planned().value).toBe('');
+    expect(screen.getByText('Stays until you say')).toBeDefined();
+    fireEvent.change(planned(), { target: { value: '2027-11-01' } });
+    await user.click(button('Clear date'));
+    expect(planned().value).toBe('');
+  });
+
+  it('marks planted plants finished, says so, and takes it back', async () => {
+    setPlan([PEAS]);
+    setGarden(
+      { cultivarId: 'peas', plantedOn: '2027-04-01' },
+      { cultivarId: 'peas', plantedOn: '2027-04-01' },
+    );
+    const user = show(0, 1);
+    // The entry's date is no longer theirs.
+    expect(screen.queryByLabelText('Out of the ground date')).toBeNull();
+    expect(own().value).toBe('2027-06-17');
+    await user.click(button('Mark as finished'));
+    expect(outs()).toEqual(['2027-05-06', '2027-05-06']);
+    expect(useUiStore.getState().notice).toMatchObject({
+      text: '2 finished: Peas',
+      plantIds: garden().plantings.map((p) => p.id),
+    });
+    expect(document.activeElement).toBe(button('Mark as not finished'));
+    missing('Reset to estimate');
+    await user.click(button('Mark as not finished'));
+    expect(outs()).toEqual([undefined, undefined]);
+    undo();
+    undo();
+    expect(outs()).toEqual([undefined, undefined]);
+    expect(useGardenStore.getState().canUndo()).toBe(false);
+  });
+
+  it('names no crop when several are marked finished at once', async () => {
+    setGarden({ cultivarId: 'peas', plantedOn: '2027-04-01' }, { plantedOn: '2027-04-01' });
+    const refs = plantRefs(garden(), todayIso()).slice(0, 2);
+    render(<SelectedPlants plants={refs} />);
+    await userEvent.click(button('Mark as finished'));
+    expect(useUiStore.getState().notice?.text).toBe('2 finished');
+  });
+
+  it('takes a day ahead, and goes back to the estimate', async () => {
+    setPlan([PEAS]);
+    setGarden({ cultivarId: 'peas', plantedOn: '2027-04-01' });
+    const user = show(0);
+    fireEvent.pointerDown(own());
+    fireEvent.input(own(), { target: { value: '2027-07-01' } });
+    fireEvent.change(own());
+    expect(outs()).toEqual(['2027-07-01']);
+    // It is still growing.
+    expect(button('Mark as finished')).toBeDefined();
+    await user.click(button('Reset to estimate'));
+    expect(outs()).toEqual([undefined]);
+    expect(own().value).toBe('2027-06-17');
+  });
+
+  it('leaves the date alone where it is before the planting', () => {
+    setGarden({ plantedOn: '2027-04-01', outOn: '2027-05-01' });
+    show(0);
+    fireEvent.pointerDown(own());
+    fireEvent.input(own(), { target: { value: '2027-03-01' } });
+    fireEvent.change(own());
+    expect(outs()).toEqual(['2027-05-01']);
+  });
+
+  it('has both controls when only some are finished, each for its own', async () => {
+    setGarden({ plantedOn: '2027-04-01', outOn: '2027-05-01' }, { plantedOn: '2027-04-01' });
+    const user = show(0, 1);
+    expect(screen.getByText('1 of 2 finished')).toBeDefined();
+    await user.click(button('Mark as not finished'));
+    expect(outs()).toEqual([undefined, undefined]);
+    undo();
+    await user.click(button('Mark as finished'));
+    expect(outs()).toEqual(['2027-05-01', '2027-05-06']);
+  });
+
+  it('is disabled while the plants layer is locked', () => {
+    setGarden({ plantedOn: '2027-04-01' });
+    useUiStore.getState().setLayerLocked('plantings', true);
+    show(0);
+    expect(button('Mark as finished')).toHaveProperty('disabled', true);
+    expect(own().disabled).toBe(true);
   });
 });

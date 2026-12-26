@@ -130,11 +130,21 @@ describe("a plan entry's day out of the ground", () => {
     ).out;
 
   it('is the estimate, from its outdoor date', () => {
-    expect(plan()).toEqual({ date: '2027-06-08', basis: '11 weeks after sowing', byHand: false });
+    expect(plan()).toEqual({
+      date: '2027-06-08',
+      basis: '11 weeks after sowing',
+      byHand: false,
+      hasEstimate: true,
+    });
   });
 
   it('is the date set by hand, where that is after it goes in', () => {
-    expect(plan('2027-06-01')).toEqual({ date: '2027-06-01', basis: 'your date', byHand: true });
+    expect(plan('2027-06-01')).toEqual({
+      date: '2027-06-01',
+      basis: 'your date',
+      byHand: true,
+      hasEstimate: true,
+    });
   });
 
   it.each(['2027-03-23', '2027-02-01'])('is the estimate where %s is no later than that', (day) => {
@@ -142,7 +152,8 @@ describe("a plan entry's day out of the ground", () => {
   });
 
   it('has no date for a crop that stays', () => {
-    expect(plan(undefined, mint)).toEqual({ byHand: false });
+    expect(plan(undefined, mint)).toEqual({ byHand: false, hasEstimate: false });
+    expect(plan('2027-06-01', mint)).toMatchObject({ byHand: true, hasEstimate: false });
   });
 
   it('is absent with no outdoor date to count from', () => {

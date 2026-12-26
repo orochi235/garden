@@ -37,7 +37,7 @@ function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): 
 
 /** Each plant's next job by plant id, worked out once for plants that are alike. */
 function nextActions(garden: Garden, plan: Plan, today: string): Map<string, DueJob | null> {
-  const all = plantRefs(garden);
+  const all = plantRefs(garden, today);
   const alike = new Map<string, DueJob | null>();
   return new Map(
     all.map((plant) => {
@@ -75,7 +75,7 @@ export function buildPlantRows(
       variety: cv?.variety ?? null,
       category: cv?.category ?? null,
       location: labels.get(p.parentId) ?? '—',
-      stage: plantingStage(p),
+      stage: plantingStage(p, today),
       hardening: false,
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,

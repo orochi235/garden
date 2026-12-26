@@ -4,14 +4,17 @@ import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createSeedling, createTray } from '../../model/nursery';
-import { createPlanting, createStructure } from '../../model/types';
+import { createPlanting, createStructure, type Garden } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
+import { withKnownEndings } from '../../testing/knownEndings';
 import { PlanScreen } from './PlanScreen';
 
 const files = vi.hoisted(() => ({ openPlanFile: vi.fn(), downloadPlan: vi.fn() }));
 vi.mock('../../utils/planFile', () => files);
+
+withKnownEndings();
 
 const FROSTS: Climate = { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14', zone: '6b' };
 
@@ -63,7 +66,8 @@ const card = (name: string) => screen.getByRole('article', { name });
 const rows = (name: string) =>
   within(card(name))
     .getAllByRole('listitem')
-    .map((row) => row.textContent);
+    .map((row) => row.textContent)
+    .filter((text) => !text?.startsWith('Out of the ground'));
 const dateInput = (name: string, label = 'Transplant outdoors date') =>
   within(card(name)).getByLabelText<HTMLInputElement>(label);
 const choose = (input: HTMLInputElement, value: string) =>
@@ -372,6 +376,59 @@ describe('the outdoor date', () => {
     setup({ crops: ['tomato.roma'] });
     choose(dateInput(TOMATO), '0202-05-07');
     expect(current().entries[0].outdoorDate).toBeUndefined();
+  });
+});
+
+describe('the day out of the ground', () => {
+  const out = (name: string) => dateInput(name, 'Out of the ground date');
+  const outRow = (name: string) => out(name).closest('li')?.textContent;
+
+  it('is an estimate, until a date is set by hand', async () => {
+    const { user } = setup({ crops: ['peas'] });
+    expect(out('Peas').value).toBe('2027-06-08');
+    expect(outRow('Peas')).toBe('Out of the ground about11 weeks after sowing');
+    choose(out('Peas'), '2027-06-01');
+    expect(outRow('Peas')).toBe('Out of the groundyour dateReset to estimate');
+    // The estimate follows the day it goes in.
+    await user.click(screen.getByRole('button', { name: 'Reset to estimate' }));
+    choose(dateInput('Peas', 'Sow outdoors date'), '2027-03-30');
+    expect(out('Peas').value).toBe('2027-06-15');
+  });
+
+  it('says that a crop stays, and that a date is too early', () => {
+    setup({ crops: ['kale', 'peas'] });
+    expect(outRow('Kale')).toBe('Out of the groundStays until you say');
+    choose(out('Peas'), '2027-02-01');
+    // The field keeps what is typed until it is left.
+    fireEvent.blur(out('Peas'));
+    expect(out('Peas').value).toBe('2027-06-08');
+    expect(outRow('Peas')).toContain('so it isn’t used');
+  });
+
+  it('is absent with no date to count from, and left out of a copy to a new year', async () => {
+    const { user } = setup({ crops: ['peas'] });
+    choose(out('Peas'), '2027-06-01');
+    await user.click(screen.getByRole('button', { name: 'Copy to a new year' }));
+    expect(current().entries[0]).not.toHaveProperty('outDate');
+    act(() => store().updatePlan(current().id, { climate: EMPTY_CLIMATE }));
+    expect(within(card('Peas')).queryByLabelText('Out of the ground date')).toBeNull();
+  });
+
+  it('says how many plants have dates of their own', () => {
+    setup({ crops: ['peas'] });
+    const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    const at = { parentId: bed.id, y: 1, cultivarId: 'peas' };
+    const planted = createPlanting({ ...at, x: 1, plantedOn: '2026-12-01' });
+    const finished = createPlanting({ ...at, x: 2, plantedOn: '2026-12-01', outOn: '2026-12-31' });
+    const garden = { ...blankGarden(), structures: [bed] };
+    const load = (...plantings: Garden['plantings']) =>
+      act(() => useGardenStore.getState().loadGarden({ ...garden, plantings }));
+    load(createPlanting({ ...at, x: 3 }));
+    expect(outRow('Peas')).not.toContain('own dates');
+    load(planted);
+    expect(outRow('Peas')).toContain('The planted one keeps its own dates.');
+    load(planted, finished);
+    expect(outRow('Peas')).toContain('2 planted ones keep their own dates.');
   });
 });
 

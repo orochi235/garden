@@ -8,6 +8,7 @@ import { useUiStore } from '../../store/uiStore';
 import { type Segment, Segmented } from '../controls/Segmented';
 import { useEscapeLayer } from '../modal/Modal';
 import { whenText } from '../plan/jobText';
+import { todayIso } from '../schedule/calendar/calendarLayout';
 import { ScheduleNotes } from '../schedule/ScheduleNotes';
 import { formatDate } from '../schedule/scheduleViewModel';
 import { usePlacedSchedule } from '../schedule/usePlacedSchedule';
@@ -28,13 +29,14 @@ const fixed2 = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(
 const STAGE_LABELS: Record<Stage, string> = {
   planned: 'Planned',
   planted: 'Planted',
+  finished: 'Finished',
   seedling: 'Seedling',
 };
 const stageText = ({ stage, hardening }: PlantRow) =>
   hardening ? `${STAGE_LABELS[stage]}, hardening off` : STAGE_LABELS[stage];
 const STAGE_FILTERS: Segment<'all' | Stage>[] = [
   { value: 'all', label: 'All' },
-  ...(['planned', 'planted', 'seedling'] as const).map((value) => ({
+  ...(['planned', 'planted', 'finished', 'seedling'] as const).map((value) => ({
     value,
     label: STAGE_LABELS[value],
   })),
@@ -186,7 +188,7 @@ export function PlantsListView() {
   const garden = useGardenStore((s) => s.garden);
   const selectedIds = useUiStore((s) => s.selectedIds);
 
-  const plants = useMemo(() => plantRefs(garden), [garden]);
+  const plants = useMemo(() => plantRefs(garden, todayIso()), [garden]);
   const { schedule, notes, plan, today } = usePlacedSchedule(plants);
 
   const rows: PlantRow[] = useMemo(

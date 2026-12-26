@@ -1,3 +1,4 @@
+import { todayIso } from '../../components/schedule/calendar/calendarLayout';
 import { plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
@@ -12,7 +13,7 @@ import { zoomToTray } from './resetView';
 export function showPlants(ids: string[], { refit = true } = {}): void {
   const { garden } = useGardenStore.getState();
   const wanted = new Set(ids);
-  const plants = plantRefs(garden).filter((p) => wanted.has(p.id));
+  const plants = plantRefs(garden, todayIso()).filter((p) => wanted.has(p.id));
   const plantings = plants.filter((p) => p.stage !== 'seedling');
   const ui = useUiStore.getState();
   if (plantings.length > 0) {

@@ -7,6 +7,7 @@ export interface OutOfGround {
   date?: string; // absent for a crop that stays, or that nothing says the end of
   basis?: string; // how the date was counted
   byHand: boolean;
+  hasEstimate: boolean; // false leaves nothing to return to without a date by hand
   ignored?: true; // the entry has a date by hand, but no later than the day the crop goes in
 }
 
@@ -53,9 +54,11 @@ export function outOfGround(
   climate: Climate,
   outDate: string | undefined,
 ): OutOfGround {
+  const estimate = estimateOut(crop, method, from, climate);
+  const hasEstimate = estimate !== undefined;
   if (outDate !== undefined && outDate > from) {
-    return { date: outDate, basis: 'your date', byHand: true };
+    return { date: outDate, basis: 'your date', byHand: true, hasEstimate };
   }
-  const estimate = { ...estimateOut(crop, method, from, climate), byHand: false };
-  return outDate === undefined ? estimate : { ...estimate, ignored: true };
+  const out = { ...estimate, byHand: false, hasEstimate };
+  return outDate === undefined ? out : { ...out, ignored: true };
 }
