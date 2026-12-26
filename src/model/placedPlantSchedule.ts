@@ -1,6 +1,8 @@
 import {
   type EntryFlag,
   type Plan,
+  type PlanEntry,
+  type PlannedEntry,
   planEntry,
   type Schedule,
   type TimingLookup,
@@ -17,9 +19,40 @@ const indoorTimingFor: TimingLookup = (cropId, cultivarId) => {
 };
 
 /**
+ * One plant's steps, under its own id: by the date and method of its plan entry, if it has one, except
+ * that a seedling is always started indoors. Nothing if the cultivar is unknown and has no entry.
+ */
+export function planPlant(
+  { id, cultivarId, stage }: { id: string; cultivarId: string; stage: Stage },
+  entry: PlanEntry | undefined,
+  plan: Plan,
+  today: string,
+  collection?: Collection,
+): PlannedEntry | undefined {
+  const cropId = findCultivar(collection, cultivarId)?.speciesId ?? entry?.cropId;
+  if (!cropId) return undefined;
+  const indoors = stage === 'seedling';
+  return planEntry(
+    {
+      id,
+      cultivarId,
+      cropId,
+      method: indoors ? 'indoors' : entry?.method,
+      outdoorDate: entry?.outdoorDate,
+    },
+    {
+      climate: plan.climate,
+      year: plan.year,
+      orderLeadWeeks: plan.orderLeadWeeks,
+      today,
+      timingFor: indoors ? indoorTimingFor : timingFor,
+    },
+  );
+}
+
+/**
  * The schedule for plants already in the garden and trays, by the same rules as
- * the season plan's crops. A plant takes the method and date of its plan entry,
- * except that a seedling is always started indoors. One with no `stage` is planned.
+ * the season plan's crops. A plant with no `stage` is planned.
  * The ids of plants with no steps come back in `needsDate` or `noTiming`, and those
  * with any other of the plan's flags in `flagged`.
  */
@@ -38,29 +71,12 @@ export function schedulePlacedPlants(
   const noTiming: string[] = [];
   const flagged = new Map<EntryFlag, string[]>();
   const planned = plants.flatMap(({ id, cultivarId, stage = 'planned', planEntryId }) => {
-    const cultivar = findCultivar(collection, cultivarId);
-    if (!cultivar) {
+    const entry = entryFor({ cultivarId, stage, planEntryId }, plan);
+    const result = planPlant({ id, cultivarId, stage }, entry, plan, today, collection);
+    if (!result) {
       noTiming.push(id);
       return [];
     }
-    const entry = entryFor({ cultivarId, stage, planEntryId }, plan);
-    const indoors = stage === 'seedling';
-    const result = planEntry(
-      {
-        id,
-        cultivarId,
-        cropId: cultivar.speciesId,
-        method: indoors ? 'indoors' : entry?.method,
-        outdoorDate: entry?.outdoorDate,
-      },
-      {
-        climate: plan.climate,
-        year: plan.year,
-        orderLeadWeeks: plan.orderLeadWeeks,
-        today,
-        timingFor: indoors ? indoorTimingFor : timingFor,
-      },
-    );
     for (const flag of result.flags) {
       if (flag === 'needs-date') needsDate.push(id);
       else if (flag === 'no-timing') noTiming.push(id);

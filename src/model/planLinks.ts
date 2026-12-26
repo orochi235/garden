@@ -1,6 +1,6 @@
 import { type Method, type Plan, type PlanEntry, timingFor } from '@eric/planner';
 import { findCultivar } from './collection';
-import { type Garden, structureTypeLabel } from './types';
+import { type Garden, type Planting, structureTypeLabel } from './types';
 
 /** A plant in a bed is planned until it has a planting date. */
 export type Stage = 'planned' | 'planted' | 'seedling';
@@ -17,6 +17,9 @@ export interface PlantRef {
   label?: string;
 }
 
+export const plantingStage = (planting: Pick<Planting, 'plantedOn'>): Stage =>
+  planting.plantedOn ? 'planted' : 'planned';
+
 /** Every planting, and every seedling that is in a tray. */
 export function plantRefs(garden: Garden): PlantRef[] {
   return [
@@ -24,7 +27,7 @@ export function plantRefs(garden: Garden): PlantRef[] {
       (p): PlantRef => ({
         id: p.id,
         cultivarId: p.cultivarId,
-        stage: p.plantedOn ? 'planted' : 'planned',
+        stage: plantingStage(p),
         parentId: p.parentId,
         planEntryId: p.planEntryId,
         label: p.label,

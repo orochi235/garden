@@ -124,6 +124,13 @@ describe('schedulePlacedPlants', () => {
     expect(dates(result, 'p1')).toEqual(ON_TIME);
   });
 
+  it("dates a plant whose cultivar this garden lacks by its entry's crop", () => {
+    const gone = { cultivarId: 'tomato.gone' };
+    const result = schedulePlacedPlants([placed('p1', 'tomato.gone')], plan({}, [gone]), TODAY);
+    expect(result.noTiming).toEqual([]);
+    expect(dates(result, 'p1')).toEqual(ON_TIME);
+  });
+
   it("collects the plan's flags, each with the plants it covers", () => {
     const entries = [{ outdoorDate: '2027-06-30' }];
     const result = schedulePlacedPlants(

@@ -1,6 +1,8 @@
-import type { ResolvedAction, Schedule } from '@eric/planner';
+import type { Plan, ResolvedAction, Schedule } from '@eric/planner';
 import { findCultivar } from '../../model/collection';
 import type { CultivarCategory } from '../../model/cultivars';
+import { type DueJob, dueJobs } from '../../model/dueJobs';
+import { plantingStage, plantRefs, type Stage } from '../../model/planLinks';
 import { type Garden, structureTypeLabel } from '../../model/types';
 
 export interface PlantRow {
@@ -13,7 +15,7 @@ export interface PlantRow {
   variety: string | null;
   category: CultivarCategory | null;
   location: string;
-  stage: 'planted' | 'seedling';
+  stage: Stage;
   spacingFt: number | undefined;
   heightFt: number | undefined;
   footprintFt: number | undefined;
@@ -21,7 +23,8 @@ export interface PlantRow {
   iconImage: string | null;
   x: number | null;
   y: number | null;
-  nextAction: { name: string; date: string } | null;
+  /** The first job still due for this plant. */
+  nextAction: DueJob | null;
   allActions: ResolvedAction[];
 }
 
@@ -38,25 +41,34 @@ function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): 
   return schedule.actions.filter((a) => a.plantId === plantId);
 }
 
-function nextActionFor(
-  actions: ResolvedAction[],
-  today: string,
-): { name: string; date: string } | null {
-  // schedule.actions is pre-sorted by date; the first not yet past is the next.
-  const a = actions.find((action) => action.date >= today);
-  return a ? { name: a.label, date: a.date } : null;
+/** Each plant's next job by plant id, worked out once for plants that are alike. */
+function nextActions(garden: Garden, plan: Plan, today: string): Map<string, DueJob | null> {
+  const all = plantRefs(garden);
+  const alike = new Map<string, DueJob | null>();
+  return new Map(
+    all.map((plant) => {
+      const kind = JSON.stringify([plant.cultivarId, plant.stage, plant.planEntryId]);
+      let job = alike.get(kind);
+      if (job === undefined) {
+        job = dueJobs([plant], all, plan, today, garden.collection).jobs[0] ?? null;
+        alike.set(kind, job);
+      }
+      return [plant.id, job];
+    }),
+  );
 }
 
 export function buildPlantRows(
   garden: Garden,
   schedule: Pick<Schedule, 'actions'>,
+  plan: Plan,
   today: string,
 ): PlantRow[] {
   const rows: PlantRow[] = [];
+  const next = nextActions(garden, plan, today);
 
   for (const p of garden.plantings) {
     const cv = findCultivar(garden.collection, p.cultivarId);
-    const actions = actionsForPlant(schedule, p.id);
     rows.push({
       id: p.id,
       kind: 'planting',
@@ -67,7 +79,7 @@ export function buildPlantRows(
       variety: cv?.variety ?? null,
       category: cv?.category ?? null,
       location: parentLabel(garden, p.parentId),
-      stage: 'planted',
+      stage: plantingStage(p),
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,
       footprintFt: cv?.footprintFt,
@@ -75,14 +87,13 @@ export function buildPlantRows(
       iconImage: cv?.iconImage ?? null,
       x: p.x,
       y: p.y,
-      nextAction: nextActionFor(actions, today),
-      allActions: actions,
+      nextAction: next.get(p.id) ?? null,
+      allActions: actionsForPlant(schedule, p.id),
     });
   }
 
   for (const s of garden.nursery.seedlings) {
     const cv = findCultivar(garden.collection, s.cultivarId);
-    const actions = actionsForPlant(schedule, s.id);
     const tray = s.trayId ? garden.nursery.trays.find((t) => t.id === s.trayId) : null;
     rows.push({
       id: s.id,
@@ -102,8 +113,8 @@ export function buildPlantRows(
       iconImage: cv?.iconImage ?? null,
       x: null,
       y: null,
-      nextAction: nextActionFor(actions, today),
-      allActions: actions,
+      nextAction: next.get(s.id) ?? null,
+      allActions: actionsForPlant(schedule, s.id),
     });
   }
 

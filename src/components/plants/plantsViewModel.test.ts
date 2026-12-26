@@ -1,7 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { createPlan, EMPTY_CLIMATE, type Plan } from '@eric/planner';
+import { describe, expect, it, vi } from 'vitest';
 import { getAllCultivars } from '../../model/cultivars';
+import { dueJobs } from '../../model/dueJobs';
+import { createSeedling, createTray } from '../../model/nursery';
 import { createGarden, createPlanting, createStructure } from '../../model/types';
 import { buildPlantRows } from './plantsViewModel';
+
+vi.mock('../../model/dueJobs', { spy: true });
 
 function gardenWithOnePlanting() {
   const garden = createGarden({ name: 't', widthFt: 10, lengthFt: 10 });
@@ -15,11 +20,15 @@ function gardenWithOnePlanting() {
 }
 
 const TODAY = '2026-01-01';
+const PLAN: Plan = {
+  ...createPlan({ id: 'plan', name: 'Test', year: 2026 }),
+  climate: { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' },
+};
 
 describe('buildPlantRows', () => {
   it('emits a row for each planting with kind="planting"', () => {
     const { garden, planting, bed, cv } = gardenWithOnePlanting();
-    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows).toHaveLength(1);
     const row = rows[0];
     expect(row.id).toBe(planting.id);
@@ -27,7 +36,7 @@ describe('buildPlantRows', () => {
     expect(row.cultivarId).toBe(cv.id);
     expect(row.parentId).toBe(bed.id);
     expect(row.location).toBe('Bed A');
-    expect(row.stage).toBe('planted');
+    expect(row.stage).toBe('planned');
     expect(row.name).toBe(cv.name);
     expect(row.x).toBe(1);
     expect(row.y).toBe(1);
@@ -37,7 +46,7 @@ describe('buildPlantRows', () => {
     const { garden, planting, cv } = gardenWithOnePlanting();
     planting.cultivarId = 'mine';
     garden.collection = [{ ...cv, id: 'mine', name: 'My own' }];
-    const [row] = buildPlantRows(garden, { actions: [] }, TODAY);
+    const [row] = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(row.name).toBe('My own');
     expect(row.speciesId).toBe(cv.speciesId);
   });
@@ -55,7 +64,7 @@ describe('buildPlantRows', () => {
       label: 'x',
       icon: null,
     });
-    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows).toHaveLength(1);
     expect(rows[0].name).toBe('does-not-exist');
     expect(rows[0].variety).toBeNull();
@@ -81,7 +90,7 @@ describe('buildPlantRows', () => {
     garden.zones.push(zone);
     const cv = getAllCultivars()[0];
     garden.plantings.push(createPlanting({ parentId: 'z1', x: 0, y: 0, cultivarId: cv.id }));
-    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows[0].location).toBe('Zone X');
   });
 
@@ -89,7 +98,7 @@ describe('buildPlantRows', () => {
     const garden = createGarden({ name: 't', widthFt: 10, lengthFt: 10 });
     const cv = getAllCultivars()[0];
     garden.plantings.push(createPlanting({ parentId: 'ghost', x: 0, y: 0, cultivarId: cv.id }));
-    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows[0].location).toBe('—');
   });
 
@@ -120,7 +129,7 @@ describe('buildPlantRows', () => {
       col: 0,
       labelOverride: null,
     });
-    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows).toHaveLength(1);
     expect(rows[0].kind).toBe('seedling');
     expect(rows[0].id).toBe('s1');
@@ -141,58 +150,14 @@ describe('buildPlantRows', () => {
       col: null,
       labelOverride: null,
     });
-    const rows = buildPlantRows(garden, { actions: [] }, TODAY);
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
     expect(rows[0].location).toBe('—');
   });
 
-  it('populates nextAction (first by date) and allActions for a plant from the schedule', () => {
+  it('lists every step of a plant in allActions, and none of another', () => {
     const { garden, planting } = gardenWithOnePlanting();
-    const schedule = {
-      actions: [
-        {
-          plantId: planting.id,
-          cultivarId: planting.cultivarId,
-          actionId: 'sow',
-          label: 'Sow',
-          date: '2026-03-15',
-          earliest: '2026-03-15',
-          latest: '2026-03-15',
-          conflicts: [],
-        },
-        {
-          plantId: planting.id,
-          cultivarId: planting.cultivarId,
-          actionId: 'transplant',
-          label: 'Transplant',
-          date: '2026-05-01',
-          earliest: '2026-05-01',
-          latest: '2026-05-15',
-          conflicts: [],
-        },
-        {
-          plantId: 'unrelated',
-          cultivarId: 'x',
-          actionId: 'noise',
-          label: 'Noise',
-          date: '2026-02-01',
-          earliest: '2026-02-01',
-          latest: '2026-02-01',
-          conflicts: [],
-        },
-      ],
-    };
-    const rows = buildPlantRows(garden, schedule, TODAY);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].nextAction).toEqual({ name: 'Sow', date: '2026-03-15' });
-    expect(rows[0].allActions).toHaveLength(2);
-    expect(rows[0].allActions[0].label).toBe('Sow');
-    expect(rows[0].allActions[1].label).toBe('Transplant');
-  });
-
-  it('takes the next action from today on, keeping past ones in allActions', () => {
-    const { garden, planting } = gardenWithOnePlanting();
-    const step = (label: string, date: string) => ({
-      plantId: planting.id,
+    const step = (plantId: string, label: string, date: string) => ({
+      plantId,
       cultivarId: planting.cultivarId,
       actionId: label,
       label,
@@ -201,10 +166,60 @@ describe('buildPlantRows', () => {
       latest: date,
       conflicts: [],
     });
-    const actions = [step('Sow', '2026-03-15'), step('Transplant', '2026-05-01')];
-    const [row] = buildPlantRows(garden, { actions }, '2026-05-01');
-    expect(row.nextAction).toEqual({ name: 'Transplant', date: '2026-05-01' });
-    expect(row.allActions).toHaveLength(2);
-    expect(buildPlantRows(garden, { actions }, '2026-05-02')[0].nextAction).toBeNull();
+    const actions = [
+      step('unrelated', 'Noise', '2025-02-01'),
+      step(planting.id, 'Sow', '2025-03-15'),
+      step(planting.id, 'Transplant', '2026-05-01'),
+    ];
+    const [row] = buildPlantRows(garden, { actions }, PLAN, TODAY);
+    expect(row.allActions.map((a) => a.label)).toEqual(['Sow', 'Transplant']);
+  });
+
+  /** Roma tomatoes in a bed, planned and planted, and in a tray. */
+  function tomatoes(counts: { planned?: number; planted?: number; seedlings?: number }) {
+    const garden = createGarden({ name: 't', widthFt: 10, lengthFt: 10 });
+    const cultivarId = 'tomato.roma';
+    const many = <T>(count = 0, make: () => T) => Array.from({ length: count }, make);
+    const inBed = { parentId: 'bed', x: 0, y: 0, cultivarId };
+    garden.plantings = [
+      ...many(counts.planned, () => createPlanting(inBed)),
+      ...many(counts.planted, () => createPlanting({ ...inBed, plantedOn: '2026-05-04' })),
+    ];
+    const tray = createTray({ rows: 4, cols: 6, cellSize: 'medium', label: 'Tray' });
+    garden.nursery = {
+      trays: [tray],
+      seedlings: many(counts.seedlings, () => createSeedling({ cultivarId, trayId: tray.id })),
+    };
+    return garden;
+  }
+
+  it('gives each plant its stage, and its own first job still due', () => {
+    const garden = tomatoes({ planned: 1, planted: 1, seedlings: 1 });
+    garden.plantings.push(
+      createPlanting({ parentId: 'bed', x: 0, y: 0, cultivarId: 'tomato.brandywine' }),
+    );
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
+    expect(rows.map((r) => [r.stage, r.nextAction?.actionId, r.nextAction?.count])).toEqual([
+      ['planned', 'harden-off', 1],
+      ['planted', undefined, undefined],
+      ['planned', 'order', 1],
+      ['seedling', 'harden-off', 1],
+    ]);
+  });
+
+  it('keeps a next action to the end of its window', () => {
+    const garden = tomatoes({ planned: 1 });
+    const next = (today: string) =>
+      buildPlantRows(garden, { actions: [] }, PLAN, today)[0].nextAction;
+    expect(next('2026-05-06')).toMatchObject({ actionId: 'harden-off' });
+    expect(next('2026-05-09')).toBeNull();
+  });
+
+  it('works out what is due once for plants that are alike', () => {
+    vi.mocked(dueJobs).mockClear();
+    const garden = tomatoes({ planned: 6, seedlings: 3 });
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
+    expect(rows).toHaveLength(9);
+    expect(dueJobs).toHaveBeenCalledTimes(2);
   });
 });

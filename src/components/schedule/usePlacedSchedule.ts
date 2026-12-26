@@ -13,11 +13,12 @@ const NO_PLAN = createPlan({ id: 'none', name: 'none', year: 2000 });
 
 /** Placed plants scheduled by the current season plan, and what a view says about the rest. */
 export function usePlacedSchedule(plants: SchedulePlantInput[]) {
-  const plan = useCurrentPlan();
+  const current = useCurrentPlan();
+  const plan = current ?? NO_PLAN;
   const collection = useGardenStore((s) => s.garden.collection);
   const today = todayIso();
   const { schedule, needsDate, noTiming, flagged } = useMemo(
-    () => schedulePlacedPlants(plants, plan ?? NO_PLAN, today, collection),
+    () => schedulePlacedPlants(plants, plan, today, collection),
     [plants, plan, today, collection],
   );
   // Once each: a garden can hold dozens of one cultivar.
@@ -31,7 +32,7 @@ export function usePlacedSchedule(plants: SchedulePlantInput[]) {
       ),
     ];
   };
-  const { frostPattern, lastFrost, zone } = (plan ?? NO_PLAN).climate;
+  const { frostPattern, lastFrost, zone } = plan.climate;
   return {
     schedule,
     notes: {
@@ -40,7 +41,9 @@ export function usePlacedSchedule(plants: SchedulePlantInput[]) {
       zone,
       skipped: namesOf([...needsDate, ...noTiming]),
     } satisfies PlacedNotes,
-    year: plan?.year,
+    /** The current plan, or an empty one that dates nothing. */
+    plan,
+    year: current?.year,
     today,
   };
 }

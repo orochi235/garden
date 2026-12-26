@@ -331,7 +331,9 @@ Running list of intended application behaviors.
 - On the calendar, a window is one bar across each week it is in, with its text once a week. A week grows to fit its bars, up to eight one above another. A day with more than that says how many: "+2 more".
 - A calendar bar too narrow for words, as a single day is in the properties panel, shows only its color. Its tooltip still has the full text, and a screen reader hears everything on a day from the day itself.
 - "Full season" shows every month with a step in it. Up to six empty months between two of them are shown, and a longer run is left out, so a step in a far-off year adds one month.
-- The plant list's next action is the first one dated today or later.
+- The plant list calls each plant "Planned", "Planted", or "Seedling", and filters by the same three.
+- Its next action is the first thing still to do for that plant. A planted plant has none, and a seedling starts at hardening off. A seedling and a planned plant of one plan entry are the same plant at two stages, so once an entry has as many seedlings as planned plants, those planned plants no longer need ordering or sowing. Plants of one cultivar in no entry are matched up the same way.
+- A next action stays until it is too late for it. Hardening off stays as long as its transplant can still be done, to the end of its window or its own date, whichever is later, and past its own date reads "Harden off (before transplanting)". A past order reads "Order seeds (now)" for as long as a plan card would say "Order now". Nothing records seeds as ordered, so until then it stays ahead of sowing. The "All actions" column keeps every step.
 - In the Flat and By plant lists and the calendar's details, a step's date is shown with its window, without repeating an end of it: "Mar 19 (to Apr 2)", "Apr 2 (from Mar 19)", or "Mar 26 (Mar 19 – Apr 2)". The By date list puts the date in the heading, and adds only "(window ends Oct 28)" when the window runs past it.
 
 ### Saving in the browser

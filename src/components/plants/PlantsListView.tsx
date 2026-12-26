@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
-import { plantRefs } from '../../model/planLinks';
+import type { DueJob } from '../../model/dueJobs';
+import { plantRefs, type Stage } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { useEscapeLayer } from '../modal/Modal';
@@ -20,6 +21,26 @@ interface ColumnDef {
 
 const fixed2 = (n: number | null | undefined) => (n == null ? '—' : n.toFixed(2));
 
+const STAGE_LABELS: Record<Stage, string> = {
+  planned: 'Planned',
+  planted: 'Planted',
+  seedling: 'Seedling',
+};
+const STAGE_FILTERS = ['all', 'planned', 'planted', 'seedling'] as const;
+
+function whenText(when: DueJob['when']): string {
+  switch (when.kind) {
+    case 'on':
+      return when.date;
+    case 'by':
+      return `by ${when.date}`;
+    case 'before-transplant':
+      return 'before transplanting';
+    case 'order-now':
+      return 'now';
+  }
+}
+
 const COLUMNS: ColumnDef[] = [
   {
     id: 'icon',
@@ -36,7 +57,7 @@ const COLUMNS: ColumnDef[] = [
     render: (r) => (r.category ? CATEGORY_LABELS_SINGULAR[r.category] : '—'),
   },
   { id: 'location', label: 'Location', defaultVisible: true, render: (r) => r.location },
-  { id: 'stage', label: 'Stage', defaultVisible: true, render: (r) => r.stage },
+  { id: 'stage', label: 'Stage', defaultVisible: true, render: (r) => STAGE_LABELS[r.stage] },
   {
     id: 'spacing',
     label: 'Spacing (ft)',
@@ -62,7 +83,8 @@ const COLUMNS: ColumnDef[] = [
     id: 'nextAction',
     label: 'Next action',
     defaultVisible: true,
-    render: (r) => (r.nextAction ? `${r.nextAction.name} (${r.nextAction.date})` : '—'),
+    render: ({ nextAction }) =>
+      nextAction ? `${nextAction.label} (${whenText(nextAction.when)})` : '—',
   },
   { id: 'rowId', label: 'ID', defaultVisible: false, render: (r) => r.id },
   { id: 'cultivarId', label: 'Cultivar ID', defaultVisible: false, render: (r) => r.cultivarId },
@@ -169,17 +191,17 @@ export function PlantsListView() {
   const setCurrentTrayId = useUiStore((s) => s.setCurrentTrayId);
 
   const plants = useMemo(() => plantRefs(garden), [garden]);
-  const { schedule, notes, today } = usePlacedSchedule(plants);
+  const { schedule, notes, plan, today } = usePlacedSchedule(plants);
 
   const rows: PlantRow[] = useMemo(
-    () => buildPlantRows(garden, schedule, today),
-    [garden, schedule, today],
+    () => buildPlantRows(garden, schedule, plan, today),
+    [garden, schedule, plan, today],
   );
 
   const [sortColumn, setSortColumn] = useState<string>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [searchText, setSearchText] = useState('');
-  const [stageFilter, setStageFilter] = useState<'all' | 'planting' | 'seedling'>('all');
+  const [stageFilter, setStageFilter] = useState<'all' | Stage>('all');
   const [visibleIds, setVisibleIds] = useState<string[]>(() => readVisibleColumns());
   const [columnEditorOpen, setColumnEditorOpen] = useState(false);
   const colEditorRef = useRef<HTMLDivElement | null>(null);
@@ -208,8 +230,7 @@ export function PlantsListView() {
   const filteredRows = useMemo(() => {
     const q = searchText.trim().toLowerCase();
     return rows.filter((r) => {
-      if (stageFilter === 'planting' && r.kind !== 'planting') return false;
-      if (stageFilter === 'seedling' && r.kind !== 'seedling') return false;
+      if (stageFilter !== 'all' && r.stage !== stageFilter) return false;
       if (!q) return true;
       const haystack = [r.name, r.variety ?? '', r.location, r.cultivarId, r.id]
         .join(' ')
@@ -256,14 +277,14 @@ export function PlantsListView() {
           onChange={(e) => setSearchText(e.target.value)}
         />
         <div className={styles.chips}>
-          {(['all', 'planting', 'seedling'] as const).map((s) => (
+          {STAGE_FILTERS.map((s) => (
             <button
               key={s}
               type="button"
               className={`${styles.chip} ${stageFilter === s ? styles.chipActive : ''}`}
               onClick={() => setStageFilter(s)}
             >
-              {s === 'all' ? 'All' : s === 'planting' ? 'Plantings' : 'Seedlings'}
+              {s === 'all' ? 'All' : STAGE_LABELS[s]}
             </button>
           ))}
         </div>

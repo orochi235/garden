@@ -1,7 +1,7 @@
-import { EMPTY_CLIMATE } from '@eric/planner';
+import { createPlan, EMPTY_CLIMATE } from '@eric/planner';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAllCultivars } from '../../model/cultivars';
 import { createSeedling, createTray } from '../../model/nursery';
 import { createPlanting, createStructure } from '../../model/types';
@@ -38,7 +38,7 @@ describe('PlantsListView', () => {
     expect(screen.getByRole('columnheader', { name: /stage/i })).toBeDefined();
     const row = screen.getByRole('row', { name: new RegExp(cv.name, 'i') });
     expect(within(row).getByText('Bed A')).toBeDefined();
-    expect(within(row).getByText(/planted/i)).toBeDefined();
+    expect(within(row).getByText('Planned')).toBeDefined();
   });
 
   it('renders empty state when the garden has no plants', () => {
@@ -114,12 +114,14 @@ describe('PlantsListView', () => {
     const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
     bed.label = 'Bed';
     const cv = getAllCultivars()[0];
-    const planting = createPlanting({ parentId: bed.id, x: 0, y: 0, cultivarId: cv.id });
+    const inBed = { parentId: bed.id, x: 0, y: 0, cultivarId: cv.id };
+    const planned = createPlanting(inBed);
+    const planted = createPlanting({ ...inBed, plantedOn: '2027-05-04' });
     useGardenStore.setState({
       garden: {
         ...garden,
         structures: [bed],
-        plantings: [planting],
+        plantings: [planned, planted],
         nursery: {
           trays: [
             {
@@ -142,13 +144,18 @@ describe('PlantsListView', () => {
     });
     const user = userEvent.setup();
     render(<PlantsListView />);
-    expect(screen.getAllByRole('row')).toHaveLength(3); // header + planting + seedling
-    await user.click(screen.getByRole('button', { name: /^plantings$/i }));
-    expect(screen.getAllByRole('row')).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: /^seedlings$/i }));
-    expect(screen.getAllByRole('row')).toHaveLength(2);
-    await user.click(screen.getByRole('button', { name: /^all$/i }));
-    expect(screen.getAllByRole('row')).toHaveLength(3);
+    const stages = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((tr) => within(tr).getAllByRole('cell')[5].textContent);
+    expect(stages()).toEqual(['Planned', 'Planted', 'Seedling']);
+    for (const stage of ['Planned', 'Planted', 'Seedling']) {
+      await user.click(screen.getByRole('button', { name: stage }));
+      expect(stages()).toEqual([stage]);
+    }
+    await user.click(screen.getByRole('button', { name: 'All' }));
+    expect(stages()).toHaveLength(3);
   });
 
   it('row click selects on canvas and does not close the modal', async () => {
@@ -281,6 +288,36 @@ describe('PlantsListView', () => {
     const [inBed, inTray] = screen.getAllByRole('row', { name: 'Basil' });
     expect(inBed.textContent).toContain(`Sow outdoors @ ${year}-06-15`);
     expect(inTray.textContent).toContain(`Transplant outdoors @ ${year}-06-15`);
+  });
+
+  it('words a next action by its date, or by what it must come before once that has passed', () => {
+    const { bed } = seedGarden();
+    const plan = createPlan({ id: 'plan', name: 'Test', year: 2027 });
+    plan.climate = { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' };
+    usePlanStore.setState({ plans: [plan], currentPlanId: plan.id });
+    useGardenStore.setState(({ garden }) => ({
+      garden: {
+        ...garden,
+        plantings: [createPlanting({ parentId: bed.id, x: 1, y: 1, cultivarId: 'tomato.roma' })],
+      },
+    }));
+    const nextOn = (today: string) => {
+      vi.setSystemTime(new Date(`${today}T12:00:00`));
+      const { unmount } = render(<PlantsListView />);
+      const text = within(screen.getByRole('row', { name: 'Tomato, Roma' })).getAllByRole('cell')[9]
+        .textContent;
+      unmount();
+      return text;
+    };
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      expect(nextOn('2027-01-01')).toBe('Order seeds (2027-02-16)');
+      expect(nextOn('2027-03-01')).toBe('Order seeds (now)');
+      expect(nextOn('2027-05-01')).toBe('Harden off (before transplanting)');
+      expect(nextOn('2027-05-09')).toBe('—');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('links to the Plan screen and names plants with no dates when no climate is set', async () => {
