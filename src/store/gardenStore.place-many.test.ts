@@ -99,6 +99,13 @@ describe('placeMany', () => {
     });
   });
 
+  it.each([0, -1])('places nothing for a count of %i', (count) => {
+    const bed = makeBed();
+    open(bed);
+    expect(store().placeMany(bed.id, 'tomato', count)).toBe(0);
+    expect(plantings()).toEqual([]);
+  });
+
   it('places nothing while plantings are locked', () => {
     const bed = makeBed();
     open(bed);

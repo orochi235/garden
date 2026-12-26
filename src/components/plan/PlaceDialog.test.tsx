@@ -146,6 +146,29 @@ describe('the beds and trays', () => {
     expect(chosen()).toBe('Tray 1 (6 fit)');
   });
 
+  it('starts on the selected bed while it has room', () => {
+    const beds = [makeBed('Bed 1'), makePot('Pot'), makeBed('Bed 2')];
+    load({ beds });
+    useUiStore.getState().setSelection([beds[1].id]);
+    show();
+    expect(chosen()).toBe('Pot (1 fits)');
+    cleanup();
+    load({ beds, taken: [inside(beds[1])] });
+    show();
+    expect(chosen()).toBe('Bed 1 (4 fit)');
+  });
+
+  it("numbers beds that share a name, and trays that do, in the garden's order", () => {
+    const beds = [makePot('Small Pot'), makeBed('Bed'), makePot('Small Pot')];
+    const trays = [makeTray('Herbs'), makeTray('Herbs')];
+    load({ beds, trays });
+    show();
+    expect(options()).toEqual(['Small Pot 1 (1 fits)', 'Bed (4 fit)', 'Small Pot 2 (1 fits)']);
+    cleanup();
+    show({ kind: 'sow' });
+    expect(options()).toEqual(['Herbs 1 (6 fit)', 'Herbs 2 (6 fit)']);
+  });
+
   it('says so when there is no bed', () => {
     load({});
     show();
@@ -458,6 +481,24 @@ describe('planting out', () => {
     expect(chosen()).toBe('Pot (1 fits)');
     // Which of the two sowings these are.
     expect(screen.getByText(/^Transplant outdoors/).textContent).not.toContain('Jun 15');
+  });
+
+  it('starts on the selected bed before one with places planned', () => {
+    const [first, pot, other] = [makeBed('First'), makePot('Pot'), makePot('Other')];
+    const { tray, sown, ids } = sownTray('Tray 1', ['tomato']);
+    load({ beds: [first, pot, other], taken: [inside(pot)], trays: [tray], sown });
+    useUiStore.getState().setSelection([other.id]);
+    showOut(ids);
+    expect(chosen()).toBe('Other (1 fits)');
+  });
+
+  it('says which of two beds with one name it planted', async () => {
+    const { tray, sown, ids } = sownTray('Tray 1', ['tomato']);
+    load({ beds: [makePot('Small Pot'), makePot('Small Pot')], trays: [tray], sown });
+    const { user } = showOut(ids);
+    await user.selectOptions(picker(), 'Small Pot 2 (1 fits)');
+    await user.click(submit());
+    expect(useUiStore.getState().notice?.text).toBe('1 planted in Small Pot 2');
   });
 
   it('counts seedlings of several crops together, and moves as many as it says', async () => {

@@ -186,6 +186,19 @@ it('names a place with no label by its kind', () => {
   expect(placements?.map((p) => p.label)).toEqual(['Raised Bed', 'Zone']);
 });
 
+it('tells places that share a name apart', () => {
+  const { bed } = places();
+  const beds = ['one', 'two'].map((id) => ({ ...bed, id, label: 'Small Pot' }));
+  const garden = gardenOf({
+    structures: beds,
+    plantings: beds.map(({ id }) =>
+      createPlanting({ parentId: id, x: 1, y: 1, cultivarId: 'basil' }),
+    ),
+  });
+  const placements = placementsByEntry(garden, planOf(A)).get('a');
+  expect(placements?.map((p) => p.label)).toEqual(['Small Pot 1', 'Small Pot 2']);
+});
+
 describe('unplanned', () => {
   it('lists each unplanned cultivar once', () => {
     const { bed, tray } = places();

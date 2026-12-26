@@ -7,6 +7,7 @@ import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
 import type { NurseryState, Seedling, Tray, TraySlot } from '../model/nursery';
 import { createSeedling, emptyNurseryState, getCell, setCell } from '../model/nursery';
+import { entryFor } from '../model/planLinks';
 import type { Blueprint, Garden, LayerId, Planting, Structure, Zone } from '../model/types';
 import {
   createGarden,
@@ -888,7 +889,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const { plantings } = garden;
       const parent = plantableParents(garden).find((p) => p.id === parentId);
       if (!parent) return 0;
-      const added = freePositions(parent, plantings, cultivarId, count).map((at) =>
+      const added = freePositions(parent, plantings, cultivarId, Math.max(0, count)).map((at) =>
         createPlanting({ parentId, cultivarId, planEntryId, ...at }),
       );
       if (added.length === 0) return 0;
@@ -990,7 +991,12 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const planned = new Map(garden.plantings.map((p) => [p.id, p]));
       const added: Planting[] = [];
       const ids = moves.map(({ seedlingId, replaces, at }) => {
-        const { cultivarId, labelOverride, planEntryId } = seedlings.get(seedlingId)!;
+        const seedling = seedlings.get(seedlingId)!;
+        const { cultivarId, labelOverride } = seedling;
+        // With no link, a planting can belong to another sowing than a seedling does.
+        const planEntryId =
+          seedling.planEntryId ??
+          (plan ? entryFor({ cultivarId, stage: 'seedling' }, plan)?.id : undefined);
         const planting = createPlanting({
           parentId,
           cultivarId,

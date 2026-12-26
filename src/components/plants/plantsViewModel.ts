@@ -2,8 +2,9 @@ import type { Plan, ResolvedAction, Schedule } from '@eric/planner';
 import { findCultivar } from '../../model/collection';
 import type { CultivarCategory } from '../../model/cultivars';
 import { type DueJob, firstJob } from '../../model/dueJobs';
+import { placeLabels } from '../../model/placeLabels';
 import { plantingStage, plantRefs, type Stage } from '../../model/planLinks';
-import { type Garden, parentLabel } from '../../model/types';
+import type { Garden } from '../../model/types';
 
 export interface PlantRow {
   id: string;
@@ -26,11 +27,6 @@ export interface PlantRow {
   /** The one job to show for this plant. */
   nextAction: DueJob | null;
   allActions: ResolvedAction[];
-}
-
-function locationOf(garden: Garden, parentId: string | null): string {
-  const parent = [...garden.structures, ...garden.zones].find((p) => p.id === parentId);
-  return parent ? parentLabel(parent) : '—';
 }
 
 function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): ResolvedAction[] {
@@ -62,6 +58,7 @@ export function buildPlantRows(
 ): PlantRow[] {
   const rows: PlantRow[] = [];
   const next = nextActions(garden, plan, today);
+  const labels = placeLabels(garden);
 
   for (const p of garden.plantings) {
     const cv = findCultivar(garden.collection, p.cultivarId);
@@ -74,7 +71,7 @@ export function buildPlantRows(
       name: cv?.name ?? p.cultivarId,
       variety: cv?.variety ?? null,
       category: cv?.category ?? null,
-      location: locationOf(garden, p.parentId),
+      location: labels.get(p.parentId) ?? '—',
       stage: plantingStage(p),
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,
@@ -90,7 +87,6 @@ export function buildPlantRows(
 
   for (const s of garden.nursery.seedlings) {
     const cv = findCultivar(garden.collection, s.cultivarId);
-    const tray = s.trayId ? garden.nursery.trays.find((t) => t.id === s.trayId) : null;
     rows.push({
       id: s.id,
       kind: 'seedling',
@@ -100,7 +96,7 @@ export function buildPlantRows(
       name: cv?.name ?? s.cultivarId,
       variety: cv?.variety ?? null,
       category: cv?.category ?? null,
-      location: tray?.label ?? '—',
+      location: labels.get(s.trayId ?? '') ?? '—',
       stage: 'seedling',
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,

@@ -133,14 +133,14 @@ describe('the crops', () => {
   it('shows each crop with where it is and its next job', () => {
     vi.setSystemTime(new Date(2027, 4, 1));
     setPlan([TOMATO, { ...CARROT, outdoorDate: '2027-05-20' }]);
-    const bed = addBed('Raised Bed 2');
+    const bed = addBed('Long Bed');
     const tray = addTray();
     garden().sowCell(tray.id, 0, 0, 'tomato', { planEntryId: 't' });
     garden().sowCell(tray.id, 0, 1, 'tomato', { planEntryId: 't' });
     garden().addPlanting({ parentId: bed, x: 1, y: 1, cultivarId: 'tomato', planEntryId: 't' });
     show();
     expect(lines()).toEqual([
-      ['Tomato', '2 in Tray 1 · 1 planned in Raised Bed 2', 'Harden off before transplanting'],
+      ['Tomato', '2 in Tray 1 · 1 planned in Long Bed', 'Harden off before transplanting'],
       ['Carrot', 'not placed', 'Order now'],
     ]);
   });
@@ -259,12 +259,12 @@ describe('two sowings of one cultivar', () => {
 
   it('still dates a sowing that is planted, and has no job', () => {
     setPlan([BASIL, LATE_BASIL]);
-    const bed = addBed('Raised Bed 2');
+    const bed = addBed('Long Bed');
     garden().addPlanting({ parentId: bed, x: 1, y: 1, cultivarId: 'basil', planEntryId: 'b2' });
     const [plant] = garden().garden.plantings;
     garden().updatePlanting(plant.id, { plantedOn: '2027-06-15' });
     show();
-    expect(lines()[1]).toEqual(['Basil', '1 planted in Raised Bed 2', 'outdoors Jun 15']);
+    expect(lines()[1]).toEqual(['Basil', '1 planted in Long Bed', 'outdoors Jun 15']);
   });
 });
 

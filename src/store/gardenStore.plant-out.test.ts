@@ -2,6 +2,7 @@ import { EMPTY_CLIMATE, type Plan, type PlanEntry } from '@eric/planner';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Layout } from '../model/layout';
 import { createSeedling, createTray, type Seedling, setCell, type Tray } from '../model/nursery';
+import { placementsByEntry } from '../model/planLinks';
 import { createPlanting, createStructure, type Planting, type Structure } from '../model/types';
 import { blankGarden, useGardenStore } from './gardenStore';
 import { useUiStore } from './uiStore';
@@ -84,7 +85,8 @@ describe('plantOut', () => {
       { cultivarId: 'tomato', label: 'Tomato', plantedOn: TODAY },
       { cultivarId: 'basil', label: 'Basil', plantedOn: TODAY },
     ]);
-    expect(plantings()[1]).not.toHaveProperty('planEntryId');
+    // In no entry, so there is none to link.
+    expect(plantings()[2]).not.toHaveProperty('planEntryId');
     expect(new Set(plantings().map((p) => `${p.x},${p.y}`)).size).toBe(3);
   });
 
@@ -147,6 +149,54 @@ describe('plantOut', () => {
     open([makeBed()], [makeTray(seeds('a'))], [planned('p1', { planEntryId: 'early' })]);
     store().plantOut(['a'], 'bed', plan(EARLY), TODAY);
     expect(plantings()).toMatchObject([{ id: 'p1', planEntryId: 'early', plantedOn: TODAY }]);
+  });
+
+  describe('with a sowing outdoors before the one started indoors', () => {
+    const DIRECT: PlanEntry = { id: 'a', cultivarId: 'basil', cropId: 'basil', method: 'direct' };
+    const INDOORS: PlanEntry = { ...DIRECT, id: 'b', method: 'indoors' };
+    const both = plan(DIRECT, INDOORS);
+    const basil = (id: string, planEntryId?: string) => ({ id, cultivarId: 'basil', planEntryId });
+    const places = () =>
+      [...placementsByEntry(store().garden, both)].map(([entryId, there]) => [
+        entryId,
+        there.map((p) => `${p.plantIds.length} ${p.stage}`),
+      ]);
+
+    it('keeps an unlinked seedling in the sowing it belonged to', () => {
+      open([makeBed()], [makeTray([basil('s')])]);
+      expect(places()).toEqual([['b', ['1 seedling']]]);
+      store().plantOut(['s'], 'bed', both, TODAY);
+      expect(plantings()).toMatchObject([{ planEntryId: 'b' }]);
+      expect(places()).toEqual([['b', ['1 planted']]]);
+    });
+
+    it('links the planned plant whose place it takes, too', () => {
+      open([makeBed()], [makeTray([basil('s')])], [planned('p1', { cultivarId: 'basil' })]);
+      expect(store().plantOut(['s'], 'bed', plan(INDOORS), TODAY)).toEqual(['p1']);
+      expect(plantings()).toMatchObject([{ id: 'p1', planEntryId: 'b' }]);
+    });
+
+    it("keeps a seedling's own link, though its entry is gone", () => {
+      open([makeBed()], [makeTray([basil('s', 'gone')])]);
+      store().plantOut(['s'], 'bed', both, TODAY);
+      expect(plantings()).toMatchObject([{ planEntryId: 'gone' }]);
+    });
+  });
+
+  it('leaves a place it takes where it is, unless a bed of slots gets more plants too', () => {
+    const points = [1, 2, 3].map((x) => ({ x, y: x }));
+    // In the last slot, as when the plants before it have gone.
+    const there = planned('p1', { x: 3, y: 3 });
+    const at = () => plantings().map((p) => [p.x, p.y]);
+    open([makeBed({ type: 'snap-points', points })], [makeTray(seeds('a', 'b'))], [there]);
+    store().plantOut(['a'], 'bed', null, TODAY);
+    const [[x, y]] = at();
+    expect([x, y]).toEqual([3, 3]);
+    store().undo();
+    store().plantOut(['a', 'b'], 'bed', null, TODAY);
+    expect(plantings()[0].id).toBe('p1');
+    expect(at()).toHaveLength(2);
+    expect(at()[0]).not.toEqual([3, 3]);
   });
 
   it("leaves another sowing's planned plants alone", () => {

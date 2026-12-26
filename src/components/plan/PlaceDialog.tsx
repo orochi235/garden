@@ -3,6 +3,7 @@ import { type FormEvent, type RefObject, useEffect, useId, useMemo, useRef, useS
 import { freePositions, planOut, plantableParents } from '../../model/bedSpace';
 import { findCultivar } from '../../model/collection';
 import { emptyCellCount } from '../../model/nursery';
+import { placeLabels } from '../../model/placeLabels';
 import {
   entryFor,
   type PlantRef,
@@ -10,7 +11,7 @@ import {
   plantRefs,
   type Stage,
 } from '../../model/planLinks';
-import { type Garden, parentLabel } from '../../model/types';
+import type { Garden } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -67,16 +68,17 @@ const WORDS = {
 } satisfies Record<PlaceRequest['kind'], object>;
 
 function placesFor(request: PlaceRequest, garden: Garden, plan: Plan | null): Place[] {
+  const labels = placeLabels(garden);
+  const placeOf = ({ id }: { id: string }) => ({ id, label: labels.get(id) ?? '' });
   if (request.kind === 'sow') {
     return garden.nursery.trays.map((t) => ({
-      id: t.id,
-      label: t.label,
+      ...placeOf(t),
       room: emptyCellCount(t),
       planned: 0,
     }));
   }
   return plantableParents(garden).map((parent) => {
-    const place = { id: parent.id, label: parentLabel(parent) };
+    const place = placeOf(parent);
     if (request.kind === 'plant-out') {
       const moves = planOut(garden, request.seedlingIds, parent.id, plan);
       return { ...place, room: moves.length, planned: moves.filter((m) => m.replaces).length };
@@ -187,10 +189,13 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
   const [placeId, setPlaceId] = useState(() => {
     const open = places.filter((p) => p.room > 0);
     // The tray on the screen, so that what is sown is seen.
-    const { currentTrayId } = useUiStore.getState();
+    const { currentTrayId, selectedIds } = useUiStore.getState();
     const current = open.find((p) => p.id === currentTrayId);
-    // The first with the most places planned for these seedlings, if any has.
-    const [likely] = open.toSorted((a, b) => b.planned - a.planned);
+    // A selected bed, or else the first with the most places planned for these seedlings, if any has.
+    const isSelected = (p: Place) => Number(selectedIds.includes(p.id));
+    const [likely] = open.toSorted(
+      (a, b) => isSelected(b) - isSelected(a) || b.planned - a.planned,
+    );
     return (current ?? likely)?.id;
   });
   const [typed, setTyped] = useState<string | null>(null);
