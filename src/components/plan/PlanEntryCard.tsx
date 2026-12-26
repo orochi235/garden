@@ -5,8 +5,8 @@ import { modalStyles } from '../modal/Modal';
 import { FlagLine } from '../schedule/FlagLine';
 import { formatDate } from '../schedule/scheduleViewModel';
 import { type EntryPatch, MethodField, OutdoorDate, outdoorStep } from './EntryDateFields';
+import { describePlacements } from './jobText';
 import styles from './PlanScreen.module.css';
-import { describePlacements } from './PlanSection';
 
 interface Props {
   planned: PlannedEntry;

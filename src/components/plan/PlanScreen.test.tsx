@@ -577,6 +577,12 @@ describe('the header', () => {
     expect(current().name).toBe('Zed');
   });
 
+  it('calls a plan with a blank name something', () => {
+    store().addPlan(createPlan({ id: 'a', name: ' ', year: 2027 }));
+    render(<Page />);
+    expect(screen.getByRole('option', { name: 'Your plan' })).toBeDefined();
+  });
+
   it('renames a plan, and Escape abandons the rename', async () => {
     const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'Rename' }));

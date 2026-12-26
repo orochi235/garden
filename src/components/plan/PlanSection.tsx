@@ -7,6 +7,7 @@ import {
   entryName,
   type Placement,
   placementsByEntry,
+  planName,
   plantRefs,
   unplanned,
 } from '../../model/planLinks';
@@ -18,7 +19,7 @@ import { type PaletteEntry, plantingEntry } from '../palette/paletteData';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { needsFrostDates } from '../schedule/usePlacedSchedule';
 import { LockedNote } from '../sidebar/PlantPlan';
-import { jobTexts } from './jobText';
+import { describePlacements, jobTexts } from './jobText';
 import { PlaceButton } from './PlaceDialog';
 import styles from './PlanSection.module.css';
 
@@ -35,6 +36,7 @@ interface Props {
 export function PlanSection({ view, onDragBegin }: Props) {
   const bodyId = useId();
   const plan = useCurrentPlan();
+  const name = planName(plan);
   const openPlan = useUiStore((s) => s.openPlan);
   const [collapsed, setCollapsed] = useState(() => readLocal(COLLAPSED_KEY) === 'collapsed');
   const heading = useRef<HTMLButtonElement>(null);
@@ -55,14 +57,14 @@ export function PlanSection({ view, onDragBegin }: Props) {
           aria-controls={bodyId}
           onClick={toggle}
         >
-          <span className={styles.name}>{plan?.name ?? 'Your plan'}</span>
+          <span className={styles.name}>{name}</span>
           <span aria-hidden="true">{collapsed ? '▸' : '▾'}</span>
         </button>
         {plan && (
           <button
             type="button"
             className={styles.button}
-            aria-label={`Open ${plan.name}`}
+            aria-label={`Open ${name}`}
             onClick={() => openPlan()}
           >
             Open
@@ -143,7 +145,7 @@ function PlanBody({
           <Prompt text="No crops in this plan are started indoors." />
         )}
         {entries.length > 0 && (
-          <ul className={styles.rows} aria-label={plan.name}>
+          <ul className={styles.rows} aria-label={planName(plan)}>
             {entries.map((entry) => (
               <EntryRow
                 key={entry.id}
@@ -322,17 +324,3 @@ function SowRow({
 const dragFrom = (item: PaletteEntry, onDragBegin: OnDragBegin) => (e: React.PointerEvent) => {
   if (e.button === 0) onDragBegin(item, e);
 };
-
-/** "12 in Tray 1 · 4 planned in Raised Bed 2 · 2 planted in Pot", or "not placed". */
-export function describePlacements(placements: Placement[]): string {
-  if (placements.length === 0) return 'not placed';
-  const inTrays = placements.filter((p) => p.stage === 'seedling');
-  const inBeds = placements.filter((p) => p.stage !== 'seedling');
-  return [...inTrays, ...inBeds]
-    .map(({ stage, label, plantIds }) =>
-      stage === 'seedling'
-        ? `${plantIds.length} in ${label}`
-        : `${plantIds.length} ${stage} in ${label}`,
-    )
-    .join(' · ');
-}

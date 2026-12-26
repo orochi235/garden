@@ -5,11 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sowCellGesture } from '../../canvas/tools/useSowCellTool';
 import { getBuiltinCultivar } from '../../model/cultivars';
 import { createTray, trayInteriorOffsetIn } from '../../model/nursery';
-import type { Placement } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
-import { describePlacements, PlanSection } from './PlanSection';
+import { PlanSection } from './PlanSection';
 
 // The rows draw their icons on a canvas, which jsdom has none of.
 vi.mock('../palette/PaletteItem', async (original) => ({
@@ -86,6 +85,15 @@ describe('what the plan needs', () => {
     expect(screen.getByText('Get sowing and planting dates for your crops.')).toBeDefined();
     await user.click(screen.getByRole('button', { name: 'Plan a season' }));
     expect(ui().planOpen).toBe(true);
+  });
+
+  it('has a heading though the plan has a blank name', () => {
+    setPlan([TOMATO]);
+    act(() => plans().updatePlan(plan().id, { name: '  ' }));
+    show();
+    expect(screen.getByRole('button', { name: 'Your plan' })).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Open Your plan' })).toBeDefined();
+    expect(screen.getByRole('list', { name: 'Your plan' })).toBeDefined();
   });
 
   it('asks for frost dates', async () => {
@@ -264,7 +272,7 @@ describe('two sowings of one cultivar', () => {
     const [plant] = garden().garden.plantings;
     garden().updatePlanting(plant.id, { plantedOn: '2027-06-15' });
     show();
-    expect(lines()[1]).toEqual(['Basil', '1 planted in Long Bed', 'outdoors Jun 15']);
+    expect(lines()[1]).toEqual(['Basil', '1 planted in Long Bed', 'Jun 15 sowing']);
   });
 });
 
@@ -349,7 +357,8 @@ describe('arming a row', () => {
       sowCellGesture.click({ worldX: x + half, worldY: y + half, shift: false, alt: false });
     });
     expect(garden().garden.nursery.seedlings).toMatchObject([
-      { cultivarId: 'basil', trayId: tray.id },
+      // The link is kept, as any plant of a deleted entry keeps its own.
+      { cultivarId: 'basil', trayId: tray.id, planEntryId: 'b2' },
     ]);
     expect(lines()[0].slice(0, 2)).toEqual(['Basil', '1 in Tray 1']);
   });
@@ -374,28 +383,5 @@ describe('collapsing', () => {
     again.unmount();
     show();
     expect(heading().getAttribute('aria-expanded')).toBe('true');
-  });
-});
-
-describe('describePlacements', () => {
-  const at = (label: string, stage: Placement['stage'], count: number): Placement => ({
-    parentId: label,
-    label,
-    stage,
-    plantIds: Array.from({ length: count }, (_, i) => `${label}-${i}`),
-  });
-
-  it('puts seedlings first, and the rest in the order given', () => {
-    expect(
-      describePlacements([
-        at('Raised Bed 2', 'planned', 4),
-        at('Pot', 'planted', 2),
-        at('Tray 1', 'seedling', 12),
-      ]),
-    ).toBe('12 in Tray 1 · 4 planned in Raised Bed 2 · 2 planted in Pot');
-  });
-
-  it('says when there are none', () => {
-    expect(describePlacements([])).toBe('not placed');
   });
 });

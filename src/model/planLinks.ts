@@ -59,6 +59,10 @@ export function entryMethod(entry: PlanEntry): Method | undefined {
   return entry.method && crop.methods[entry.method] ? entry.method : crop.defaultMethod;
 }
 
+/** What a view calls a plan: one read from a file can have a blank name. */
+export const planName = (plan: Pick<Plan, 'name'> | null): string =>
+  plan?.name.trim() || 'Your plan';
+
 /** What a view calls an entry's crop: its species, where the garden doesn't have the cultivar. */
 export const entryName = ({ cultivarId, cropId }: PlanEntry, collection?: Collection): string =>
   findCultivar(collection, cultivarId)?.name ?? getSpecies(cropId)?.name ?? cultivarId;

@@ -3,11 +3,13 @@
  *
  * The grid divides a container into uniform-size square cells. A planting's
  * footprint disk *touches* a cell when the cell's square overlaps the disk;
- * touched cells are *occupied*. Placement is rejected when a new plant would
- * touch any cell already occupied by an existing plant. A separate overlay
- * derives footprint conflicts (cells shared by two plants whose footprints
- * overlap) and spacing conflicts (cells of a plant that another's spacing
- * radius reaches). Sharing a cell alone is neither.
+ * touched cells are *occupied*. A plant dropped or added by itself goes to the
+ * nearest place where it touches no occupied cell, if there is one. "Place…"
+ * and "Plant out…" go by distance instead (`bedSpace.ts`), so plants that are
+ * clear of each other can share a cell there. A separate overlay derives
+ * footprint conflicts (cells shared by two plants whose footprints overlap) and
+ * spacing conflicts (cells of a plant that another's spacing radius reaches).
+ * Sharing a cell alone is neither.
  */
 import { getCultivar } from './cultivars';
 import type { ParentBounds } from './layout';

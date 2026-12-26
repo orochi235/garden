@@ -164,6 +164,10 @@
   outline: 2px solid rgba(255, 255, 255, 0.85);
   outline-offset: -2px;
 }
+/* Inside the outline of an armed row, so that both are seen. */
+.armed > .main:focus-visible {
+  outline-offset: -5px;
+}
 
 .text {
   display: flex;

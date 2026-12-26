@@ -1,6 +1,7 @@
 import { downloadBlob } from '@weasel-js/storage';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { planName } from '../model/planLinks';
 import { usableGarden, useGardenStore } from '../store/gardenStore';
 import { removeUnreadablePlan, usePlanStore } from '../store/planStore';
 import {
@@ -127,7 +128,7 @@ function Refused() {
   const plans = usePlanStore((s) => s.plans);
   const refused = (what: Saved) => unsaved[what]?.why === 'refused';
   // A plan whose deletion was refused has no name left to give, and nothing to download.
-  const names = plans.filter((p) => unsavedPlans.includes(p.id)).map((p) => `“${p.name}”`);
+  const names = plans.filter((p) => unsavedPlans.includes(p.id)).map((p) => `“${planName(p)}”`);
   const plan = `season ${names.length > 1 ? 'plans' : 'plan'} ${and.format(names)}`.trim();
   const lost = WHATS.filter(refused).map((what) => (what === 'plan' ? plan : what));
   const downloads = [

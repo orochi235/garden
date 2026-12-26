@@ -2,7 +2,7 @@ import type { Plan } from '@eric/planner';
 import type { Collection } from '../../model/collection';
 import { type DueJob, nextJob } from '../../model/dueJobs';
 import { planPlant } from '../../model/placedPlantSchedule';
-import type { PlantRef } from '../../model/planLinks';
+import type { Placement, PlantRef } from '../../model/planLinks';
 import { formatDate } from '../schedule/scheduleViewModel';
 
 /** "May 4", "by May 18", "before transplanting", or "now", with dates as `date` writes them. */
@@ -69,7 +69,8 @@ interface EntryText {
 /**
  * What to add to each text, by key, to tell its sowing from the cultivar's others. A text with no
  * date, or the same as another sowing's, gets the entry's outdoor date where that differs, and a
- * number where nothing does.
+ * number where nothing does. With no text to add to, the date is put as a name, "Jun 15 sowing", since
+ * "outdoors Jun 15" by itself reads as a job.
  */
 function sowingNotes(
   texts: EntryText[],
@@ -89,11 +90,10 @@ function sowingNotes(
       );
       const addDate = (dated ? alike : sowings).some((s) => s.outdoors?.date !== date);
       const addNumber = alike.filter((s) => s.outdoors?.date === date).length > 1;
-      const parts = [
-        addDate && date && `outdoors ${formatDate(date, plan.year)}`,
-        addNumber && `sowing ${placeAmong(sowing, sowings)}`,
-      ];
-      return [key, joined(parts, ' · ')];
+      const day = addDate && date && formatDate(date, plan.year);
+      const number = addNumber && `sowing ${placeAmong(sowing, sowings)}`;
+      if (day && !text) return [key, number ? `${day} · ${number}` : `${day} sowing`];
+      return [key, joined([day && `outdoors ${day}`, number], ' · ')];
     }),
   );
 }
@@ -153,4 +153,18 @@ export function sowingNames(
       return [sowing.entryId, joined([number, name], ' · ')];
     }),
   );
+}
+
+/** "12 in Tray 1 · 4 planned in Raised Bed 2 · 2 planted in Pot", or "not placed". */
+export function describePlacements(placements: Placement[]): string {
+  if (placements.length === 0) return 'not placed';
+  const inTrays = placements.filter((p) => p.stage === 'seedling');
+  const inBeds = placements.filter((p) => p.stage !== 'seedling');
+  return [...inTrays, ...inBeds]
+    .map(({ stage, label, plantIds }) =>
+      stage === 'seedling'
+        ? `${plantIds.length} in ${label}`
+        : `${plantIds.length} ${stage} in ${label}`,
+    )
+    .join(' · ');
 }

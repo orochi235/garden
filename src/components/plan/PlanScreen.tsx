@@ -8,7 +8,7 @@ import {
 } from '@eric/planner';
 import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { showPlants } from '../../actions/view/showPlants';
-import { entryName, placementsByEntry } from '../../model/planLinks';
+import { entryName, placementsByEntry, planName } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -159,7 +159,7 @@ function PlanToolbar({ plan }: { plan: Plan }) {
           >
             {sorted.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {planName(p)}
               </option>
             ))}
           </select>
@@ -200,7 +200,7 @@ function PlanToolbar({ plan }: { plan: Plan }) {
             </>
           }
         >
-          “{deleting.name}” and its crops will be deleted. This can't be undone.
+          “{planName(deleting)}” and its crops will be deleted. This can't be undone.
         </ConfirmDialog>
       )}
     </div>

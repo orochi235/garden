@@ -1,8 +1,16 @@
 import { type Climate, createPlan, EMPTY_CLIMATE, type PlanEntry } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
 import { type DueJob, dueJobs } from '../../model/dueJobs';
-import type { PlantRef } from '../../model/planLinks';
-import { jobNotes, jobParts, jobText, jobTexts, sowingNames, whenText } from './jobText';
+import type { Placement, PlantRef } from '../../model/planLinks';
+import {
+  describePlacements,
+  jobNotes,
+  jobParts,
+  jobText,
+  jobTexts,
+  sowingNames,
+  whenText,
+} from './jobText';
 
 const FROSTS: Climate = { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' };
 const TOMATO: PlanEntry = { id: 't1', cultivarId: 'tomato', cropId: 'tomato' };
@@ -74,6 +82,20 @@ describe('two sowings of one cultivar', () => {
     expect(texts([TOMATO], '2027-01-01', EMPTY_CLIMATE)).toEqual(['']);
   });
 
+  it('are named by date where nothing is due, so that none reads as a job', () => {
+    const SAME = { ...EARLY, id: 't3' };
+    expect([...jobTexts(planOf([EARLY, LATE, CARROT]), [], '2027-12-01').values()]).toEqual([
+      'May 1 sowing',
+      'May 2 sowing',
+      '',
+    ]);
+    expect([...jobTexts(planOf([EARLY, SAME, LATE]), [], '2027-12-01').values()]).toEqual([
+      'May 1 · sowing 1 of 3',
+      'May 1 · sowing 2 of 3',
+      'May 2 sowing',
+    ]);
+  });
+
   it('have their jobs in a list told apart, even when only one is listed', () => {
     const plan = planOf([EARLY, LATE, CARROT]);
     const plant = (id: string, cultivarId: string, planEntryId: string): PlantRef => ({
@@ -114,5 +136,28 @@ describe('two sowings of one cultivar', () => {
       'Transplant outdoors May 2',
     ]);
     expect(names([TOMATO, LATE], EMPTY_CLIMATE)).toEqual(['No date', 'Transplant outdoors May 2']);
+  });
+});
+
+describe('describePlacements', () => {
+  const at = (label: string, stage: Placement['stage'], count: number): Placement => ({
+    parentId: label,
+    label,
+    stage,
+    plantIds: Array.from({ length: count }, (_, i) => `${label}-${i}`),
+  });
+
+  it('puts seedlings first, and the rest in the order given', () => {
+    expect(
+      describePlacements([
+        at('Raised Bed 2', 'planned', 4),
+        at('Pot', 'planted', 2),
+        at('Tray 1', 'seedling', 12),
+      ]),
+    ).toBe('12 in Tray 1 · 4 planned in Raised Bed 2 · 2 planted in Pot');
+  });
+
+  it('says when there are none', () => {
+    expect(describePlacements([])).toBe('not placed');
   });
 });
