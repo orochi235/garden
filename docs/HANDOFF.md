@@ -9,14 +9,44 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
    `docs/TODO.md`).
 3. Show the garden on a chosen date. He hasn't said go on this one: it needs harvest dates, and a design he approves.
 
-**State:** the faults in step 1 are fixed and committed on `main`, and not pushed (`git log --oneline @{u}..HEAD`). Pushing
-deploys the site, so ask first. The unit, browser, and visual tests, typecheck, and lint all passed on the last commit that
-changes code.
+**State:** step 1 is done, faults and UI questions both, and committed on `main`, not pushed
+(`git log --oneline @{u}..HEAD`). Pushing deploys the site, so ask first. The browser tests passed on the UI work, and so
+did the unit suite except two plant list tests, since fixed and passing. The visual tests have not been run since the UI
+work: run `npm run test:visual` through `onto do --gui` before a push.
 
-**Next:** the six UI questions, then step 2. Neither is started. For step 2, start from `src/model/dueJobs.ts`, which
-drops those jobs only by date, or once the crop is sown or planted.
+**Next:** step 2, not started. The design below was settled by reading the code. Mike hasn't seen it, so tell him.
 
-**Decided on 2026-12-26 without asking him,** during step 1:
+- **Ordered** goes on the plan entry, as an optional date `orderedOn` in `packages/planner/src/types.ts`. `validateEntry` in
+  `plan.ts` keeps only the fields it knows, so add it there. `copyPlanToYear` drops it, as it drops `outdoorDate`.
+  `updateEntry` in `src/store/planStore.ts` takes it.
+- **Hardening off** goes on each seedling, as an optional date `hardeningSince` in `src/model/nursery.ts`, because one crop
+  can be in two trays. That also puts it in undo. It needs a store action like `markPlanted` in `src/store/gardenStore.ts`, a
+  check in `dropBadPlanFields` in `src/utils/file.ts`, and a field on `PlantRef` in `src/model/planLinks.ts`.
+- **What is due** (`src/model/dueJobs.ts`): an ordered entry has no order job. Hardening off counts the larger of the scope's
+  seedlings not yet hardening, and `min(planned, max(0, total.planned - total.hardening))`. `nextActions` in
+  `src/components/plants/plantsViewModel.ts` groups plants that are alike by a key, which must include hardening.
+- **Where it is ticked:** a checkbox beside the job in "Next" (`src/components/sidebar/NextJobs.tsx`), for the seedlings that
+  panel is about. An order for plants in no plan entry has nowhere to be recorded, so it gets no checkbox, and neither does
+  hardening off where nothing is sown. The bar in `ActionNotice.tsx` then says what was marked, with "Undo". Its undo is the
+  garden's, so an order needs its own.
+- **Where it is seen and unticked:** the order step on the plan's card ("Ordered Feb 3"), a "Hardening off since" control
+  for seedlings beside `Planted` in `PlantPlan.tsx`, and the plant list's Stage column.
+- Then retire the entry in `docs/TODO.md`, describe it in `docs/behavior.md`, and add a browser test.
+
+**Decided on 2026-12-26 for the six UI questions.** The rules are in `docs/behavior.md`, "Wording and controls":
+
+- Drawing a bed or zone is one use per click in the palette, and the new one is left selected. The palette item is outlined
+  whenever it is armed, which used to show only in Draw mode, and picking another tool puts it away. A locked layer can't
+  be drawn on.
+- Sentence case for labels. "Raised Bed" and the like keep their capitals, because saved gardens hold them as names.
+- "Plant" and "variety" in the app, never cultivar, seedable, or planting. The season plan still says "crop".
+- One segmented control for ways to show the same things, and one look for tabs.
+- The Debug and Theme sections and the "dev" menu show only in development, or with `?debug=on` in the address. Label size,
+  icon size, and which labels show moved to "Labels and icons", which everyone sees. So the live site no longer offers
+  "Reset to default garden" or "Reset collection" without `?debug=on`.
+- Dates read "Dec 29" everywhere, with the year where it isn't the plan's.
+
+**Decided on 2026-12-26 without asking him,** while fixing the faults:
 
 - A label, size, or position still changes the garden as it is typed, but is one undo step until the field is left or Enter
   is pressed. An empty or too small size changes nothing; before, clearing a width made the bed 0.1 ft wide.
@@ -123,6 +153,8 @@ wait until later: "for now just a good scheduler is enough". The planner stays "
 **Working here:**
 
 - Finished work is committed on `main` without asking. Pushing deploys the site, so ask first.
+- `onto do` also needs `--about`. Piped into `tail`, it exits 0 when the job failed, so read what it printed. Don't edit or
+  move files until a job has copied the tree.
 - A machine hook refuses local lint, `tsc`, build, and some multi-file test runs. Run those through
   `onto do` (it needs `--kind`, `--task`, and `--expect`), and full suites through `onto test --spread 3`. Launch them
   side by side.
