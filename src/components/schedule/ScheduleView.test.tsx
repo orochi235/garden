@@ -154,6 +154,30 @@ describe('ScheduleView', () => {
     expect(screen.getAllByText('· Basil (2)')).toHaveLength(4);
   });
 
+  it('gives each sowing of a cultivar its own rows, with its unlinked plants in the first', () => {
+    setPlan(FROSTS);
+    const { id: planId } = usePlanStore.getState().plans[0];
+    const basil = { cultivarId: 'basil', cropId: 'basil' };
+    usePlanStore.getState().addEntries(planId, [basil, basil]);
+    const [first, second] = usePlanStore.getState().plans[0].entries;
+    usePlanStore.getState().updateEntry(planId, second.id, { outdoorDate: '2027-06-15' });
+    const linked = (id: string, planEntryId: string) => ({ ...basil, id, planEntryId });
+    render(
+      <ScheduleView
+        plants={[
+          ...BASILS.slice(0, 3),
+          linked('x', first.id),
+          linked('y', 'gone'),
+          linked('z', second.id),
+        ]}
+      />,
+    );
+    expect(screen.getAllByText('· Basil (5)')).toHaveLength(4);
+    expect(screen.getAllByText('· Basil')).toHaveLength(4);
+    expect(screen.getByText('May 4')).toBeDefined();
+    expect(screen.getByText('Jun 15')).toBeDefined();
+  });
+
   it('draws one calendar bar for them, named with the count', () => {
     setPlan(FROSTS);
     render(<ScheduleView plants={BASILS} defaultTab="calendar" />);

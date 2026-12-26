@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
+import { plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { useEscapeLayer } from '../modal/Modal';
@@ -167,13 +168,7 @@ export function PlantsListView() {
   const setAppMode = useUiStore((s) => s.setAppMode);
   const setCurrentTrayId = useUiStore((s) => s.setCurrentTrayId);
 
-  const plants = useMemo(
-    () => [
-      ...garden.plantings.map((p) => ({ id: p.id, cultivarId: p.cultivarId, label: p.label })),
-      ...garden.nursery.seedlings.map((s) => ({ id: s.id, cultivarId: s.cultivarId })),
-    ],
-    [garden],
-  );
+  const plants = useMemo(() => plantRefs(garden), [garden]);
   const { schedule, notes, today } = usePlacedSchedule(plants);
 
   const rows: PlantRow[] = useMemo(

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zoomToTray } from '../actions/view/resetView';
+import { plantRefs } from '../model/planLinks';
 import { instantiatePreset, TRAY_CATALOG } from '../model/trayCatalog';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
@@ -23,17 +24,12 @@ export function TraySwitcher({ onOpenCustomBuilder }: Props) {
   /** The tab the larger schedule opened on, while it is open. */
   const [enlargedTab, setEnlargedTab] = useState<ScheduleTab | null>(null);
   const tray = trays.find((t) => t.id === currentTrayId);
-  // Subscribe to the seedlings array reference (stable across unrelated
-  // updates), then derive the per-tray slice + plants list with useMemo so
-  // the array identity doesn't churn on every render — `useSyncExternalStore`
-  // would otherwise loop "result of getSnapshot should be cached".
-  const allSeedlings = useGardenStore((s) => s.garden.nursery.seedlings);
-  const trayPlants = useMemo(() => {
-    if (!tray) return [];
-    return allSeedlings
-      .filter((sd) => sd.trayId === tray.id)
-      .map((sd) => ({ id: sd.id, cultivarId: sd.cultivarId }));
-  }, [allSeedlings, tray]);
+  // Not a selector: one that returns a new array each time loops `useSyncExternalStore`.
+  const garden = useGardenStore((s) => s.garden);
+  const trayPlants = useMemo(
+    () => plantRefs(garden).filter((p) => p.parentId === currentTrayId),
+    [garden, currentTrayId],
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
   useEscapeLayer(() => setOpen(false), open);
   useEscapeLayer(() => setScheduleOpen(false), scheduleOpen);

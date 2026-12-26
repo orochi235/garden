@@ -69,6 +69,29 @@ describe('TraySwitcher', () => {
     }
   });
 
+  it("dates a tray's seedlings by their own sowing, as started indoors", async () => {
+    await openSchedule();
+    const { id: planId, year } = usePlanStore.getState().plans[0];
+    const basil = { cultivarId: 'basil', cropId: 'basil' };
+    act(() => {
+      const plans = usePlanStore.getState();
+      plans.addEntries(planId, [basil, basil]);
+      const [, second] = usePlanStore.getState().plans[0].entries;
+      plans.updateEntry(planId, second.id, { method: 'direct', outdoorDate: `${year}-06-15` });
+      useGardenStore.setState(({ garden }) => ({
+        garden: {
+          ...garden,
+          nursery: {
+            ...garden.nursery,
+            seedlings: garden.nursery.seedlings.map((s) => ({ ...s, planEntryId: second.id })),
+          },
+        },
+      }));
+    });
+    expect(screen.getByText('Jun 8').parentElement?.textContent).toContain('Harden off');
+    expect(screen.getByText('Jun 15').parentElement?.textContent).toContain('Transplant outdoors');
+  });
+
   it("closes a day's details on the first Escape, and the popover on the next", async () => {
     const { button } = await openSchedule();
     fireEvent.click(screen.getByRole('tab', { name: 'Calendar' }));

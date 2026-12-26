@@ -320,11 +320,12 @@ Running list of intended application behaviors.
 - A date outside its usual window draws on the calendar as that one day, not the window.
 - While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
-- The tray schedule, the properties panel's schedule, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan's first entry for its cultivar. They have no date field of their own.
+- The tray schedule, the properties panel's schedule, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan entry it is linked to. With no link, or a link to an entry that isn't in this plan or is for another cultivar, it takes the plan's first entry for its cultivar, and a seedling the first that is started indoors, if there is one. They have no date field of their own.
+- A seedling is always dated as started indoors, whatever its entry's method, on the entry's date if one is set. If its crop has no indoor timing, it has no dates.
 - With no plan, or a seasonal climate with no last frost, those three show "Set your frost dates in the season plan", which opens the Plan screen over them. The tray schedule closes as it opens.
 - Plants those views can't date (no timing data, or no frost date to count from and no date in the plan) are named once each in a "No dates for: …" line.
 - Those views also show the plan's warnings, in a card's words, one line each with the plants it covers: "Won't survive a zone 4b winter outdoors: Lavender; Pie patch".
-- In the tray schedule and the properties panel's, plants with the same cultivar and label are one row, and one calendar bar, with a count: "Basil (12)". A plant with its own label keeps its own.
+- In the tray schedule and the properties panel's, plants with the same cultivar, label, and plan entry are one row, and one calendar bar, with a count: "Basil (12)". A plant with its own label keeps its own, two sowings of one cultivar each have theirs, and seedlings are never counted with plants in a bed.
 - "Larger" in either opens the same schedule in a dialog, on the same tab. The tray schedule closes as it opens.
 - A day's details never cover the calendar. They open beside its month where the calendar is at least 860px wide, as in the Plan screen and the "Larger" dialog on a wide window, and below it otherwise.
 - On the calendar, a window is one bar across each week it is in, with its text once a week. A week grows to fit its bars, up to eight one above another. A day with more than that says how many: "+2 more".

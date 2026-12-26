@@ -1,7 +1,9 @@
+import { EMPTY_CLIMATE } from '@eric/planner';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getAllCultivars } from '../../model/cultivars';
+import { createSeedling, createTray } from '../../model/nursery';
 import { createPlanting, createStructure } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
@@ -248,6 +250,37 @@ describe('PlantsListView', () => {
     await user.click(row);
     expect(useUiStore.getState().appMode).toBe('garden');
     expect(useUiStore.getState().selectedIds).toEqual([planting.id]);
+  });
+
+  it('dates each plant by its own sowing, and a seedling as started indoors', () => {
+    window.localStorage.setItem(
+      'plantsListView.visibleColumns',
+      JSON.stringify(['name', 'stage', 'allActions']),
+    );
+    const { bed } = seedGarden();
+    usePlanStore.setState({ plans: [], currentPlanId: null });
+    const plans = usePlanStore.getState();
+    const { id: planId, year } = plans.createPlan();
+    plans.updatePlan(planId, {
+      climate: { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14' },
+    });
+    const basil = { cultivarId: 'basil', cropId: 'basil' };
+    plans.addEntries(planId, [basil, basil]);
+    const [, second] = usePlanStore.getState().plans[0].entries;
+    plans.updateEntry(planId, second.id, { method: 'direct', outdoorDate: `${year}-06-15` });
+    const tray = createTray({ rows: 1, cols: 1, cellSize: 'medium', label: 'Tray' });
+    const link = { cultivarId: 'basil', planEntryId: second.id };
+    useGardenStore.setState(({ garden }) => ({
+      garden: {
+        ...garden,
+        plantings: [createPlanting({ ...link, parentId: bed.id, x: 1, y: 1 })],
+        nursery: { trays: [tray], seedlings: [createSeedling({ ...link, trayId: tray.id })] },
+      },
+    }));
+    render(<PlantsListView />);
+    const [inBed, inTray] = screen.getAllByRole('row', { name: 'Basil' });
+    expect(inBed.textContent).toContain(`Sow outdoors @ ${year}-06-15`);
+    expect(inTray.textContent).toContain(`Transplant outdoors @ ${year}-06-15`);
   });
 
   it('links to the Plan screen and names plants with no dates when no climate is set', async () => {

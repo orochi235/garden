@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { getCultivar } from '../../model/cultivars';
 import type { Layout, LayoutType } from '../../model/layout';
+import { plantRefs } from '../../model/planLinks';
 import type { FillType } from '../../model/types';
 import { FILL_COLORS, structureTypeLabel } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
@@ -293,9 +294,7 @@ export function PropertiesPanel() {
               <span>Clip plantings to container</span>
             </label>
             {(() => {
-              const containerPlants = garden.plantings
-                .filter((p) => p.parentId === selectedId)
-                .map((p) => ({ id: p.id, cultivarId: p.cultivarId, label: p.label }));
+              const containerPlants = plantRefs(garden).filter((p) => p.parentId === selectedId);
               return containerPlants.length > 0 ? (
                 <>
                   <span className={f.label}></span>

@@ -80,6 +80,22 @@ describe('groupAlikePlants', () => {
       { id: 'd', ...basil, label: 'By the door', count: 1 },
     ]);
   });
+
+  const BASIL = { cultivarId: 'basil', label: 'Basil' };
+  const counts = (plants: Parameters<typeof groupAlikePlants>[0]) =>
+    groupAlikePlants(plants).map((g) => g.count);
+
+  it('keeps two sowings of one cultivar in separate rows', () => {
+    const [a, b] = ['a', 'b'].map((planEntryId) => ({ ...BASIL, planEntryId }));
+    expect(counts([a, b, a])).toEqual([2, 1]);
+  });
+
+  it('keeps seedlings apart from plants in a bed', () => {
+    const [planned, planted, seedling] = (['planned', 'planted', 'seedling'] as const).map(
+      (stage) => ({ ...BASIL, planEntryId: 'a', stage }),
+    );
+    expect(counts([planned, seedling, planted, seedling, BASIL])).toEqual([2, 2, 1]);
+  });
 });
 
 describe('formatDate', () => {

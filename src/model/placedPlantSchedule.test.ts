@@ -63,6 +63,41 @@ describe('schedulePlacedPlants', () => {
     expect(dates(result, 'p1').transplant).toBe('2027-05-10');
   });
 
+  it('dates two sowings of one cultivar apart', () => {
+    const basil = { cultivarId: 'basil', cropId: 'basil' };
+    const sowings = plan({}, [
+      { ...basil, id: 'a', outdoorDate: '2027-05-11' },
+      { ...basil, id: 'b', outdoorDate: '2027-06-15' },
+    ]);
+    const plants = [
+      { ...placed('p1', 'basil'), planEntryId: 'a' },
+      { ...placed('p2', 'basil'), planEntryId: 'b' },
+    ];
+    const result = schedulePlacedPlants(plants, sowings, TODAY);
+    expect(dates(result, 'p1').transplant).toBe('2027-05-11');
+    expect(dates(result, 'p2').transplant).toBe('2027-06-15');
+  });
+
+  it('dates a seedling as started indoors, whatever its entry says', () => {
+    const direct = plan({}, [{ method: 'direct', outdoorDate: '2027-05-20' }]);
+    const seedling = { ...placed('s1'), stage: 'seedling' as const };
+    const result = schedulePlacedPlants([seedling, placed('p1')], direct, TODAY);
+    expect(dates(result, 's1')).toMatchObject({
+      'harden-off': '2027-05-13',
+      transplant: '2027-05-20',
+    });
+    expect(Object.keys(dates(result, 'p1'))).toEqual(['order', 'sow-outdoors']);
+  });
+
+  it('puts a seedling whose crop has no indoor timing in noTiming', () => {
+    const carrot = placed('p1', 'carrot');
+    const seedling = { ...placed('s1', 'carrot'), stage: 'seedling' as const };
+    const result = schedulePlacedPlants([seedling, carrot], plan(), TODAY);
+    expect(result.noTiming).toEqual(['s1']);
+    expect(dates(result, 's1')).toEqual({});
+    expect(Object.keys(dates(result, 'p1'))).toEqual(['order', 'sow-outdoors']);
+  });
+
   it("ignores another cultivar's entry", () => {
     const entries = [{ cultivarId: 'tomato.brandywine', outdoorDate: '2027-05-30' }];
     const result = schedulePlacedPlants([placed('p1')], plan({}, entries), TODAY);

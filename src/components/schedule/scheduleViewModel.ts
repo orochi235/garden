@@ -1,4 +1,5 @@
 import type { ResolvedAction } from '@eric/planner';
+import type { Stage } from '../../model/planLinks';
 import { barSpan } from './calendar/calendarLayout';
 
 export interface DateGroup {
@@ -46,13 +47,17 @@ export function groupByPlant(actions: ResolvedAction[]): PlantGroup[] {
   return [...byId.values()];
 }
 
-/** One of each plant with the same cultivar and label, the first, with how many there are. */
-export function groupAlikePlants<T extends { cultivarId: string; label?: string }>(
-  plants: readonly T[],
-): (T & { count: number })[] {
+/**
+ * One of each plant with the same cultivar, label, and plan entry, the first, with how many there
+ * are. Seedlings are kept apart, as they are dated by their own rule.
+ */
+export function groupAlikePlants<
+  T extends { cultivarId: string; label?: string; planEntryId?: string; stage?: Stage },
+>(plants: readonly T[]): (T & { count: number })[] {
   const groups = new Map<string, T & { count: number }>();
   for (const plant of plants) {
-    const key = JSON.stringify([plant.cultivarId, plant.label]);
+    const { cultivarId, label, planEntryId, stage } = plant;
+    const key = JSON.stringify([cultivarId, label, planEntryId, stage === 'seedling']);
     const group = groups.get(key);
     if (group) group.count++;
     else groups.set(key, { ...plant, count: 1 });

@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { findCultivar } from '../../model/collection';
+import { entryFor, type Stage } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
+import { useCurrentPlan } from '../../store/planStore';
 import { CalendarView } from './calendar/CalendarView';
 import { ListView } from './ListView';
 import { ScheduleNotes } from './ScheduleNotes';
@@ -13,6 +15,9 @@ export interface SchedulePlantInput {
   id: string;
   cultivarId: string;
   label?: string;
+  /** Planned, if left out. */
+  stage?: Stage;
+  planEntryId?: string;
 }
 
 export interface ScheduleViewProps {
@@ -25,16 +30,19 @@ export interface ScheduleViewProps {
 export function ScheduleView({ plants, defaultTab = 'list', onEnlarge }: ScheduleViewProps) {
   const [tab, setTab] = useState<ScheduleTab>(defaultTab);
   const collection = useGardenStore((s) => s.garden.collection);
-  // Named here, so that a plant labeled as its cultivar and one with no label are alike.
+  const plan = useCurrentPlan();
+  // Named here, so that a plant labeled as its cultivar and one with no label are alike. Matched
+  // here, so that a plant linked to an entry and one that falls back to it are too.
   const groups = useMemo(
     () =>
       groupAlikePlants(
         plants.map((p) => ({
           ...p,
           label: p.label || (findCultivar(collection, p.cultivarId)?.name ?? p.cultivarId),
+          planEntryId: plan ? entryFor({ ...p, stage: p.stage ?? 'planned' }, plan)?.id : undefined,
         })),
       ),
-    [plants, collection],
+    [plants, collection, plan],
   );
   const { schedule, notes, year } = usePlacedSchedule(groups);
   const plantsById = useMemo(
