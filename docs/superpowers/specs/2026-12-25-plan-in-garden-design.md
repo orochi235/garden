@@ -152,7 +152,8 @@ with a count, and "Full schedule" for the views that exist today.
 **When a job leaves the list:** after its window ends or its own date passes, whichever is later, so a date set
 by hand past the window still shows. Hardening off stays as long as its transplant does. Past its own date, a job
 gives its deadline: "by May 18", the end of its window, or "before transplanting" for hardening off. Orders keep
-the "Order now" rule. The plan section's "next job" follows the same rules. The full schedules keep every step.
+the "Order now" rule. The plan section's "next job" follows the same rules,
+except that ordering and hardening off give way there once the job after them reaches its own date. The full schedules keep every step.
 
 **A seedling is always dated as started indoors,** whatever its entry's method, using the entry's outdoor date if
 one is set. If the crop has no indoor timing, the list says "No indoor timing for this crop" and gives no jobs.
