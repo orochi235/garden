@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useUiStore } from './uiStore';
+import { type PlottingTool, useUiStore } from './uiStore';
 
 describe('uiStore', () => {
   beforeEach(() => {
@@ -98,6 +98,23 @@ describe('uiStore', () => {
     useUiStore.getState().reset();
     expect(useUiStore.getState().layerSelectorHovered).toBe(false);
     expect(useUiStore.getState().renderLayerVisibility['structure-surfaces']).toBe(false);
+  });
+
+  describe('plottingTool', () => {
+    const bed = { id: 'raised-bed', category: 'structures', type: 'raised-bed', color: '#8B6914' };
+    const arm = () => useUiStore.getState().setPlottingTool(bed as PlottingTool);
+
+    it('is put away by picking another tool', () => {
+      arm();
+      useUiStore.getState().setViewMode('pan');
+      expect(useUiStore.getState().plottingTool).toBeNull();
+    });
+
+    it('stays armed when Draw is picked', () => {
+      arm();
+      useUiStore.getState().setViewMode('draw');
+      expect(useUiStore.getState().plottingTool?.id).toBe('raised-bed');
+    });
   });
 
   describe('layerFlashCounter', () => {

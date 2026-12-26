@@ -332,7 +332,9 @@ export const useUiStore = create<UiStore>((set) => ({
   setLabelMode: (mode) => set({ labelMode: mode }),
   setLabelFontSize: (size) => set({ labelFontSize: size }),
   setPlantIconScale: (scale) => set({ plantIconScale: scale }),
-  setViewMode: (mode) => set({ viewMode: mode }),
+  // Drawing is what an armed plotting tool does, so only another tool puts it away.
+  setViewMode: (mode) =>
+    set(mode === 'draw' ? { viewMode: mode } : { viewMode: mode, plottingTool: null }),
   setPlottingTool: (tool) => set({ plottingTool: tool }),
   setThemeOverride: (period) => set({ themeOverride: period }),
   setActiveLayer: (layer, flash) =>

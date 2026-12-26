@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { useUiStore } from '../../store/uiStore';
-import { PlantingChildRow, PlantingLeafRow } from './PaletteItem';
+import { PaletteItem, PlantingChildRow, PlantingLeafRow } from './PaletteItem';
 import type { PaletteEntry } from './paletteData';
 
 beforeAll(() => {
@@ -118,5 +118,28 @@ describe('PlantingLeafRow arming', () => {
     fireEvent.click(second);
     expect(armed()).toEqual([null, null]);
     expect(ringed()).toEqual([]);
+  });
+});
+
+describe('a structure in the palette', () => {
+  const bed: PaletteEntry = {
+    id: 'raised-bed',
+    name: 'Raised Bed',
+    category: 'structures',
+    type: 'raised-bed',
+    defaultWidth: 4,
+    defaultLength: 8,
+    color: '#8B6914',
+  };
+
+  it('shows that it is armed in any mode, and a second click disarms it', () => {
+    useUiStore.getState().setViewMode('select');
+    const { getByRole } = render(<PaletteItem entry={bed} onDragBegin={() => {}} />);
+    const button = getByRole('button');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(button);
+    expect(button.getAttribute('aria-pressed')).toBe('false');
+    expect(useUiStore.getState().plottingTool).toBeNull();
   });
 });

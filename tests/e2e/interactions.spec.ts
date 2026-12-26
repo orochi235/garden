@@ -48,7 +48,6 @@ declare global {
         setViewMode: (m: string) => void;
         setSelection: (ids: string[]) => void;
         clearSelection: () => void;
-        setPlottingTool: (t: PlottingTool | null) => void;
       };
     };
   }
@@ -61,14 +60,6 @@ interface GObj {
   width: number;
   length: number;
 }
-interface PlottingTool {
-  id: string;
-  category: 'structures' | 'zones';
-  type: string;
-  color: string;
-  pattern?: string | null;
-}
-
 interface View {
   zoom: number;
   panX: number;
@@ -315,32 +306,15 @@ test('3. alt-click cycles selection through the stack at a point', async ({ page
 // 4. Insert / plot a new object
 // ---------------------------------------------------------------------------
 test('4. plot gesture inserts a new structure into the store', async ({ page }) => {
-  // KNOWN BUG (found by this harness 2026-06-20): plotting a rect produces an
-  // orphan kit `kit-rect` node (the kit's default useInsertDepSource factory)
-  // instead of an eric Structure/Zone — `garden.structures` never changes.
-  // eric never registers a custom `insert` dep to route commits through
-  // createInsertAdapter().commitInsert, so SceneCanvas's default insert dep wins.
-  // CAVEAT: this test arms the plot tool via setPlottingTool() programmatically;
-  // before fixing, confirm the real toolbar arming path reproduces it (i.e. rule
-  // out a test-arming artifact).
   await loadFixture(page, 'garden-mixed');
   const view = await getView(page);
   const rect = await canvasRect(page);
 
   const beforeCount = (await getGarden(page)).structures.length;
 
-  // Arm the insert/plot tool by setting plottingTool (a structures plot). The
-  // canvas switches its active dispatcher slot to the insert tool when
-  // plottingTool is non-null (GardenCanvas activeToolId).
-  await page.evaluate(() => {
-    window.__uiStore.getState().clearSelection();
-    window.__uiStore.getState().setPlottingTool({
-      id: 'test-plot',
-      category: 'structures',
-      type: 'raised-bed',
-      color: '#8B6914',
-    });
-  });
+  const raisedBed = page.getByRole('button', { name: 'Raised Bed', exact: true });
+  await raisedBed.click();
+  await expect(raisedBed).toHaveAttribute('aria-pressed', 'true');
 
   // Plot a rectangle on empty canvas: world (15,12) → (18,16). This area is
   // clear of the fixture's objects.
@@ -349,9 +323,23 @@ test('4. plot gesture inserts a new structure into the store', async ({ page }) 
   await drag(page, from, to, { steps: 12 });
   await page.waitForTimeout(200);
 
-  const afterCount = (await getGarden(page)).structures.length;
-  console.log('[insert] structures before', beforeCount, 'after', afterCount);
-  expect(afterCount, 'a new structure was added').toBe(beforeCount + 1);
+  const { structures } = await getGarden(page);
+  expect(structures.length, 'a new structure was added').toBe(beforeCount + 1);
+  // One drag draws one bed, left selected.
+  expect(await getSelectedIds(page)).toEqual([structures.at(-1)!.id]);
+  await expect(raisedBed).toHaveAttribute('aria-pressed', 'false');
+
+  // So the next drag on empty canvas draws nothing.
+  await drag(
+    page,
+    worldToPage({ x: 15, y: 17 }, view, rect),
+    worldToPage({ x: 18, y: 19 }, view, rect),
+    {
+      steps: 12,
+    },
+  );
+  await page.waitForTimeout(200);
+  expect((await getGarden(page)).structures.length).toBe(beforeCount + 1);
 });
 
 // ---------------------------------------------------------------------------

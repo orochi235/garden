@@ -37,7 +37,7 @@ export function createInsertAdapter(): GardenInsertAdapter {
   const adapter: GardenInsertAdapter = {
     commitInsert(b) {
       const tool = useUiStore.getState().plottingTool;
-      if (!tool) return null;
+      if (!tool || useUiStore.getState().layerLocked[tool.category]) return null;
       if (tool.category === 'structures') {
         return createStructure({
           type: tool.type,

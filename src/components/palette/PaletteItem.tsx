@@ -41,8 +41,7 @@ function PlantIcon({ cultivarId, color }: { cultivarId: string; color: string })
 export function PaletteItem({ entry, onDragBegin }: Props) {
   const plottingTool = useUiStore((s) => s.plottingTool);
   const setPlottingTool = useUiStore((s) => s.setPlottingTool);
-  const viewMode = useUiStore((s) => s.viewMode);
-  const isActive = viewMode === 'draw' && plottingTool?.id === entry.id;
+  const isActive = plottingTool?.id === entry.id;
 
   function handleClick() {
     if (entry.category === 'structures' || entry.category === 'zones') {

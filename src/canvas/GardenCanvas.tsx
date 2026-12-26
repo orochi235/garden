@@ -210,6 +210,10 @@ function GardenInsertDep({ insertAdapter }: { insertAdapter: GardenInsertAdapter
       // through `applyGardenPatch` → `reconcileScene` (no checkpoint of its own).
       useGardenStore.getState().checkpoint();
       insertAdapter.insertNode(node);
+      // Drawing makes one object, left selected to be named or sized.
+      const ui = useUiStore.getState();
+      ui.setPlottingTool(null);
+      ui.setSelection([node.id]);
       return node.id as NodeId;
     },
   }));
@@ -572,9 +576,7 @@ function GardenCanvasInner() {
   // Eric's bespoke PLOT_DRAG_KIND preview is gone with it: `useInsertTool`
   // ignored the adapter/options handed to it, so eric's `behaviors` mirror and
   // the transparent `overlayStyle` that suppressed the kit's marquee were both
-  // dead code — the kit overlay has been drawing this rect all along. The
-  // armed `plottingTool` likewise stays armed after a plot (`onGestureEnd` was
-  // dead too); one-shot disarm is a behavior change, tracked in docs/TODO.md.
+  // dead code — the kit overlay has been drawing this rect all along.
   const insertTool = useRectTool();
   // Right-mouse-drag pan. Not a kit tool: the gesture dispatcher only routes the
   // primary button, leaving secondary buttons to the consumer.

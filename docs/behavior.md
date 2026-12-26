@@ -15,7 +15,7 @@ Running list of intended application behaviors.
 - Container snap proximity is based on the planting's footprint radius × `SNAP_RADIUS_MULTIPLIER`, with a spatial cull buffer of `CULL_BUFFER_FT`; when multiple containers are candidates, the nearest one wins
 - When a planting is dragged out of its container without snapping to a new one, it renders as a free agent: detached from the former parent's walls (no clipping) and positioned freely under the cursor
 - Releasing a free-agent planting within one grid cell of its original position snaps it back with no undo entry; releasing it over empty space removes it (undoable); releasing it over a different container's snap target re-parents it (undoable)
-- In Draw mode, clicking a structure/zone palette item arms an insert tool: the next drag on the canvas materializes the object at the drag-rect bounds, and the palette tool clears on commit (single-shot)
+- Clicking a structure or zone in the palette arms it, in any mode, and outlines it there. The next drag on the canvas draws one at the size of the drag, which is left selected, and the palette item is disarmed. Escape, clicking the item again, or picking any toolbar tool but Draw also disarms it. Nothing is drawn on a locked layer, and the item stays armed
 - Holding Alt/Option while dragging a selection clones the selection at the drop point: originals stay in place, copies are inserted as new objects (undoable). A dim ghost of each prospective clone tracks the cursor during the gesture
 - Structure and zone moves snap to the garden's grid cell size; holding Alt while moving bypasses the snap. Plantings ignore this snap (their pose comes from the container's layout strategy). A structure with `snapToGrid: false` skips grid-snap entirely and moves freely; zones have no such flag and always default to grid-snap.
 - Kit-driven drag-and-drop reparenting of a planting (via `gardenSceneAdapter.setParent`) preserves the visual world position: local coords are recomputed from the current world pose and passed to `updatePlanting` with `skipRearrange: true`, bypassing `rearrangePlantings`. All other callers (palette drop, arrangement edits) continue to invoke `rearrangePlantings` as before.
@@ -31,8 +31,7 @@ Running list of intended application behaviors.
 
 ## Tools
 
-- Only show the selection outline for the object palette while in draw mode
-- When draw mode is active with a selected palette item, clicking and dragging draws that object on the canvas
+- The outline on a palette item says that it is armed: dragging on the canvas draws it, and one drag draws one
 
 ## Labels
 
@@ -218,7 +217,7 @@ Running list of intended application behaviors.
 
 ## Insert-tool routing and clipboard wiring (Phase 4, 2026-05-05)
 
-- Insert tool (`useInsertTool` + `createInsertAdapter`) is wired into `CanvasNewPrototype` and activates when a plotting tool is selected from the object palette while in Draw mode; dragging on the canvas materializes the object via `insertAdapter.applyBatch`, creating a single undoable history entry.
+- Insert tool (`useInsertTool` + `createInsertAdapter`) is wired into `CanvasNewPrototype` and activates when a structure or zone is armed in the object palette, in any mode; dragging on the canvas materializes the object via `insertAdapter.applyBatch`, creating a single undoable history entry.
 - Clipboard (Cmd/Ctrl+C copy, Cmd/Ctrl+X cut, Cmd/Ctrl+V paste) is wired in `App.tsx` via `useClipboardOps(insertAdapter, ...)` and dispatched through `useKeyboardActionDispatch`; each paste or cut creates exactly one undoable batch entry; cut takes every sibling of a grouped structure, as delete does; paste selects the new objects and successive pastes cascade by one grid cell.
 
 ## Canvas redesign default + debug overlays (Phase 5, 2026-05-03)

@@ -39,6 +39,16 @@ describe('createInsertAdapter', () => {
     expect(obj).toMatchObject({ x: 1, y: 2, width: 3, length: 4 });
   });
 
+  it('commitInsert builds nothing on a locked layer', () => {
+    useUiStore.setState({
+      plottingTool: { category: 'zones', color: '#abc', pattern: null } as never,
+    } as never);
+    useUiStore.getState().setLayerLocked('zones', true);
+    const obj = createInsertAdapter().commitInsert!({ x: 1, y: 2, width: 3, height: 4 });
+    useUiStore.getState().setLayerLocked('zones', false);
+    expect(obj).toBeNull();
+  });
+
   it('applyOps checkpoints + applies InsertOp; undo restores', () => {
     useUiStore.setState({
       plottingTool: { category: 'zones', color: '#abc', pattern: null } as never,
