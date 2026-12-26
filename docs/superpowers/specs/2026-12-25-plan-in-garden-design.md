@@ -1,6 +1,6 @@
 # The season plan in the garden and tray views
 
-**Status:** reviewed for gaps, waiting on Mike's approval
+**Status:** approved 2026-12-25
 **Date:** 2026-12-25
 
 ## Intent
