@@ -1,22 +1,32 @@
 # Handoff
 
-**Request,** Mike, 2026-12-25, after the season planner went live: "fix the leftovers and anything else that's
-been deferred". Taken to mean the season planner's deferred work, not the older sections of `docs/TODO.md`.
+**Request,** Mike, 2026-12-25, about linking the season plan to beds and trays: "the point is to take the scheduling
+engine we made and actually connect it to the ui". Then: "assume we're building commercial software here when making
+design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
 
-Then, the same day: "push and fix whatever is left", meaning what was listed for him as not fixed.
+**State:** nothing of it is built. The season planner itself is finished and live, deployed at `a09c4e6`. Commits after
+that are only documents; `git log --oneline @{u}..HEAD` lists what isn't pushed.
 
-**State:** all of it is live, deployed at `a09c4e6` on 2026-12-25: the season planner, its deferred work, and the
-leftovers (tabs that follow each other's garden, a reset that gives way to changes, undo that leaves the collection
-alone, one rule for cultivar ids, and calendar windows drawn as one bar a week). The unit, browser, and visual tests,
-the build, and lint passed on that commit before the push.
+**Next:** build `docs/superpowers/plans/2026-12-25-plan-in-garden.md` from Task 1, using
+`superpowers:subagent-driven-development`: a fresh agent for each of its ten tasks, a fresh reviewer before the next task
+starts, and a review of the whole at the end. The design is
+`docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Keep the ledger, with every ruling and its reason, in
+`.superpowers/sdd/2026-12-25-plan-in-garden/`. Commit on `main`; don't make a worktree or a branch. Ask Mike before
+pushing.
 
-**Next:** build `docs/superpowers/plans/2026-12-25-plan-in-garden.md`, from the design Mike approved on 2026-12-25
-(`docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`). Nothing is built yet.
+**How he wants this run:** settle design questions by what a paying customer would expect, make the call, and tell him.
+He called it "a stupid question" when asked how he would use the feature himself.
 
-**Waiting on Mike:**
+**Told to him, and he raised no objection:**
 
-- Reviewing that plan, and choosing how it is built: a fresh agent for each task, or one session. He said to connect the scheduling engine to the UI, and to assume commercial software when
-  making design assumptions. The design settles its open points on that basis.
+- The garden and trays get one undo history, so undo in the garden can take back tray work.
+- Plants already in saved gardens count as planned, not planted.
+- The right sidebar opens in the tray view.
+- The garden can't show a bed changing over the season. For a new year, the gardener clears each bed or marks it not
+  planted.
+- The plant list's "planted" becomes "Planned", "Planted", or "Seedling".
+
+**Waiting on Mike:** nothing until the build is done, then whether to push.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
@@ -29,7 +39,7 @@ the build, and lint passed on that commit before the push.
 - A tab that takes in another's garden loses its undo history.
 - The calendar draws up to eight bars one above another before it says "+N more".
 
-**Where things are:**
+**Where things are,** for the season planner already built:
 
 - What the app does: `docs/behavior.md`. The code: `packages/planner` and `src/components/plan`.
 - Design: `docs/superpowers/specs/2026-12-23-season-planner-design.md`
