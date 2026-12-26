@@ -195,3 +195,79 @@ describe('what is due', () => {
     expect(crops()).toEqual(new Set(['Tomato (2)', 'Carrot']));
   });
 });
+
+describe('editing fields', () => {
+  const store = () => useGardenStore.getState();
+  const bed = createStructure({
+    type: 'raised-bed',
+    label: 'Bed',
+    x: 1,
+    y: 1,
+    width: 4,
+    length: 8,
+  });
+  const saved = () => store().garden.structures[0];
+  const field = (name: string) => screen.getByLabelText(name) as HTMLInputElement;
+
+  beforeEach(() => {
+    store().loadGarden({ ...blankGarden(), structures: [bed] });
+    useUiStore.getState().setSelection([bed.id]);
+    render(<PropertiesPanel />);
+  });
+
+  it('makes one undo step of a name, however long, and saves it as it is typed', async () => {
+    const user = userEvent.setup();
+    await user.type(field('Label'), ' by the fence');
+    expect(saved().label).toBe('Bed by the fence');
+    act(() => store().undo());
+    expect(saved().label).toBe('Bed');
+    expect(store().canUndo()).toBe(false);
+  });
+
+  it('makes one undo step of each field', async () => {
+    const user = userEvent.setup();
+    await user.type(field('Label'), ' two');
+    await user.clear(field('Width'));
+    await user.type(field('Width'), '12');
+    expect(saved()).toMatchObject({ label: 'Bed two', width: 12 });
+    act(() => store().undo());
+    expect(saved()).toMatchObject({ label: 'Bed two', width: 4 });
+  });
+
+  it('makes a second undo step of an edit after Enter', async () => {
+    const user = userEvent.setup();
+    await user.type(field('Label'), ' two{Enter} three');
+    act(() => store().undo());
+    expect(saved().label).toBe('Bed two');
+  });
+
+  it.each(['', '0', '-3'])('keeps the size when the width is "%s"', async (text) => {
+    const user = userEvent.setup();
+    await user.clear(field('Width'));
+    if (text) await user.type(field('Width'), text);
+    expect(field('Width').value).toBe(text);
+    expect(saved().width).toBe(4);
+    await user.tab();
+    expect(field('Width').value).toBe('4');
+    expect(store().canUndo()).toBe(false);
+  });
+
+  it('shows what undo brought back while the field still has the focus', async () => {
+    const user = userEvent.setup();
+    await user.clear(field('Width'));
+    await user.type(field('Width'), '12');
+    act(() => store().undo());
+    expect(field('Width').value).toBe('4');
+  });
+
+  it('starts afresh in the same field of another bed', async () => {
+    const other = createStructure({ type: 'pot', label: 'Pot', x: 9, y: 1, width: 1, length: 1 });
+    act(() => store().loadGarden({ ...blankGarden(), structures: [bed, other] }));
+    const user = userEvent.setup();
+    await user.type(field('Label'), '!');
+    act(() => useUiStore.getState().setSelection([other.id]));
+    await user.type(field('Label'), '?');
+    act(() => store().undo());
+    expect(store().garden.structures.map((s) => s.label)).toEqual(['Bed!', 'Pot']);
+  });
+});

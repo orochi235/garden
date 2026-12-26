@@ -68,4 +68,45 @@ describe('commit vs live updates', () => {
     useGardenStore.getState().commitStructureUpdate(id, { x: 10 });
     expect(useGardenStore.getState().garden.structures[0].x).toBe(0);
   });
+
+  describe('continueStep', () => {
+    const store = () => useGardenStore.getState();
+    const x = () => store().garden.structures[0].x;
+    let id = '';
+    const moveTo = (to: number) => () => store().commitStructureUpdate(id, { x: to });
+
+    beforeEach(() => {
+      store().addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+      id = store().garden.structures[0].id;
+    });
+
+    it('adds a change to the step before it', () => {
+      const step = store().continueStep(null, moveTo(1));
+      store().continueStep(step, moveTo(12));
+      expect(x()).toBe(12);
+      store().undo();
+      expect(x()).toBe(0);
+    });
+
+    it('starts a new step once another change has been made', () => {
+      const step = store().continueStep(null, moveTo(1));
+      moveTo(5)();
+      store().continueStep(step, moveTo(12));
+      store().undo();
+      expect(x()).toBe(5);
+    });
+
+    it('starts a new step once its own was undone', () => {
+      const step = store().continueStep(null, moveTo(1));
+      store().undo();
+      store().continueStep(step, moveTo(12));
+      store().undo();
+      expect(x()).toBe(0);
+      expect(store().garden.structures).toHaveLength(1);
+    });
+
+    it('gives no step to continue when the change made none', () => {
+      expect(store().continueStep(null, () => {})).toBeNull();
+    });
+  });
 });

@@ -210,6 +210,11 @@ interface GardenStore {
   /** Record an undo step before a change made with `applyGardenPatch` or the `update` actions. */
   checkpoint: () => void;
   /**
+   * Make a change part of the undo step `step`, if that is still the last one, and otherwise a step of
+   * its own. Returns the step it is in, to continue with the next change, or null if it made none.
+   */
+  continueStep: (step: object | null, change: () => void) => object | null;
+  /**
    * Take back the last change to the garden or the trays, in the view it was made in. Its tray
    * becomes the current one.
    */
@@ -609,9 +614,13 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     set({ garden: composeGarden() });
   }
 
+  /** Whether changes belong to the last undo step, and so make none of their own. */
+  let isContinuing = false;
+
   function checkpoint() {
     // Its "Undo" is for the last step only. Without this, a step that changes nothing would keep it.
     useUiStore.getState().setNotice(null);
+    if (isContinuing) return;
     history.push(currentStep(), useUiStore.getState().selectedIds);
   }
 
@@ -1310,6 +1319,17 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     // --- History ---
 
     checkpoint,
+    continueStep: (step, change) => {
+      const last = history.nextUndo();
+      isContinuing = step !== null && step === last;
+      try {
+        change();
+      } finally {
+        isContinuing = false;
+      }
+      const now = history.nextUndo();
+      return now === last && step !== last ? null : now;
+    },
     undo: () => travel('undo'),
     redo: () => travel('redo'),
     canUndo: history.canUndo,

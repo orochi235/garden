@@ -80,7 +80,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Undo
 
-- **Typing in a label, size, position, or garden name field records an undo step for each keystroke.** The fields in `PropertiesPanel.tsx` and `LayerPropertiesPanel.tsx` (`src/components/sidebar/`) save on every `onChange`. The garden and trays share one history of 100 steps, so one long name can use up most of it. `FinishedDateField.tsx` beside them shows the approach: hold the value until the field is finished. Closes when an edit to one of these fields is one undo step however it is typed.
 - **Undo does the wrong thing in three small cases.** Undoing a garden change made before the first visit to the tray view takes away the empty tray that visit made, since that tray records no step (`src/utils/enterNursery.ts`). Undoing within 150 ms of turning a bed leaves it turned, as the animation writes last (`src/actions/objects/animateRotation.ts`). And a new action that forgets `transient: true` records an empty step, because no action uses the checkpoint that `useKeyboardActionDispatch.ts` takes for the rest. Closes when each is fixed, the last by removing that checkpoint and the flag.
 
 ## Placing plants

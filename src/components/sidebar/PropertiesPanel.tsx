@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { getCultivar } from '../../model/cultivars';
 import type { Layout, LayoutType } from '../../model/layout';
 import { plantRefs } from '../../model/planLinks';
@@ -8,6 +8,7 @@ import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
 import { displayToFeet, feetToDisplay, unitLabel } from '../../utils/units';
 import { todayIso } from '../schedule/calendar/calendarLayout';
+import { ColorField, NumberField, TextField } from './EditField';
 import { NextJobs } from './NextJobs';
 import { LockedNote, SelectedPlants, usePlantsName } from './PlantPlan';
 import f from './PropertiesPanel.module.css';
@@ -27,6 +28,7 @@ export function PropertiesPanel() {
   const garden = useGardenStore((s) => s.garden);
   const updateStructure = useGardenStore((s) => s.commitStructureUpdate);
   const updateZone = useGardenStore((s) => s.commitZoneUpdate);
+  const updatePlanting = useGardenStore((s) => s.commitPlantingUpdate);
   const selectedIds = useUiStore((s) => s.selectedIds);
   const unit = garden.displayUnit;
   const panel = useRef<HTMLDivElement>(null);
@@ -38,6 +40,7 @@ export function PropertiesPanel() {
     [plants, selectedIds],
   );
   const coveredName = usePlantsName(covered);
+  const cellSizeId = useId();
 
   if (selectedIds.length === 0) {
     return (
@@ -68,7 +71,7 @@ export function PropertiesPanel() {
       <div className={f.panel}>
         <h2 className={f.name}>{coveredName}</h2>
         <SelectedPlants plants={covered} />
-        <div className={f.grid}>
+        <div key={selectedId} className={f.grid}>
           <span className={f.label}>Species</span>
           <div className={f.span12}>
             <span className={f.readOnly}>{cultivar?.name ?? planting.cultivarId}</span>
@@ -90,42 +93,29 @@ export function PropertiesPanel() {
           )}
 
           <span className={f.label}>Label</span>
-          <input
+          <TextField
             className={`${f.input} ${f.span12}`}
-            type="text"
             aria-label="Label"
             value={planting.label}
-            onChange={(e) =>
-              useGardenStore.getState().commitPlantingUpdate(selectedId, { label: e.target.value })
-            }
+            onEdit={(label) => updatePlanting(selectedId, { label })}
           />
 
           <span className={f.label}>Position ({unitLabel(unit)})</span>
           <span className={`${f.miniLabel} ${f.span2}`}>X</span>
-          <input
+          <NumberField
             aria-label="X"
             className={`${f.input} ${f.span4}`}
-            type="number"
             step="0.1"
-            value={parseFloat(feetToDisplay(planting.x, unit).toFixed(2))}
-            onChange={(e) =>
-              useGardenStore.getState().commitPlantingUpdate(selectedId, {
-                x: displayToFeet(parseFloat(e.target.value) || 0, unit),
-              })
-            }
+            value={feetToDisplay(planting.x, unit)}
+            onEdit={(x) => updatePlanting(selectedId, { x: displayToFeet(x, unit) })}
           />
           <span className={`${f.miniLabel} ${f.span2}`}>Y</span>
-          <input
+          <NumberField
             aria-label="Y"
             className={`${f.input} ${f.span4}`}
-            type="number"
             step="0.1"
-            value={parseFloat(feetToDisplay(planting.y, unit).toFixed(2))}
-            onChange={(e) =>
-              useGardenStore.getState().commitPlantingUpdate(selectedId, {
-                y: displayToFeet(parseFloat(e.target.value) || 0, unit),
-              })
-            }
+            value={feetToDisplay(planting.y, unit)}
+            onEdit={(y) => updatePlanting(selectedId, { y: displayToFeet(y, unit) })}
           />
 
           {cultivar && (
@@ -209,68 +199,59 @@ export function PropertiesPanel() {
           {plantsLocked && <LockedNote />}
         </div>
       )}
-      <div className={f.grid}>
+      <div key={selectedId} className={f.grid}>
         <span className={f.label}>Label</span>
-        <input
+        <TextField
           className={`${f.input} ${f.span12}`}
-          type="text"
           aria-label="Label"
           value={obj.label}
-          onChange={(e) => updateObj({ label: e.target.value })}
+          onEdit={(label) => updateObj({ label })}
         />
 
         <span className={f.label}>Position ({unitLabel(unit)})</span>
         <span className={`${f.miniLabel} ${f.span2}`}>X</span>
-        <input
+        <NumberField
           aria-label="X"
           className={`${f.input} ${f.span4}`}
-          type="number"
           step="0.1"
-          value={parseFloat(feetToDisplay(obj.x, unit).toFixed(2))}
-          onChange={(e) => updateObj({ x: displayToFeet(parseFloat(e.target.value) || 0, unit) })}
+          value={feetToDisplay(obj.x, unit)}
+          onEdit={(x) => updateObj({ x: displayToFeet(x, unit) })}
         />
         <span className={`${f.miniLabel} ${f.span2}`}>Y</span>
-        <input
+        <NumberField
           aria-label="Y"
           className={`${f.input} ${f.span4}`}
-          type="number"
           step="0.1"
-          value={parseFloat(feetToDisplay(obj.y, unit).toFixed(2))}
-          onChange={(e) => updateObj({ y: displayToFeet(parseFloat(e.target.value) || 0, unit) })}
+          value={feetToDisplay(obj.y, unit)}
+          onEdit={(y) => updateObj({ y: displayToFeet(y, unit) })}
         />
 
         <span className={f.label}>Size ({unitLabel(unit)})</span>
         <span className={`${f.miniLabel} ${f.span2}`}>W</span>
-        <input
+        <NumberField
           aria-label="Width"
           className={`${f.input} ${f.span4}`}
-          type="number"
           step="0.1"
-          min="0.1"
-          value={parseFloat(feetToDisplay(obj.width, unit).toFixed(2))}
-          onChange={(e) =>
-            updateObj({ width: displayToFeet(parseFloat(e.target.value) || 0.1, unit) })
-          }
+          min={0.1}
+          value={feetToDisplay(obj.width, unit)}
+          onEdit={(width) => updateObj({ width: displayToFeet(width, unit) })}
         />
         <span className={`${f.miniLabel} ${f.span2}`}>H</span>
-        <input
+        <NumberField
           aria-label="Height"
           className={`${f.input} ${f.span4}`}
-          type="number"
           step="0.1"
-          min="0.1"
-          value={parseFloat(feetToDisplay(obj.length, unit).toFixed(2))}
-          onChange={(e) =>
-            updateObj({ length: displayToFeet(parseFloat(e.target.value) || 0.1, unit) })
-          }
+          min={0.1}
+          value={feetToDisplay(obj.length, unit)}
+          onEdit={(length) => updateObj({ length: displayToFeet(length, unit) })}
         />
 
         <span className={f.label}>Color</span>
-        <input
+        <ColorField
           className={f.colorInput}
-          type="color"
+          aria-label="Color"
           value={obj.color.slice(0, 7)}
-          onChange={(e) => updateObj({ color: e.target.value })}
+          onEdit={(color) => updateObj({ color })}
         />
 
         {structure && (
@@ -353,18 +334,15 @@ export function PropertiesPanel() {
             </select>
 
             {obj.layout?.type === 'grid' && (
-              <label className={f.fullRow}>
+              <label className={f.fullRow} htmlFor={cellSizeId}>
                 <span className={f.label}>Cell size (ft)</span>
-                <input
+                <NumberField
+                  id={cellSizeId}
                   className={f.input}
-                  type="number"
                   min={0.25}
                   step={0.25}
                   value={obj.layout.cellSizeFt}
-                  onChange={(e) => {
-                    const v = parseFloat(e.target.value) || 1;
-                    updateObj({ layout: { type: 'grid', cellSizeFt: v } });
-                  }}
+                  onEdit={(cellSizeFt) => updateObj({ layout: { type: 'grid', cellSizeFt } })}
                 />
               </label>
             )}
