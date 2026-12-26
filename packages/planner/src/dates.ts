@@ -35,6 +35,14 @@ export function isMonthDay(text: string): boolean {
   return isDate(`2028-${text}`); // a leap year
 }
 
+/** '2 weeks after last frost', '18 days before transplant', 'on first frost'. */
+export function relative(days: number, event: string): string {
+  if (days === 0) return `on ${event}`;
+  const size = Math.abs(days);
+  const [count, unit] = size % 7 === 0 ? [size / 7, 'week'] : [size, 'day'];
+  return `${count} ${unit}${count === 1 ? '' : 's'} ${days < 0 ? 'before' : 'after'} ${event}`;
+}
+
 function formatISO(dt: Date): string {
   return `${pad4(dt.getUTCFullYear())}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
 }

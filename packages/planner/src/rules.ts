@@ -1,3 +1,4 @@
+import { relative } from './dates';
 import {
   type ActionDef,
   buildSchedule,
@@ -7,6 +8,7 @@ import {
   type Schedule,
 } from './engine';
 import { resolveFrostDates } from './frostYears';
+import { isTooCold, type OutOfGround, outOfGround } from './outOfGround';
 import type { Climate, CropTiming, Method, MethodTiming, PlanEntry } from './types';
 
 export type EntryFlag =
@@ -30,6 +32,7 @@ export interface PlannedEntry {
   steps: PlannedStep[]; // in date order
   flags: EntryFlag[];
   hasIdealDate: boolean; // false leaves nothing to return to without an override
+  out?: OutOfGround; // absent with no outdoor date to count from
 }
 
 export type TimingLookup = (cropId: string, cultivarId: string) => CropTiming | undefined;
@@ -67,10 +70,7 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
     };
   }
 
-  const { zone } = ctx.climate;
-  if (crop.minZone !== undefined && zone !== null && Number.parseInt(zone, 10) < crop.minZone) {
-    flags.push('not-hardy');
-  }
+  if (isTooCold(crop, ctx.climate)) flags.push('not-hardy');
 
   const frost = resolveFrostDates(ctx.climate, ctx.year);
   const frostDate = timing.outdoor.anchor === 'last-frost' ? frost.lastFrost : frost.firstFrost;
@@ -113,7 +113,14 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
     flags.push(timing.outdoor.anchor === 'first-frost' ? 'outside-window' : 'after-window');
   }
 
-  return { entry, method, steps, flags, hasIdealDate: frostDate !== undefined };
+  return {
+    entry,
+    method,
+    steps,
+    flags,
+    hasIdealDate: frostDate !== undefined,
+    out: outdoor && outOfGround(crop, method, outdoor.date, ctx.climate, entry.outDate),
+  };
 }
 
 export function toSchedule(planned: PlannedEntry[]): Schedule {
@@ -226,12 +233,4 @@ function daysBefore(
 
 function toDays(weeks: number): number {
   return Math.round(weeks * 7);
-}
-
-/** '2 weeks after last frost', '18 days before transplant', 'on first frost'. */
-function relative(days: number, event: string): string {
-  if (days === 0) return `on ${event}`;
-  const size = Math.abs(days);
-  const [count, unit] = size % 7 === 0 ? [size / 7, 'week'] : [size, 'day'];
-  return `${count} ${unit}${count === 1 ? '' : 's'} ${days < 0 ? 'before' : 'after'} ${event}`;
 }

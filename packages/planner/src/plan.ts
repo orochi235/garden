@@ -91,7 +91,7 @@ export function copyPlanToYear(plan: Plan, year: number, newId: () => string): P
     yearChosen: true,
     climate: { ...plan.climate },
     // Entry ids stay, so plants linked to a sowing stay linked to it.
-    entries: plan.entries.map(({ outdoorDate: _, orderedOn: __, ...entry }) => ({ ...entry })),
+    entries: plan.entries.map(({ outdoorDate: _, outDate: __, orderedOn: ___, ...entry }) => entry),
   };
 }
 
@@ -163,7 +163,7 @@ function validateEntry(value: unknown, index: number): PlanEntry {
     const methods: Method[] = ['indoors', 'direct', 'plant'];
     valid.method = oneOf(entry.method, methods, `${at}.method`);
   }
-  for (const field of ['outdoorDate', 'orderedOn'] as const) {
+  for (const field of ['outdoorDate', 'outDate', 'orderedOn'] as const) {
     if (entry[field] === undefined) continue;
     const date = string(entry[field], `${at}.${field}`);
     if (!isDate(date)) invalid(`${at}.${field}`);

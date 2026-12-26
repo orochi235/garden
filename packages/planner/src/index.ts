@@ -18,6 +18,8 @@ export type {
 } from './engine';
 export { buildSchedule } from './engine';
 export { resolveFrostDates } from './frostYears';
+export type { OutOfGround } from './outOfGround';
+export { estimateOut } from './outOfGround';
 export {
   copyPlanToYear,
   createPlan,
