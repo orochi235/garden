@@ -3,6 +3,7 @@ import {
   type Plan,
   type PlanEntry,
   type PlannedEntry,
+  type PlannedStep,
   planEntry,
   type Schedule,
   type TimingLookup,
@@ -17,6 +18,12 @@ const indoorTimingFor: TimingLookup = (cropId, cultivarId) => {
   const crop = timingFor(cropId, cultivarId);
   return crop?.methods.indoors && crop;
 };
+
+const OUTDOOR_STEPS = ['transplant', 'sow-outdoors', 'plant-out'];
+
+/** The step that puts a crop in the ground. */
+export const outdoorStep = ({ steps }: PlannedEntry): PlannedStep | undefined =>
+  steps.find((s) => OUTDOOR_STEPS.includes(s.actionId));
 
 /**
  * One plant's steps, under its own id: by the date and method of its plan entry, if it has one, except
@@ -39,6 +46,7 @@ export function planPlant(
       cropId,
       method: indoors ? 'indoors' : entry?.method,
       outdoorDate: entry?.outdoorDate,
+      outDate: entry?.outDate,
       orderedOn: entry?.orderedOn,
     },
     {

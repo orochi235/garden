@@ -137,6 +137,7 @@ export function gardenToScene(garden: Garden): GardenAddNodeSpec[] {
         icon: p.icon,
         ...(p.planEntryId !== undefined && { planEntryId: p.planEntryId }),
         ...(p.plantedOn !== undefined && { plantedOn: p.plantedOn }),
+        ...(p.outOn !== undefined && { outOn: p.outOn }),
       },
     });
   }
@@ -253,6 +254,7 @@ export function sceneToGarden(scene: GardenScene, base: GardenBase): Omit<Garden
         icon: data.icon,
         ...(data.planEntryId !== undefined && { planEntryId: data.planEntryId }),
         ...(data.plantedOn !== undefined && { plantedOn: data.plantedOn }),
+        ...(data.outOn !== undefined && { outOn: data.outOn }),
       });
     }
   }

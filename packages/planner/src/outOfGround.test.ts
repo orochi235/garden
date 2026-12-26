@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { estimateOut } from './outOfGround';
 import { copyPlanToYear, createPlan, validatePlan } from './plan';
 import { planEntry } from './rules';
-import type { Climate, CropTiming, Range } from './types';
+import type { Climate, CropTiming, MethodTiming, Range } from './types';
 
 const seasonal: Climate = {
   source: 'typed',
@@ -27,8 +27,11 @@ const south: Climate = {
 };
 
 const days = (ideal: number): Range => ({ min: ideal - 7, ideal, max: ideal + 7 });
-const outdoor = { anchor: 'last-frost', weeks: { min: -4, ideal: -4, max: 0 } } as const;
-const base = { cropId: 'x', defaultMethod: 'direct', sources: ['x'] } as const;
+const outdoor: MethodTiming['outdoor'] = {
+  anchor: 'last-frost',
+  weeks: { min: -4, ideal: -4, max: 0 },
+};
+const base = { cropId: 'x', defaultMethod: 'direct' as const, sources: ['x'] };
 
 /** Picked 63 days after sowing or 42 after transplanting, for two weeks. */
 const peas: CropTiming = {

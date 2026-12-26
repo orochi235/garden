@@ -158,8 +158,8 @@ Running list of intended application behaviors.
   coordinates. (Pre-Phase-3, plantings were silently dropped from clipboard
   contents.)
 - Repeated pastes cascade by one grid cell down-right per paste.
-- A pasted or alt-dragged plant is planned, not planted, whatever it was copied from, and belongs to the same sowing in the season plan.
-- Pasting what is no longer in the garden, as after a cut, moves it. A plant keeps its planted date and label. A bed or zone comes back as it was, with its plants, and with its own name unless something else has taken it. A second paste makes a new one, as does a paste after the cut is undone. A bed that is copied, not cut, is pasted without its plants.
+- A pasted or alt-dragged plant is planned, not planted or finished, whatever it was copied from, and belongs to the same sowing in the season plan.
+- Pasting what is no longer in the garden, as after a cut, moves it. A plant keeps its planted date, its day out of the ground, and its label. A bed or zone comes back as it was, with its plants, and with its own name unless something else has taken it. A second paste makes a new one, as does a paste after the cut is undone. A bed that is copied, not cut, is pasted without its plants.
 
 ## Selection rides on history (2026-05-01)
 
@@ -322,7 +322,7 @@ Running list of intended application behaviors.
 - The 📅 button, or "Plan a season" in the welcome dialog, opens the Plan screen. With no plans, one is created, so deleting the last plan leaves a fresh one.
 - Plans are saved in the browser, apart from the garden file. "Download" saves the current one as a `.plan` file, and "Open" adds a plan from a file and selects it.
 - A plan file, or a stored plan, with repeated entry ids gets new ids for the repeats, and one that gives frost dates to a frost-free or any-month climate is read as seasonal.
-- The toolbar also picks among plans, renames or deletes one (deleting asks first), starts a new one, and copies one to the next year: same climate, crops, and methods, without the dates set by hand, and with nothing ordered. Two sowings of one crop stay two in the copy, and a plant that belongs to one of them still does.
+- The toolbar also picks among plans, renames or deletes one (deleting asks first), starts a new one, and copies one to the next year: same climate, crops, and methods, without the dates set by hand, for planting or for coming out of the ground, and with nothing ordered. Two sowings of one crop stay two in the copy, and a plant that belongs to one of them still does.
 - A new plan is for the coming spring: this year through June, and next year from July. In the south it is this year through November, and next year in December.
 - A new plan starts out northern. Changing its hemisphere moves it to that hemisphere's default year, and changing it back moves it back, unless the gardener chose the year or a crop has a date set by hand. A year counts as chosen once it is typed, once the plan is a copy to a new year, or when a hemisphere change finds it isn't the old hemisphere's default.
 - A plan still named "<year> plan" is renamed when its year changes. A name typed by hand stays.
@@ -347,7 +347,7 @@ Running list of intended application behaviors.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
 - The tray schedule, the right-hand panel, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan entry it is linked to. With no link, or a link to an entry that isn't in this plan or is for another cultivar, it takes the plan's first entry for its cultivar, and a seedling the first that is started indoors, if there is one. Only the right-hand panel has a date field, which changes the entry.
 - A plant placed by hand is linked to the current plan's entry for its cultivar when there is exactly one, and otherwise has no link. That covers dragging into a bed or zone, sowing a cell by click or drag, and filling a row, column, or tray, which links every seedling it sows. In a tray, only entries started indoors count.
-- A garden file whose plant has a planted or hardening off date that isn't a date, or a link that isn't an entry's id, still opens. That plant is planned, not hardening off, or linked to no entry, and the rest of it is kept.
+- A garden file whose plant has a planted, hardening off, or out of the ground date that isn't a date, or a link that isn't an entry's id, still opens. That plant is planned, not hardening off, still in the ground, or linked to no entry, and the rest of it is kept. A day out of the ground before the planting, or for a plant not planted, is dropped too.
 - A seedling dragged onto a row, column, or tray target fills it with seedlings of its own plan entry, or of none if it has none.
 - A plan whose name is blank, as one from a file can be, is called "Your plan" wherever it is named.
 - The current plan is at the top of both left palettes, under its name ("Your plan" while there is none), with a row for each crop: where it is ("12 in Tray 1 · 4 planned in Raised Bed 2", or "Not placed") and its next job. The tray view lists only crops started indoors. "Open" beside the name opens the Plan screen, and clicking the name collapses the section, which stays collapsed after a reload. The palette's search leaves it alone.

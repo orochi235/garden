@@ -1,7 +1,9 @@
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { createPlan } from '@eric/planner';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createSeedling, createTray, setCell } from '../model/nursery';
 import { createPlanting, createStructure } from '../model/types';
 import { blankGarden, useGardenStore } from './gardenStore';
+import { usePlanStore } from './planStore';
 import { useUiStore } from './uiStore';
 
 const store = () => useGardenStore.getState();
@@ -111,4 +113,69 @@ it('changes nothing while plantings are locked, but still links seedlings on the
   expect(links()).toEqual([undefined, undefined, undefined, undefined]);
   store().linkPlants([seedlingId], 'e1');
   expect(links()).toEqual([undefined, undefined, undefined, 'e1']);
+});
+
+describe('the day plants come out of the ground', () => {
+  const outs = () => plantings().map((p) => p.outOn);
+  const ids = () => plantings().map((p) => p.id);
+  afterEach(() => usePlanStore.setState({ plans: [], currentPlanId: null }));
+
+  it('is set for planted plants only, changed, and taken back, each one undo step', () => {
+    store().markPlanted(ids().slice(0, 2), '2027-05-04');
+    store().markOut(ids(), '2027-09-30');
+    expect(outs()).toEqual(['2027-09-30', '2027-09-30', undefined]);
+    store().markOut(ids(), null);
+    for (const planting of plantings()) expect(planting).not.toHaveProperty('outOn');
+    store().undo();
+    expect(outs()).toEqual(['2027-09-30', '2027-09-30', undefined]);
+    store().undo();
+    expect(outs()).toEqual([undefined, undefined, undefined]);
+    store().undo();
+    expect(store().canUndo()).toBe(false);
+  });
+
+  it('is never before the planting', () => {
+    const [a, b] = ids();
+    store().markPlanted([a], '2027-05-04');
+    store().markPlanted([b], '2027-06-01');
+    store().markOut([a, b], '2027-05-20');
+    expect(outs()).toEqual(['2027-05-20', undefined, undefined]);
+    store().markPlanted([a], '2027-05-20');
+    expect(outs()[0]).toBe('2027-05-20');
+    store().markPlanted([a], '2027-05-21');
+    expect(plantings()[0]).not.toHaveProperty('outOn');
+  });
+
+  it('goes when a plant is marked as not planted', () => {
+    store().markPlanted(ids(), '2027-05-04');
+    store().markOut(ids(), '2027-09-30');
+    store().markPlanted(ids(), null);
+    for (const planting of plantings()) expect(planting).not.toHaveProperty('outOn');
+  });
+
+  it("changes nothing while the plants' layer is locked", () => {
+    store().markPlanted(ids(), '2027-05-04');
+    useUiStore.getState().setLayerLocked('plantings', true);
+    store().markOut(ids(), '2027-09-30');
+    expect(outs()).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("is the plan entry's as plants are planted, where that is later", () => {
+    const entry = { id: 't', cultivarId: 'tomato', cropId: 'tomato', outDate: '2027-09-30' };
+    const plan = { ...createPlan({ id: 'p', name: '2027 plan', year: 2027 }), entries: [entry] };
+    usePlanStore.setState({ plans: [plan], currentPlanId: 'p' });
+    const [a, b, c] = ids();
+    store().markPlanted([a], '2027-05-04');
+    store().markPlanted([b], '2027-09-30');
+    expect(outs()).toEqual(['2027-09-30', undefined, undefined]);
+    // Its own from now on.
+    store().markOut([a], null);
+    store().markPlanted([a], '2027-05-06');
+    expect(outs()[0]).toBeUndefined();
+
+    const seedling = store().garden.nursery.seedlings[0].id;
+    store().removePlanting(c);
+    const [out] = store().plantOut([seedling], plantings()[0].parentId, plan, '2027-05-04');
+    expect(plantings().find((p) => p.id === out)?.outOn).toBe('2027-09-30');
+  });
 });

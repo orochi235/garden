@@ -306,8 +306,13 @@ records.subscribe((changes) => {
   }
 });
 
+const currentOf = ({ plans, currentPlanId }: Pick<PlanStore, 'plans' | 'currentPlanId'>) =>
+  plans.find((p) => p.id === currentPlanId) ?? null;
+
+export const currentPlan = (): Plan | null => currentOf(usePlanStore.getState());
+
 export function useCurrentPlan(): Plan | null {
-  return usePlanStore((s) => s.plans.find((p) => p.id === s.currentPlanId) ?? null);
+  return usePlanStore(currentOf);
 }
 
 /**

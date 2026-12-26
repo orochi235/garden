@@ -78,6 +78,7 @@ export type GardenNodeData =
       icon: string | null;
       planEntryId?: string;
       plantedOn?: string;
+      outOn?: string;
     };
 
 export type GardenScene = Scene<GardenNodeData, GardenLayer, GardenPose>;

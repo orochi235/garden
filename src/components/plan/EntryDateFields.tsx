@@ -1,8 +1,7 @@
 import { type Method, type PlanEntry, type PlannedEntry, timingFor } from '@eric/planner';
 import { type ReactNode, useEffect, useRef } from 'react';
+import { outdoorStep } from '../../model/placedPlantSchedule';
 import styles from './EntryDateFields.module.css';
-
-const OUTDOOR_STEPS = ['transplant', 'sow-outdoors', 'plant-out'];
 
 export type EntryPatch = Partial<Pick<PlanEntry, 'method' | 'outdoorDate' | 'orderedOn'>>;
 
@@ -10,9 +9,6 @@ interface Props {
   planned: PlannedEntry;
   onChange: (patch: EntryPatch) => void;
 }
-
-export const outdoorStep = ({ steps }: PlannedEntry) =>
-  steps.find((s) => OUTDOOR_STEPS.includes(s.actionId));
 
 /** How and when a plan entry's crop goes outdoors, to edit in a sidebar. */
 export function EntryDateFields({ planned, onChange }: Props) {

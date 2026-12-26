@@ -1,11 +1,12 @@
 import type { PlannedEntry, PlannedStep } from '@eric/planner';
 import { useId } from 'react';
+import { outdoorStep } from '../../model/placedPlantSchedule';
 import type { Placement } from '../../model/planLinks';
 import { modalStyles } from '../modal/Modal';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
 import { formatDate } from '../schedule/scheduleViewModel';
-import { type EntryPatch, MethodField, OutdoorDate, outdoorStep } from './EntryDateFields';
+import { type EntryPatch, MethodField, OutdoorDate } from './EntryDateFields';
 import { describePlacements } from './jobText';
 import styles from './PlanScreen.module.css';
 

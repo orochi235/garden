@@ -80,6 +80,8 @@ export interface Planting {
   planEntryId?: string;
   /** ISO date. A plant without one is planned, not yet in the ground. */
   plantedOn?: string;
+  /** ISO date, for a planted plant only: the day it came out of the ground, or is to. */
+  outOn?: string;
 }
 
 export interface Garden {
@@ -261,6 +263,7 @@ export function createPlanting(opts: {
   cultivarId: string;
   planEntryId?: string;
   plantedOn?: string;
+  outOn?: string;
   label?: string;
 }): Planting {
   const cultivar = getCultivar(opts.cultivarId);
@@ -274,6 +277,7 @@ export function createPlanting(opts: {
     icon: null,
     ...(opts.planEntryId !== undefined && { planEntryId: opts.planEntryId }),
     ...(opts.plantedOn !== undefined && { plantedOn: opts.plantedOn }),
+    ...(opts.outOn !== undefined && { outOn: opts.outOn }),
   };
 }
 

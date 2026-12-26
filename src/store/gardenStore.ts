@@ -5,6 +5,7 @@ import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../mo
 import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
+import { outDateFor } from '../model/groundTime';
 import type { NurseryState, Seedling, Tray } from '../model/nursery';
 import {
   createSeedling,
@@ -55,6 +56,7 @@ import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
 import { openNurseryView } from '../utils/openNurseryView';
 import { createHistoryStack } from './history';
+import { currentPlan } from './planStore';
 import { type AppMode, useUiStore } from './uiStore';
 import { finishChanges } from './unfinishedChanges';
 
@@ -150,8 +152,16 @@ interface GardenStore {
    * plantings among them and their layer is locked.
    */
   linkPlants: (ids: string[], planEntryId: string) => void;
-  /** Set the day plantings were planted, or with null, make them planned again. One undo step. */
+  /**
+   * Set the day plantings were planted, or with null, make them planned again. One undo step. One
+   * planted now takes the day out of the ground that is set on its plan entry, if that is later.
+   */
   markPlanted: (plantingIds: string[], date: string | null) => void;
+  /**
+   * Set the day planted plants came out of the ground, or are to, or with null, leave it to the
+   * estimate. Skips those planted after it. One undo step.
+   */
+  markOut: (plantingIds: string[], date: string | null) => void;
   /** Set the day seedlings began hardening off, or with null, say they haven't. One undo step. */
   markHardening: (seedlingIds: string[], date: string | null) => void;
   /**
@@ -1004,7 +1014,29 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const plantedOn = date ?? undefined;
       const toMark = (p: Planting) => wanted.has(p.id) && p.plantedOn !== plantedOn;
       if (!plantings.some(toMark)) return;
-      commitGarden({ plantings: plantings.map((p) => (toMark(p) ? { ...p, plantedOn } : p)) });
+      const plan = currentPlan();
+      const outOn = (p: Planting) => {
+        if (!plantedOn) return undefined;
+        if (!p.plantedOn) return outDateFor(p, plan, plantedOn);
+        return p.outOn && p.outOn >= plantedOn ? p.outOn : undefined;
+      };
+      commitGarden({
+        plantings: plantings.map((p) => (toMark(p) ? { ...p, plantedOn, outOn: outOn(p) } : p)),
+      });
+    },
+
+    markOut: (plantingIds, date) => {
+      if (isLocked('plantings')) return;
+      const { plantings } = get().garden;
+      const wanted = new Set(plantingIds);
+      const outOn = date ?? undefined;
+      const toMark = (p: Planting) =>
+        wanted.has(p.id) &&
+        p.outOn !== outOn &&
+        p.plantedOn !== undefined &&
+        (outOn === undefined || outOn >= p.plantedOn);
+      if (!plantings.some(toMark)) return;
+      commitGarden({ plantings: plantings.map((p) => (toMark(p) ? { ...p, outOn } : p)) });
     },
 
     markHardening: (seedlingIds, date) => {
@@ -1047,6 +1079,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
           label: labelOverride || undefined,
           planEntryId,
           plantedOn: today,
+          outOn: outDateFor({ cultivarId, planEntryId }, plan, today),
         });
         if (replaces === undefined) {
           added.push(planting);
@@ -1057,6 +1090,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
           ...old,
           label: planting.label,
           plantedOn: today,
+          outOn: planting.outOn,
           planEntryId: planEntryId ?? old.planEntryId,
         });
         return replaces;

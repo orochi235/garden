@@ -437,7 +437,13 @@ describe('plan entries and planting dates', () => {
     const garden = createGarden({ name: 'g', widthFt: 10, lengthFt: 10 });
     garden.structures = [struct({ id: 's1' })];
     garden.plantings = [
-      plant({ id: 'p1', parentId: 's1', planEntryId: 'e1', plantedOn: '2027-05-04' }),
+      plant({
+        id: 'p1',
+        parentId: 's1',
+        planEntryId: 'e1',
+        plantedOn: '2027-05-04',
+        outOn: '2027-09-30',
+      }),
       plant({ id: 'p2', parentId: 's1', x: 2 }),
     ];
     garden.nursery.seedlings = [
@@ -470,7 +476,11 @@ describe('plan entries and planting dates', () => {
   it('saves and loads plan entries and planting dates', () => {
     const json = serializeGarden(planned());
     const back = deserializeGarden(json);
-    expect(back.plantings[0]).toMatchObject({ planEntryId: 'e1', plantedOn: '2027-05-04' });
+    expect(back.plantings[0]).toMatchObject({
+      planEntryId: 'e1',
+      plantedOn: '2027-05-04',
+      outOn: '2027-09-30',
+    });
     expect(back.nursery.seedlings[0]).toMatchObject({
       planEntryId: 'e2',
       hardeningSince: '2027-04-27',
@@ -483,7 +493,11 @@ describe('plan entries and planting dates', () => {
 
   it('loads them from the older array format', () => {
     const back = deserializeGarden(saved('array', {}));
-    expect(back.plantings[0]).toMatchObject({ planEntryId: 'e1', plantedOn: '2027-05-04' });
+    expect(back.plantings[0]).toMatchObject({
+      planEntryId: 'e1',
+      plantedOn: '2027-05-04',
+      outOn: '2027-09-30',
+    });
     expect(back.nursery.seedlings[0].planEntryId).toBe('e2');
   });
 
@@ -501,6 +515,22 @@ describe('plan entries and planting dates', () => {
         expect(back.plantings[0]).not.toHaveProperty('plantedOn');
       },
     );
+
+    it.each(['2027-02-30', 'soon', 20270930, '', null, '2027-05-03'])(
+      'drops a day out of the ground of %j',
+      (bad) => {
+        const back = deserializeGarden(saved(format, { outOn: bad }));
+        expect(back.plantings[0]).not.toHaveProperty('outOn');
+        expect(back.plantings[0].plantedOn).toBe('2027-05-04');
+      },
+    );
+
+    it('keeps the day a plant was planted as its day out, and none without a planting', () => {
+      const sameDay = deserializeGarden(saved(format, { outOn: '2027-05-04' }));
+      expect(sameDay.plantings[0].outOn).toBe('2027-05-04');
+      const planned = deserializeGarden(saved(format, { plantedOn: null }));
+      expect(planned.plantings[0]).not.toHaveProperty('outOn');
+    });
 
     it.each(['2027-02-30', 'soon', 20270427, '', null])(
       'loads a hardening date of %j as not hardening off',

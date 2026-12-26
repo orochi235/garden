@@ -241,7 +241,7 @@ describe('createInsertAdapter — commitPaste and the season plan', () => {
   });
 
   function paste(
-    fields: { planEntryId?: string; plantedOn?: string },
+    fields: { planEntryId?: string; plantedOn?: string; outOn?: string },
     ctx?: { dropPoint: { x: number; y: number } },
   ) {
     const parentId = useGardenStore.getState().garden.structures[0].id;
@@ -256,9 +256,13 @@ describe('createInsertAdapter — commitPaste and the season plan', () => {
     ['with a dropPoint', { dropPoint: { x: 2, y: 2 } }],
   ])('%s', (_, ctx) => {
     it('pastes a planted plant as planned, in the same sowing', () => {
-      const pasted = paste({ planEntryId: 'e1', plantedOn: '2027-05-04' }, ctx);
+      const pasted = paste(
+        { planEntryId: 'e1', plantedOn: '2027-05-04', outOn: '2027-09-30' },
+        ctx,
+      );
       expect(pasted).toHaveProperty('planEntryId', 'e1');
       expect(pasted).not.toHaveProperty('plantedOn');
+      expect(pasted).not.toHaveProperty('outOn');
     });
 
     it('pastes an unlinked plant unlinked', () => {
@@ -289,6 +293,7 @@ describe('createInsertAdapter — cut and paste', () => {
     cultivarId: 'tomato',
     label: 'From Ann',
     plantedOn: '2027-05-04',
+    outOn: '2027-09-30',
     planEntryId: 'e1',
   });
   const inZone = createPlanting({ parentId: zone.id, x: 1, y: 1, cultivarId: 'basil' });
