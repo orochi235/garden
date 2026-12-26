@@ -1,4 +1,4 @@
-import { render, renderHook } from '@testing-library/react';
+import { fireEvent, render, renderHook } from '@testing-library/react';
 import { createElement } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Modal, useEscapeLayer } from '../components/modal/Modal';
@@ -130,6 +130,64 @@ describe('useKeyboardActionDispatch', () => {
   /** Whether the dispatcher left the key to the browser. */
   const untouched = (init: KeyboardEventInit) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init }));
+
+  describe('Tab with the focus on a control', () => {
+    const tab = { key: 'Tab' };
+    /** Two buttons, and the dispatcher, with a structure selected. */
+    function withButtons() {
+      selectedStructure();
+      setup();
+      const button = (name: string) => createElement('button', { type: 'button', key: name }, name);
+      const { getByRole } = render(createElement('div', {}, [button('one'), button('two')]));
+      const [one, two] = ['one', 'two'].map((name) => getByRole('button', { name }));
+      /** What a browser does on a click: the pointer first, and then the focus. */
+      const press = (element: HTMLElement) => {
+        fireEvent.pointerDown(element);
+        element.focus();
+      };
+      return { one, two, press };
+    }
+
+    it('cycles the selection, however often, when a click put it there', () => {
+      const { one, press } = withButtons();
+      press(one);
+      const seen = [1, 2].map(() => {
+        expect(untouched(tab)).toBe(false);
+        return useUiStore.getState().selectedIds[0];
+      });
+      expect(new Set(seen).size).toBe(2);
+    });
+
+    it('moves on when the keyboard put it there, also after a click elsewhere', () => {
+      const { one, two, press } = withButtons();
+      press(one);
+      fireKey('Enter');
+      two.focus();
+      expect(untouched(tab)).toBe(true);
+      one.focus();
+      expect(untouched(tab)).toBe(true);
+    });
+
+    it('cycles after a click on the control it is already on', () => {
+      const { one } = withButtons();
+      one.focus();
+      expect(untouched(tab)).toBe(true);
+      fireEvent.pointerDown(one);
+      expect(untouched(tab)).toBe(false);
+    });
+
+    it('keeps to how it was when the window is left and entered again', () => {
+      const { one, two, press } = withButtons();
+      press(one);
+      fireEvent.blur(window);
+      fireEvent.focusIn(one);
+      expect(untouched(tab)).toBe(false);
+      // Tab from the address bar goes to a control with no key press on the page.
+      fireEvent.blur(window);
+      two.focus();
+      expect(untouched(tab)).toBe(true);
+    });
+  });
 
   it('moves the focus on from a control, and cycles the selection with none', () => {
     const id = selectedStructure();

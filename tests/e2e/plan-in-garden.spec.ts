@@ -25,7 +25,14 @@ interface Stores {
       setCollection(collection: { id: string }[]): void;
     };
   };
-  __uiStore?: { getState(): { gardenZoom: number; gardenPanX: number; gardenPanY: number } };
+  __uiStore?: {
+    getState(): {
+      gardenZoom: number;
+      gardenPanX: number;
+      gardenPanY: number;
+      selectedIds: string[];
+    };
+  };
 }
 
 /** Opens a fixture with a plan of these entries, and tomato and basil in the palette. */
@@ -235,6 +242,72 @@ test('places several of a crop by keyboard alone', async ({ page }) => {
   // One undo takes back all three.
   await page.keyboard.press('ControlOrMeta+z');
   await expect(planRows(page, 'Tomato')).toContainText('2 planned in Sunny Patch');
+});
+
+const selected = (page: Page) =>
+  page.evaluate(
+    () => (window as unknown as Required<Stores>).__uiStore.getState().selectedIds as string[],
+  );
+
+/** What two presses of Tab select, one after the other. */
+async function tabTwice(page: Page) {
+  const seen: string[][] = [];
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press('Tab');
+    seen.push(await selected(page));
+  }
+  return seen;
+}
+
+test('cycles the selection with Tab after a click on the canvas or a button', async ({ page }) => {
+  await open(page, 'fixture=garden-mixed');
+  const bed = await bedMiddle(page);
+  const onlyOnes = (seen: string[][]) => {
+    expect(seen.map((ids) => ids.length)).toEqual([1, 1]);
+    expect(seen[0]).not.toEqual(seen[1]);
+  };
+  await page.evaluate(() =>
+    (
+      window as unknown as { __uiStore: { getState(): { setActiveLayer(l: string): void } } }
+    ).__uiStore
+      .getState()
+      .setActiveLayer('plantings'),
+  );
+
+  // A new page, with nothing focused.
+  onlyOnes(await tabTwice(page));
+
+  // Bare ground, inside the garden and clear of its beds.
+  const view = await page.evaluate(
+    () => (window as unknown as Required<Stores>).__uiStore.getState().gardenZoom,
+  );
+  await page.mouse.click(bed.x + 5 * view, bed.y);
+  await expect(page.locator('canvas:focus, :focus canvas')).not.toHaveCount(0);
+  expect(await selected(page)).toEqual([]);
+  onlyOnes(await tabTwice(page));
+
+  await page.getByRole('button', { name: 'Select' }).first().click();
+  onlyOnes(await tabTwice(page));
+});
+
+test('goes on from the canvas with Tab when the keyboard reached it', async ({ page }) => {
+  await open(page, 'fixture=garden-mixed');
+  await bedMiddle(page);
+  await page.getByRole('button').first().focus();
+  const canvasFocused = () =>
+    page.evaluate(() => {
+      const { activeElement } = document;
+      return activeElement?.tagName === 'CANVAS' || !!activeElement?.querySelector('canvas');
+    });
+  const focused: boolean[] = [];
+  for (let i = 0; i < 80 && !focused.at(-1); i++) {
+    await page.keyboard.press('Tab');
+    focused.push(await canvasFocused());
+  }
+  expect(focused.at(-1)).toBe(true);
+  await page.keyboard.press('Tab');
+  expect(await canvasFocused()).toBe(false);
+  expect(await selected(page)).toEqual([]);
 });
 
 test('leaves the palette in reach of a long plan', async ({ page }) => {

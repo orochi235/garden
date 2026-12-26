@@ -14,7 +14,7 @@ All keyboard shortcuts, mouse interactions, and modifier key combinations.
 | Cmd+A | Select all in active layer | `src/actions/editing/selectAll.ts` |
 | Cmd+D | Duplicate selected objects | `src/actions/objects/duplicate.ts` |
 | Cmd+0 | Reset view (fit garden) | `src/actions/view/resetView.ts` |
-| Tab | Cycle to next object in layer, or on to the next control while the keyboard has put the focus on one | `src/actions/editing/cycleSelection.ts` |
+| Tab | Cycle to next object in layer, or move on to the next control if the keyboard has the focus on one | `src/actions/editing/cycleSelection.ts` |
 | Shift+Tab | The same, backward | `src/actions/editing/cycleSelection.ts` |
 | R | Rotate selected 90° clockwise | `src/actions/objects/rotate.ts` |
 | Shift+R | Rotate 90° counter-clockwise | `src/actions/objects/rotate.ts` |

@@ -319,7 +319,7 @@ Running list of intended application behaviors.
 - A year or order lead that couldn't be saved (not a whole number, or out of range) changes nothing; leaving the field shows the saved value again.
 - A planting date that is half typed changes nothing. Clearing it returns to the ideal date, where there is one.
 - A date outside its usual window draws on the calendar as that one day, not the window.
-- Tab moves on from a button or other control that the keyboard has put the focus on, and cycles the selection the rest of the time.
+- Tab cycles the selection, also after a click on the canvas or on a button. While the keyboard has the focus on a control, the canvas included, it moves on to the next one. In a text field or a menu it always does.
 - While any modal is open, no garden shortcut acts, so Tab, arrows, Delete, and Cmd+Z do what the browser does with them.
 - Escape closes only the topmost layer: a rename, the crop search, a calendar day, or a confirmation, before the screen.
 - The tray schedule, the right-hand panel, and the plant list date placed plants and seedlings by the current plan's climate, year, and order lead. A plant takes the method and date of the plan entry it is linked to. With no link, or a link to an entry that isn't in this plan or is for another cultivar, it takes the plan's first entry for its cultivar, and a seedling the first that is started indoors, if there is one. Only the right-hand panel has a date field, which changes the entry.
