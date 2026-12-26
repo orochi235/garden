@@ -3,7 +3,7 @@ import { findCultivar } from '../../model/collection';
 import type { CultivarCategory } from '../../model/cultivars';
 import { type DueJob, firstJob } from '../../model/dueJobs';
 import { plantingStage, plantRefs, type Stage } from '../../model/planLinks';
-import { type Garden, structureTypeLabel } from '../../model/types';
+import { type Garden, parentLabel } from '../../model/types';
 
 export interface PlantRow {
   id: string;
@@ -28,13 +28,9 @@ export interface PlantRow {
   allActions: ResolvedAction[];
 }
 
-function parentLabel(garden: Garden, parentId: string | null): string {
-  if (!parentId) return '—';
-  const struct = garden.structures.find((s) => s.id === parentId);
-  if (struct) return struct.label || structureTypeLabel(struct.type);
-  const zone = garden.zones.find((z) => z.id === parentId);
-  if (zone) return zone.label || 'Zone';
-  return '—';
+function locationOf(garden: Garden, parentId: string | null): string {
+  const parent = [...garden.structures, ...garden.zones].find((p) => p.id === parentId);
+  return parent ? parentLabel(parent) : '—';
 }
 
 function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): ResolvedAction[] {
@@ -78,7 +74,7 @@ export function buildPlantRows(
       name: cv?.name ?? p.cultivarId,
       variety: cv?.variety ?? null,
       category: cv?.category ?? null,
-      location: parentLabel(garden, p.parentId),
+      location: locationOf(garden, p.parentId),
       stage: plantingStage(p),
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,

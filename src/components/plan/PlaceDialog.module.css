@@ -1,0 +1,42 @@
+.dialog {
+  width: 380px;
+}
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  line-height: 1.4;
+}
+.sowing {
+  color: var(--color-text-muted);
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.field > span {
+  flex: 0 0 80px;
+  color: var(--color-text-muted);
+}
+.field > select,
+.field > input {
+  min-width: 0;
+  padding: 5px 8px;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 4px;
+}
+.field > select {
+  flex: 1;
+}
+.field > input {
+  width: 5.5em;
+}
+/* Holds its line while it is empty, so the buttons don't move. */
+.note {
+  min-height: 1.4em;
+  color: var(--color-text-muted);
+}

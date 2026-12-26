@@ -1,10 +1,9 @@
 import { create } from 'zustand';
+import { freePositions, layoutSlots, plantableParents } from '../model/bedSpace';
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
-import type { Layout } from '../model/layout';
-import { getGridCells, getSlots } from '../model/layout';
 import type { NurseryState, Seedling, Tray } from '../model/nursery';
 import { createSeedling, emptyNurseryState, getCell, setCell } from '../model/nursery';
 import type { Blueprint, Garden, LayerId, Planting, Structure, Zone } from '../model/types';
@@ -46,7 +45,6 @@ import { reconcileNurseryScene } from '../scene/reconcileNurseryScene';
 import { reconcileScene } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
-import { worldToLocalForParent } from '../utils/plantingPose';
 import { createHistoryStack } from './history';
 import { useUiStore } from './uiStore';
 
@@ -120,6 +118,11 @@ interface GardenStore {
     cultivarId: string;
     planEntryId?: string;
   }) => void;
+  /**
+   * Plan up to `count` of a crop in the free places of a bed, in one undo step. Returns how many,
+   * which is as many of the count as `freePositions` finds.
+   */
+  placeMany: (parentId: string, cultivarId: string, count: number, planEntryId?: string) => number;
   updatePlanting: (
     id: string,
     updates: Partial<Omit<Planting, 'id'>>,
@@ -146,6 +149,8 @@ interface GardenStore {
     cultivarId: string,
     opts?: SowOptions,
   ) => void;
+  /** Sow up to `count` empty cells, a row at a time, in one undo step. Returns how many. */
+  sowMany: (trayId: string, cultivarId: string, count: number, planEntryId?: string) => number;
   clearCell: (trayId: string, row: number, col: number) => void;
   moveSeedling: (
     trayId: string,
@@ -543,22 +548,26 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     patch({ nursery: next });
   }
 
-  /** Fill a selection of cells with seedlings. When replace=true, sown cells are overwritten. */
+  /**
+   * Fill a selection of cells with seedlings, up to `limit`, and return how many. When replace=true,
+   * sown cells are overwritten.
+   */
   function fillCells(
     trayId: string,
     cultivarId: string,
     opts: SowOptions | undefined,
     selector: (row: number, col: number) => boolean,
-  ) {
+    limit = Number.POSITIVE_INFINITY,
+  ): number {
     const { nursery } = get().garden;
     const tray = nursery.trays.find((t) => t.id === trayId);
-    if (!tray) return;
+    if (!tray) return 0;
     let updatedTray = tray;
     const newSeedlings: Seedling[] = [];
     const removedIds = new Set<string>();
     for (let r = 0; r < tray.rows; r++) {
       for (let c = 0; c < tray.cols; c++) {
-        if (!selector(r, c)) continue;
+        if (newSeedlings.length >= limit || !selector(r, c)) continue;
         const slot = updatedTray.slots[r * tray.cols + c];
         if (slot.state === 'sown') {
           if (!opts?.replace) continue;
@@ -575,7 +584,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
         updatedTray = setCell(updatedTray, r, c, { state: 'sown', seedlingId: seedling.id });
       }
     }
-    if (newSeedlings.length === 0) return;
+    if (newSeedlings.length === 0) return 0;
     const remainingSeedlings = removedIds.size
       ? nursery.seedlings.filter((s) => !removedIds.has(s.id))
       : nursery.seedlings;
@@ -584,6 +593,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       trays: nursery.trays.map((t) => (t.id === trayId ? updatedTray : t)),
       seedlings: [...remainingSeedlings, ...newSeedlings],
     });
+    return newSeedlings.length;
   }
 
   /** Map over a collection, replacing the item with matching id. */
@@ -605,31 +615,14 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   function rearrangePlantings(
     plantings: Planting[],
     parentId: string,
-    parent: {
-      x: number;
-      y: number;
-      width: number;
-      length: number;
-      shape?: string;
-      layout: Layout | null;
-      wallThicknessFt?: number;
-    },
+    parent: Structure | Zone,
   ): Planting[] {
-    const layout = parent.layout;
-    if (!layout || layout.type === 'cell-grid') return plantings;
-
-    const bounds = getPlantableBounds(parent);
-
-    const slots =
-      layout.type === 'grid' ? getGridCells(layout.cellSizeFt, bounds) : getSlots(layout, bounds);
+    const slots = layoutSlots(parent);
+    if (!slots) return plantings;
 
     const children = plantings.filter((p) => p.parentId === parentId);
     const others = plantings.filter((p) => p.parentId !== parentId);
-    const rearranged = children.map((p, i) => {
-      if (i >= slots.length) return p;
-      const local = worldToLocalForParent(parent, slots[i].x, slots[i].y);
-      return { ...p, x: local.x, y: local.y };
-    });
+    const rearranged = children.map((p, i) => (slots[i] ? { ...p, ...slots[i] } : p));
     return [...others, ...rearranged];
   }
 
@@ -813,6 +806,20 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       }
     },
 
+    placeMany: (parentId, cultivarId, count, planEntryId) => {
+      if (isLocked('plantings')) return 0;
+      const { garden } = get();
+      const { plantings } = garden;
+      const parent = plantableParents(garden).find((p) => p.id === parentId);
+      if (!parent) return 0;
+      const added = freePositions(parent, plantings, cultivarId, count).map((at) =>
+        createPlanting({ parentId, cultivarId, planEntryId, ...at }),
+      );
+      if (added.length === 0) return 0;
+      commitGarden({ plantings: rearrangePlantings([...plantings, ...added], parentId, parent) });
+      return added.length;
+    },
+
     updatePlanting: (id, updates, opts) => {
       if (isLocked('plantings')) return;
       let newPlantings = mapCollection(get().garden.plantings, id, updates);
@@ -965,6 +972,9 @@ export const useGardenStore = create<GardenStore>((set, get) => {
         seedlings: [...filteredSeedlings, seedling],
       });
     },
+
+    sowMany: (trayId, cultivarId, count, planEntryId) =>
+      fillCells(trayId, cultivarId, { planEntryId }, () => true, count),
 
     fillTray: (trayId, cultivarId, opts) => {
       fillCells(trayId, cultivarId, opts, () => true);

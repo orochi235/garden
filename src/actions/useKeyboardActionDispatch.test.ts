@@ -131,6 +131,18 @@ describe('useKeyboardActionDispatch', () => {
   const untouched = (init: KeyboardEventInit) =>
     window.dispatchEvent(new KeyboardEvent('keydown', { cancelable: true, ...init }));
 
+  it('moves the focus on from a control, and cycles the selection with none', () => {
+    const id = selectedStructure();
+    setup();
+    const { getByRole, unmount } = render(createElement('button', { type: 'button' }, 'Any'));
+    getByRole('button').focus();
+    for (const shiftKey of [false, true]) expect(untouched({ key: 'Tab', shiftKey })).toBe(true);
+    expect(useUiStore.getState().selectedIds).toEqual([id]);
+    unmount();
+    expect(untouched({ key: 'Tab' })).toBe(false);
+    expect(useUiStore.getState().selectedIds).not.toEqual([id]);
+  });
+
   it('leaves the garden and the keys alone while any modal is open', () => {
     const id = selectedStructure();
     const before = useGardenStore.getState().garden;

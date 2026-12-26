@@ -93,6 +93,19 @@
 .button:hover {
   border-color: rgba(255, 255, 255, 0.35);
 }
+.button:disabled {
+  cursor: default;
+  border-color: rgba(255, 255, 255, 0.12);
+  opacity: 0.5;
+}
+.locked {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.locked > p {
+  color: inherit;
+}
 
 .rows {
   list-style: none;

@@ -29,6 +29,12 @@ function cycleSelection(dir: 1 | -1): void {
   useUiStore.getState().select(objects[nextIdx].id);
 }
 
+/**
+ * Whether the keyboard, not the mouse, has put the focus on a control. Tab goes on to the next one
+ * then, as anywhere else, or the panels couldn't be reached without a mouse.
+ */
+const isTabbing = () => document.activeElement?.matches(':focus-visible') ?? false;
+
 export const cycleSelectionNextAction: ActionDescriptor = {
   id: 'editing.cycleSelectionNext',
   label: 'Select Next Object',
@@ -36,6 +42,7 @@ export const cycleSelectionNextAction: ActionDescriptor = {
   scope: 'canvas',
   targets: ['none'],
   transient: true,
+  canExecute: () => !isTabbing(),
   execute: () => cycleSelection(1),
 };
 
@@ -46,5 +53,6 @@ export const cycleSelectionPrevAction: ActionDescriptor = {
   scope: 'canvas',
   targets: ['none'],
   transient: true,
+  canExecute: () => !isTabbing(),
   execute: () => cycleSelection(-1),
 };

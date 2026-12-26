@@ -302,7 +302,8 @@ describe('crops here that are not in the plan', () => {
 
 describe('arming a row', () => {
   const armed = () => [ui().armedCultivarId, ui().armedPlanEntryId];
-  const button = () => within(rows()[1]).getByRole('button');
+  const main = (row: HTMLElement) => within(row).getByRole('button', { name: /^Basil/ });
+  const button = () => main(rows()[1]);
 
   it('arms a row in the tray view, by click and by Enter', async () => {
     setPlan([BASIL, LATE_BASIL]);
@@ -311,7 +312,7 @@ describe('arming a row', () => {
     await user.click(button());
     expect(armed()).toEqual(['basil', 'b2']);
     expect(button().getAttribute('aria-pressed')).toBe('true');
-    expect(within(rows()[0]).getByRole('button').getAttribute('aria-pressed')).toBe('false');
+    expect(main(rows()[0]).getAttribute('aria-pressed')).toBe('false');
     await user.click(button());
     expect(armed()).toEqual([null, null]);
 
@@ -327,7 +328,7 @@ describe('arming a row', () => {
   it('has no arming in the garden view', () => {
     setPlan([BASIL, LATE_BASIL]);
     show('garden');
-    expect(within(rows()[1]).queryByRole('button')).toBeNull();
+    expect(within(rows()[1]).queryByRole('button', { name: /^Basil/ })).toBeNull();
     fireEvent.click(within(rows()[1]).getByText('Basil'));
     expect(armed()).toEqual([null, null]);
   });
@@ -339,7 +340,7 @@ describe('arming a row', () => {
     await user.click(button());
     act(() => plans().removeEntry(plan().id, 'b2'));
     expect(rows()).toHaveLength(1);
-    expect(within(rows()[0]).getByRole('button').getAttribute('aria-pressed')).toBe('false');
+    expect(main(rows()[0]).getAttribute('aria-pressed')).toBe('false');
 
     // The middle of the first cell. The only tray starts at the origin.
     const { x, y } = trayInteriorOffsetIn(tray);

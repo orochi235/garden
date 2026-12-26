@@ -1,7 +1,7 @@
 import { type Method, type Plan, type PlanEntry, timingFor } from '@eric/planner';
 import { type Collection, findCultivar } from './collection';
 import { getSpecies } from './species';
-import { type Garden, type Planting, structureTypeLabel } from './types';
+import { type Garden, type Planting, parentLabel } from './types';
 
 /** A plant in a bed is planned until it has a planting date. */
 export type Stage = 'planned' | 'planted' | 'seedling';
@@ -115,8 +115,7 @@ export interface Placement {
  */
 export function placementsByEntry(garden: Garden, plan: Plan): Map<string, Placement[]> {
   const places = [
-    ...garden.structures.map((s) => ({ id: s.id, label: s.label || structureTypeLabel(s.type) })),
-    ...garden.zones.map((z) => ({ id: z.id, label: z.label || 'Zone' })),
+    ...[...garden.structures, ...garden.zones].map((p) => ({ id: p.id, label: parentLabel(p) })),
     ...garden.nursery.trays,
   ];
   const plantsIn = new Map<string, PlantRef[]>();

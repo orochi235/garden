@@ -66,6 +66,9 @@ const planRows = (page: Page, name: string) =>
     .getByRole('listitem')
     .filter({ has: page.getByText(name, { exact: true }) });
 
+/** The part of a tray view's row that arms it, beside its "Place…". */
+const armButton = (row: Locator) => row.getByRole('button', { name: /^(?!Place )/ });
+
 /** The middle of the raised bed in the garden-mixed fixture. */
 async function bedMiddle(page: Page) {
   const canvas = (await page.locator('[data-canvas-ready="true"]').boundingBox())!;
@@ -173,7 +176,7 @@ test('links a plant dragged from the second of two sowings to that one', async (
 test('sows from a plan row armed by click, by Enter, and by Space', async ({ page }) => {
   await open(page, 'fixture=nursery-with-seedlings&mode=nursery');
   const { cell } = await trayPoints(page);
-  const tomato = planRows(page, 'Tomato').getByRole('button');
+  const tomato = armButton(planRows(page, 'Tomato'));
   const sow = (col: number) =>
     added(page, 'seedlings', () => page.mouse.click(cell(3, col).x, cell(3, col).y));
 
@@ -182,7 +185,7 @@ test('sows from a plan row armed by click, by Enter, and by Space', async ({ pag
   expect(await sow(0)).toMatchObject([{ cultivarId: 'tomato', row: 3, col: 0, planEntryId: 't' }]);
 
   // The second basil, so that it is the row's own entry that is linked.
-  const basil = planRows(page, 'Basil').nth(1).getByRole('button');
+  const basil = armButton(planRows(page, 'Basil').nth(1));
   for (const [i, key] of ['Enter', 'Space'].entries()) {
     await page.keyboard.press('Escape');
     for (const row of [tomato, basil]) await expect(row).toHaveAttribute('aria-pressed', 'false');
@@ -191,6 +194,47 @@ test('sows from a plan row armed by click, by Enter, and by Space', async ({ pag
     await expect(basil).toHaveAttribute('aria-pressed', 'true');
     expect(await sow(i + 1)).toMatchObject([{ cultivarId: 'basil', planEntryId: 'b2' }]);
   }
+});
+
+test('places several of a crop by keyboard alone', async ({ page }) => {
+  await open(page, 'fixture=garden-mixed');
+  const place = page.getByRole('button', { name: 'Place Tomato…' });
+  const tabTo = async (target: Locator) => {
+    for (let i = 0; i < 40; i++) {
+      if (await target.evaluate((element) => element === document.activeElement)) return;
+      await page.keyboard.press('Tab');
+    }
+    throw new Error('Tab never reached it');
+  };
+  // Where Tab enters the page from the address bar, which a test can't do.
+  await page.getByRole('button').first().focus();
+  await tabTo(place);
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Place Tomato' });
+  const bed = dialog.getByRole('combobox', { name: 'Bed' });
+  await expect(bed).toBeFocused();
+  // Typing a name picks it, as in any menu.
+  await page.keyboard.type('Sunny');
+  await expect(bed.locator('option:checked')).toHaveText(/^Sunny Patch \(\d+ fit\)$/);
+  await page.keyboard.press('Tab');
+  await expect(dialog.getByRole('spinbutton', { name: 'How many' })).toBeFocused();
+  // The field is selected as Tab enters it, so typing replaces what it holds.
+  await page.keyboard.type('3');
+  await expect(dialog.getByRole('button', { name: 'Place 3' })).toBeVisible();
+
+  const tomatoes = await added(page, 'plantings', () => page.keyboard.press('Enter'));
+  expect(tomatoes).toHaveLength(3);
+  for (const tomato of tomatoes) {
+    expect(tomato).toMatchObject({ cultivarId: 'tomato', parentId: 'zone-1', planEntryId: 't' });
+  }
+  await expect(dialog).toBeHidden();
+  await expect(place).toBeFocused();
+  // The two there before have no link of their own, and belong to the only tomato in the plan.
+  await expect(planRows(page, 'Tomato')).toContainText('5 planned in Sunny Patch');
+
+  // One undo takes back all three.
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(planRows(page, 'Tomato')).toContainText('2 planned in Sunny Patch');
 });
 
 test('leaves the palette in reach of a long plan', async ({ page }) => {

@@ -125,6 +125,11 @@ export function getCell(tray: Tray, row: number, col: number): TraySlot | undefi
   return tray.slots[row * tray.cols + col];
 }
 
+/** How many of a tray's cells can be sown. */
+export function emptyCellCount(tray: Tray): number {
+  return tray.slots.filter((slot) => slot.state !== 'sown').length;
+}
+
 export function setCell(tray: Tray, row: number, col: number, slot: TraySlot): Tray {
   if (row < 0 || row >= tray.rows || col < 0 || col >= tray.cols) return tray;
   const idx = row * tray.cols + col;

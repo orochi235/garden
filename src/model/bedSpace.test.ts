@@ -1,0 +1,199 @@
+import { describe, expect, it } from 'vitest';
+import { freePositions, layoutSlots, plantableParents } from './bedSpace';
+import { computeOccupancy, resolveFootprint } from './cellOccupancy';
+import { getCultivar } from './cultivars';
+import type { Layout } from './layout';
+import {
+  createGarden,
+  createPlanting,
+  createStructure,
+  createZone,
+  getPlantableBounds,
+  type Planting,
+  type Structure,
+  type Zone,
+} from './types';
+
+type Point = { x: number; y: number };
+
+/** 4 ft × 4 ft outside its walls. */
+const bed = (layout?: Layout | null): Structure => {
+  const made = createStructure({ type: 'raised-bed', x: 10, y: 20, width: 4, length: 4 });
+  return layout === undefined ? made : { ...made, layout };
+};
+const pot = () => createStructure({ type: 'pot', x: 3, y: 3, width: 2, length: 2 });
+const plant = (parent: Structure | Zone, cultivarId: string, at: Point): Planting =>
+  createPlanting({ parentId: parent.id, cultivarId, ...at });
+const all = (parent: Structure | Zone, cultivarId: string, existing: Planting[] = []) =>
+  freePositions(parent, existing, cultivarId, Number.POSITIVE_INFINITY);
+
+const between = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+/** The least distance between two of these. */
+const closest = (points: Point[]) =>
+  Math.min(...points.flatMap((a, i) => points.slice(i + 1).map((b) => between(a, b))));
+const inReadingOrder = (points: Point[]) =>
+  points.every((p, i) => {
+    const last = points[i - 1];
+    return !last || p.y > last.y || (p.y === last.y && p.x > last.x);
+  });
+
+it('rests on the sizes these tests assume', () => {
+  expect(getCultivar('tomato')).toMatchObject({ footprintFt: 1, spacingFt: 2 });
+  expect(getCultivar('basil')).toMatchObject({ footprintFt: 0.75, spacingFt: 0.5 });
+  expect(getCultivar('zucchini')).toMatchObject({ footprintFt: 1.5, spacingFt: 3 });
+});
+
+describe('a bed with cells, or with no layout', () => {
+  it('fills in reading order at the crop spacing', () => {
+    for (const parent of [bed(), bed(null)]) {
+      const spots = all(parent, 'tomato');
+      expect(spots).toHaveLength(4);
+      expect(closest(spots)).toBeGreaterThan(2 - 1e-6);
+      expect(inReadingOrder(spots)).toBe(true);
+    }
+  });
+
+  it('plants an empty bed in straight rows, and fills the gaps of one that is not', () => {
+    const parent = bed();
+    const rows = all(parent, 'basil');
+    // Basil needs four and a half cells, so every five.
+    expect(new Set(rows.map((p) => p.x)).size).toBe(4);
+    expect(new Set(rows.map((p) => p.y)).size).toBe(4);
+    expect(rows).toHaveLength(16);
+
+    // Beside this one, off the rows.
+    const there = [plant(parent, 'basil', { x: 0.8, y: 0.8 })];
+    const spots = all(parent, 'basil', there);
+    expect(inReadingOrder(spots)).toBe(true);
+    const full = [...there, ...spots.map((at) => plant(parent, 'basil', at))];
+    expect(closest(full)).toBeGreaterThan(0.75 - 1e-6);
+    expect(all(parent, 'basil', full)).toEqual([]);
+  });
+
+  it('goes on with the same rows a few at a time', () => {
+    const parent = bed();
+    const few = freePositions(parent, [], 'basil', 6);
+    const there = few.map((at) => plant(parent, 'basil', at));
+    expect([...few, ...all(parent, 'basil', there)]).toEqual(all(parent, 'basil'));
+  });
+
+  it.each(['tomato', 'basil', 'carrot', 'lettuce', 'broccoli'])(
+    'gives %s places the canvas marks no conflict in',
+    (cultivarId) => {
+      // Where a bed is decides how its cells round.
+      for (const x of [0, 7, 13.5]) {
+        const parent = { ...bed(), x };
+        const { footprintConflict, spacingConflict } = computeOccupancy({
+          bounds: getPlantableBounds(parent),
+          cellSizeFt: 1 / 6,
+          plantings: all(parent, cultivarId).flatMap(
+            (at) => resolveFootprint({ cultivarId, ...at }, parent.x, parent.y) ?? [],
+          ),
+        });
+        expect([footprintConflict.size, spacingConflict.size]).toEqual([0, 0]);
+      }
+    },
+  );
+
+  it('gives as many as asked for, from the first on', () => {
+    const parent = bed();
+    expect(freePositions(parent, [], 'tomato', 3)).toEqual(all(parent, 'tomato').slice(0, 3));
+    expect(freePositions(parent, [], 'tomato', 0)).toEqual([]);
+  });
+
+  it('keeps clear of what is there by both spacings', () => {
+    const parent = bed();
+    const middle = { x: 2, y: 2 };
+    const spots = all(parent, 'basil', [plant(parent, 'tomato', middle)]);
+    expect(spots.length).toBeGreaterThan(0);
+    // A footprint wider than the crop's spacing is what counts: 1 ft for tomato, 0.375 for basil.
+    for (const spot of spots) expect(between(spot, middle)).toBeGreaterThan(1.375 - 1e-6);
+    expect(closest(spots)).toBeGreaterThan(0.75 - 1e-6);
+  });
+
+  it('ignores what is in other beds', () => {
+    const [parent, other] = [bed(), bed()];
+    const there = [plant(other, 'tomato', { x: 2, y: 2 })];
+    expect(all(parent, 'tomato', there)).toHaveLength(4);
+  });
+
+  it('gives a plant of an unknown cultivar the half foot it is drawn at', () => {
+    const parent = bed();
+    const middle = { x: 2, y: 2 };
+    const spots = all(parent, 'basil', [plant(parent, 'no-such-plant', middle)]);
+    const nearest = Math.min(...spots.map((spot) => between(spot, middle)));
+    expect(nearest).toBeGreaterThan(0.625 - 1e-6);
+    expect(nearest).toBeLessThan(0.9);
+    expect(all(parent, 'no-such-plant').length).toBeGreaterThan(0);
+  });
+
+  it('keeps the footprint inside the walls, and inside a round pot', () => {
+    const wall = 1 / 12;
+    for (const { x, y } of all(bed(), 'basil')) {
+      for (const at of [x, y]) {
+        expect(at).toBeGreaterThan(wall + 0.375 - 1e-6);
+        expect(at).toBeLessThan(4 - wall - 0.375 + 1e-6);
+      }
+    }
+    const round: Structure = { ...pot(), width: 4, length: 4, layout: null };
+    const spots = all(round, 'basil');
+    expect(spots.length).toBeGreaterThan(4);
+    for (const spot of spots) {
+      expect(between(spot, { x: 2, y: 2 })).toBeLessThan(2 - round.wallThicknessFt - 0.375 + 1e-6);
+    }
+  });
+
+  it('gives nothing for a crop wider than the bed', () => {
+    expect(all({ ...bed(), width: 1.4 }, 'zucchini')).toEqual([]);
+    expect(all({ ...bed(), length: 1.4 }, 'zucchini')).toEqual([]);
+  });
+
+  it('gives nothing for a bed with no inside, or cells of no size', () => {
+    expect(all({ ...bed(), width: 0.1 }, 'tomato')).toEqual([]);
+    expect(all(bed({ type: 'cell-grid', cellSizeFt: 0 }), 'tomato')).toEqual([]);
+  });
+});
+
+describe('a bed with slots', () => {
+  it('offers the one slot of a pot, and none once it is taken', () => {
+    const parent = pot();
+    expect(all(parent, 'tomato')).toEqual([{ x: 1, y: 1 }]);
+    expect(all(parent, 'tomato', [plant(parent, 'basil', { x: 1, y: 1 })])).toEqual([]);
+  });
+
+  it('offers the slots a grid has left, in reading order', () => {
+    const parent = bed({ type: 'grid', cellSizeFt: 1 });
+    const slots = all(parent, 'tomato');
+    expect(slots).toHaveLength(9);
+    expect(inReadingOrder(slots)).toBe(true);
+    // The store moves a plant to the slot for its place in the bed, so wherever it is it takes one.
+    const there = [plant(parent, 'basil', { x: 3.1, y: 3.1 })];
+    expect(all(parent, 'tomato', there)).toEqual(slots.slice(1));
+  });
+
+  it('offers each snap point once', () => {
+    const points = [
+      { x: 1, y: 1 },
+      { x: 2, y: 1 },
+      { x: 1, y: 1 },
+    ];
+    const parent = bed({ type: 'snap-points', points });
+    expect(all(parent, 'tomato')).toHaveLength(2);
+    expect(layoutSlots(bed({ type: 'snap-points', points: [] }))).toEqual([]);
+  });
+});
+
+it('leaves out paths, fences, and exclusion zones', () => {
+  const [path, fence, patio, trellis] = ['path', 'fence', 'patio', 'trellis'].map((type) =>
+    createStructure({ type, x: 0, y: 0, width: 2, length: 2 }),
+  );
+  const [raised, round] = [bed(), pot()];
+  const zone = createZone({ x: 0, y: 0, width: 4, length: 4 });
+  const exclusion = createZone({ x: 0, y: 0, width: 4, length: 4, pattern: 'crosshatch' });
+  const garden = {
+    ...createGarden({ name: 'G', widthFt: 20, lengthFt: 20 }),
+    structures: [path, raised, fence, patio, round, trellis],
+    zones: [exclusion, zone],
+  };
+  expect(plantableParents(garden)).toEqual([raised, round, zone]);
+});

@@ -85,8 +85,12 @@ export function validCellsForContainer(bounds: ParentBounds, cellSizeFt: number)
   return out;
 }
 
+/** Square feet by which a disk must reach into a cell, so that rounding can't decide a tangent. */
+const TANGENT_FT2 = 1e-6;
+
 /**
- * Cells whose square overlaps the disk centered at (cx, cy) with radius r.
+ * Cells whose square overlaps the disk centered at (cx, cy) with radius r. One that only touches the
+ * edge doesn't, so two plants exactly their footprints apart share no cell.
  *
  * Uses the closest-point-on-rect-to-circle-center distance test. Returns
  * a Set keyed by `${col},${row}` so callers can union/intersect with other
@@ -107,7 +111,7 @@ export function cellsTouchingCircle(
     // Distance from circle center to nearest point on the cell's square.
     const dx = Math.max(Math.abs(cx - cell.x) - half, 0);
     const dy = Math.max(Math.abs(cy - cell.y) - half, 0);
-    if (dx * dx + dy * dy <= r2) {
+    if (dx * dx + dy * dy < r2 - TANGENT_FT2) {
       out.add(cellKey(cell.col, cell.row));
     }
   }

@@ -17,7 +17,9 @@ import { SmallPlantIcon, useArming } from '../palette/PaletteItem';
 import { type PaletteEntry, plantingEntry } from '../palette/paletteData';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { needsFrostDates } from '../schedule/usePlacedSchedule';
+import { LockedNote } from '../sidebar/PlantPlan';
 import { jobTexts } from './jobText';
+import { PlaceDialog, type PlaceRequest } from './PlaceDialog';
 import styles from './PlanSection.module.css';
 
 const COLLAPSED_KEY = 'garden-planner-plan-section';
@@ -100,6 +102,8 @@ function PlanBody({
   const garden = useGardenStore((s) => s.garden);
   const openPlan = useUiStore((s) => s.openPlan);
   const addEntries = usePlanStore((s) => s.addEntries);
+  const locked = useUiStore((s) => s.layerLocked.plantings) && view === 'garden';
+  const lockedNoteId = useId();
   const { collection } = garden;
   const today = todayIso();
 
@@ -114,6 +118,11 @@ function PlanBody({
 
   return (
     <>
+      {locked && entries.length > 0 && (
+        <div id={lockedNoteId} className={styles.locked}>
+          <LockedNote />
+        </div>
+      )}
       <div className={styles.scroll}>
         {needsFrostDates(plan.climate) ? (
           <Prompt text="Set your frost dates to see when to plant.">
@@ -143,6 +152,7 @@ function PlanBody({
                 placements={placements.get(entry.id) ?? []}
                 job={jobs.get(entry.id) ?? ''}
                 collection={collection}
+                lockedNoteId={locked ? lockedNoteId : undefined}
                 onDragBegin={onDragBegin}
               />
             ))}
@@ -189,10 +199,21 @@ interface EntryRowProps {
   placements: Placement[];
   job: string;
   collection: Collection;
+  /** What says that nothing can be placed, while nothing can. */
+  lockedNoteId: string | undefined;
   onDragBegin: OnDragBegin;
 }
 
-function EntryRow({ entry, view, placements, job, collection, onDragBegin }: EntryRowProps) {
+function EntryRow({
+  entry,
+  view,
+  placements,
+  job,
+  collection,
+  lockedNoteId,
+  onDragBegin,
+}: EntryRowProps) {
+  const jobId = useId();
   const cultivar = findCultivar(collection, entry.cultivarId);
   const text = (
     <span className={styles.text}>
@@ -201,7 +222,11 @@ function EntryRow({ entry, view, placements, job, collection, onDragBegin }: Ent
         <span className={styles.detail}>{describePlacements(placements)}</span>
       )}
       {!cultivar && <span className={styles.detail}>Not in this garden's collection</span>}
-      {job && <span className={styles.detail}>{job}</span>}
+      {job && (
+        <span id={jobId} className={styles.detail}>
+          {job}
+        </span>
+      )}
     </span>
   );
   if (!cultivar) {
@@ -219,8 +244,23 @@ function EntryRow({ entry, view, placements, job, collection, onDragBegin }: Ent
       {text}
     </>
   );
+  const actions = (
+    <div className={styles.actions}>
+      <PlaceButton
+        request={{
+          kind: view === 'nursery' ? 'sow' : 'place',
+          cultivarId: cultivar.id,
+          planEntryId: entry.id,
+        }}
+        name={cultivar.name}
+        // The job is what tells two sowings of one crop apart.
+        describedBy={lockedNoteId ?? jobId}
+        disabled={lockedNoteId !== undefined}
+      />
+    </div>
+  );
   return view === 'nursery' ? (
-    <SowRow item={item} onDragBegin={onDragBegin}>
+    <SowRow item={item} actions={actions} onDragBegin={onDragBegin}>
       {content}
     </SowRow>
   ) : (
@@ -228,18 +268,60 @@ function EntryRow({ entry, view, placements, job, collection, onDragBegin }: Ent
       <div className={styles.main} onPointerDown={dragFrom(item, onDragBegin)}>
         {content}
       </div>
-      <div className={styles.actions} />
+      {actions}
     </li>
+  );
+}
+
+/** Opens the dialog that places a row's crop, and takes the focus back when it closes. */
+function PlaceButton({
+  request,
+  name,
+  describedBy,
+  disabled,
+}: {
+  request: PlaceRequest;
+  name: string;
+  describedBy: string;
+  disabled: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={styles.button}
+        aria-label={`Place ${name}…`}
+        aria-describedby={describedBy}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        Place…
+      </button>
+      {open && (
+        <PlaceDialog
+          request={request}
+          onClose={() => {
+            setOpen(false);
+            button.current?.focus();
+          }}
+        />
+      )}
+    </>
   );
 }
 
 /** A row of the tray view, which can be armed as well as dragged. */
 function SowRow({
   item,
+  actions,
   onDragBegin,
   children,
 }: {
   item: PaletteEntry;
+  actions: ReactNode;
   onDragBegin: OnDragBegin;
   children: ReactNode;
 }) {
@@ -255,7 +337,7 @@ function SowRow({
       >
         {children}
       </button>
-      <div className={styles.actions} />
+      {actions}
     </li>
   );
 }

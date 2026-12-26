@@ -137,6 +137,11 @@ export function structureTypeLabel(type: string): string {
   return STRUCTURE_TYPE_LABELS[type] ?? type;
 }
 
+/** What a view calls a bed or zone: its label, or its type while it has none. */
+export function parentLabel(parent: Structure | Zone): string {
+  return parent.label || ('type' in parent ? structureTypeLabel(parent.type) : 'Zone');
+}
+
 const DEFAULT_STRUCTURE_COLORS: Record<string, string> = {
   'raised-bed': '#8B6914',
   pot: '#C75B39',
