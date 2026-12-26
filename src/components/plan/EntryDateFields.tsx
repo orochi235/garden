@@ -4,7 +4,7 @@ import styles from './EntryDateFields.module.css';
 
 const OUTDOOR_STEPS = ['transplant', 'sow-outdoors', 'plant-out'];
 
-export type EntryPatch = Partial<Pick<PlanEntry, 'method' | 'outdoorDate'>>;
+export type EntryPatch = Partial<Pick<PlanEntry, 'method' | 'outdoorDate' | 'orderedOn'>>;
 
 interface Props {
   planned: PlannedEntry;

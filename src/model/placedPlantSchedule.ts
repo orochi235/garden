@@ -39,6 +39,7 @@ export function planPlant(
       cropId,
       method: indoors ? 'indoors' : entry?.method,
       outdoorDate: entry?.outdoorDate,
+      orderedOn: entry?.orderedOn,
     },
     {
       climate: plan.climate,

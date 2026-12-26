@@ -175,7 +175,7 @@ interface PlanStore {
   updateEntry(
     id: string,
     entryId: string,
-    patch: Partial<Pick<PlanEntry, 'method' | 'outdoorDate'>>,
+    patch: Partial<Pick<PlanEntry, 'method' | 'outdoorDate' | 'orderedOn'>>,
   ): void;
   removeEntry(id: string, entryId: string): void;
 }

@@ -9,29 +9,22 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
    `docs/TODO.md`).
 3. Show the garden on a chosen date. He hasn't said go on this one: it needs harvest dates, and a design he approves.
 
-**State:** step 1 is done, faults and UI questions both, and committed on `main`, not pushed
-(`git log --oneline @{u}..HEAD`). Pushing deploys the site, so ask first. The browser tests passed on the UI work, and so
-did the unit suite except two plant list tests, since fixed and passing. The visual tests have not been run since the UI
-work: run `npm run test:visual` through `onto do --gui` before a push.
+**State:** steps 1 and 2 are done and committed on `main`, not pushed (`git log --oneline @{u}..HEAD`). Pushing deploys
+the site, so ask first. The unit, browser, and visual tests, the typecheck, and lint passed on step 2.
 
-**Next:** step 2, not started. The design below was settled by reading the code. Mike hasn't seen it, so tell him.
+**Next:** ask him about the push and about step 3. Step 3 needs harvest dates, which `packages/planner` doesn't have, and
+a design he approves ("The garden can't be seen on a chosen date" in `docs/TODO.md`).
 
-- **Ordered** goes on the plan entry, as an optional date `orderedOn` in `packages/planner/src/types.ts`. `validateEntry` in
-  `plan.ts` keeps only the fields it knows, so add it there. `copyPlanToYear` drops it, as it drops `outdoorDate`.
-  `updateEntry` in `src/store/planStore.ts` takes it.
-- **Hardening off** goes on each seedling, as an optional date `hardeningSince` in `src/model/nursery.ts`, because one crop
-  can be in two trays. That also puts it in undo. It needs a store action like `markPlanted` in `src/store/gardenStore.ts`, a
-  check in `dropBadPlanFields` in `src/utils/file.ts`, and a field on `PlantRef` in `src/model/planLinks.ts`.
-- **What is due** (`src/model/dueJobs.ts`): an ordered entry has no order job. Hardening off counts the larger of the scope's
-  seedlings not yet hardening, and `min(planned, max(0, total.planned - total.hardening))`. `nextActions` in
-  `src/components/plants/plantsViewModel.ts` groups plants that are alike by a key, which must include hardening.
-- **Where it is ticked:** a checkbox beside the job in "Next" (`src/components/sidebar/NextJobs.tsx`), for the seedlings that
-  panel is about. An order for plants in no plan entry has nowhere to be recorded, so it gets no checkbox, and neither does
-  hardening off where nothing is sown. The bar in `ActionNotice.tsx` then says what was marked, with "Undo". Its undo is the
-  garden's, so an order needs its own.
-- **Where it is seen and unticked:** the order step on the plan's card ("Ordered Feb 3"), a "Hardening off since" control
-  for seedlings beside `Planted` in `PlantPlan.tsx`, and the plant list's Stage column.
-- Then retire the entry in `docs/TODO.md`, describe it in `docs/behavior.md`, and add a browser test.
+**Decided on 2026-12-26 for step 2,** ticking off orders and hardening off, and told to him. The rules are in
+`docs/behavior.md`, "Season plan":
+
+- An order is ticked for its whole sowing, in "Next" or on the plan's card. It is kept in the plan (`orderedOn`), so Cmd+Z
+  doesn't take it back; the message's "Undo" and the card's box do. Plants in no plan entry have no box for it.
+- Hardening off is kept on each seedling (`hardeningSince`), and Cmd+Z takes it back. A bed's "Next" lists it with no box,
+  because the bed can't say which tray is meant.
+- A ticked job leaves the list at once, and a message offers "Undo".
+- A plan copied to a new year starts with nothing ordered. A plan moved to another year keeps its orders.
+- The calendar and the full schedules still show every step, done or not.
 
 **Decided on 2026-12-26 for the six UI questions.** The rules are in `docs/behavior.md`, "Wording and controls":
 

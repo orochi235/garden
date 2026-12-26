@@ -61,6 +61,72 @@ describe('dueJobs', () => {
     ]);
   });
 
+  it('asks for no order once it is placed, for that sowing only', () => {
+    const later = { ...TOMATO, id: 'later', outdoorDate: '2027-05-18' };
+    const plan = planOf({ ...TOMATO, orderedOn: '2027-02-03' }, later);
+    const all = [
+      ...plants(2, 'planned', { planEntryId: 'e' }),
+      ...plants(3, 'planned', { planEntryId: 'later' }),
+    ];
+    const orders = (today: string) =>
+      dueJobs(all, all, plan, today)
+        .jobs.filter((j) => j.actionId === 'order')
+        .map((j) => [j.entryId, j.count]);
+    expect(orders(TODAY)).toEqual([['later', 3]]);
+    expect(orders('2027-03-08')).toEqual([['later', 3]]);
+    expect(jobOf(dueJobs(all, all, plan, TODAY).jobs, 'sow')?.count).toBe(2);
+  });
+
+  it('asks for no order of a direct sowing once it is placed', () => {
+    const carrot = { id: 'c', cultivarId: 'carrot', cropId: 'carrot', orderedOn: '2027-01-01' };
+    const one = plants(1, 'planned', { cultivarId: 'carrot' });
+    expect(counts(dueJobs(one, one, planOf(carrot), TODAY).jobs)).toEqual([['sow-outdoors', 1]]);
+  });
+
+  describe('with some seedlings hardening off', () => {
+    const hardening = (count: number, over: Partial<PlantRef> = {}) =>
+      plants(count, 'seedling', { hardeningSince: '2027-04-27', ...over });
+
+    it('counts the rest, and names them', () => {
+      const waiting = plants(3, 'seedling');
+      const all = [...hardening(5), ...waiting];
+      const { jobs } = dueJobs(all, all, PLAN, TODAY);
+      expect(counts(jobs)).toEqual([
+        ['harden-off', 3],
+        ['transplant', 8],
+      ]);
+      expect(jobOf(jobs, 'harden-off')?.seedlingIds).toEqual(waiting.map((p) => p.id));
+      expect(jobOf(jobs, 'transplant')?.seedlingIds).toEqual([]);
+    });
+
+    it('drops the job once all are', () => {
+      const all = hardening(4);
+      expect(counts(dueJobs(all, all, PLAN, TODAY).jobs)).toEqual([['transplant', 4]]);
+    });
+
+    it('counts a bed by its plants that no such seedling is for', () => {
+      const bed = plants(4, 'planned');
+      const jobs = (...seedlings: PlantRef[]) =>
+        dueJobs(bed, [...bed, ...seedlings], PLAN, TODAY).jobs;
+      expect(jobOf(jobs(...hardening(4)), 'harden-off')).toBeUndefined();
+      expect(jobOf(jobs(...hardening(1), ...plants(3, 'seedling')), 'harden-off')).toMatchObject({
+        count: 3,
+        seedlingIds: [],
+      });
+      expect(jobOf(jobs(...hardening(4)), 'transplant')?.count).toBe(4);
+    });
+
+    it('counts the seedlings of a direct sowing the same way', () => {
+      const plan = planOf({ id: 'b', cultivarId: 'basil', cropId: 'basil', method: 'direct' });
+      const basil = { cultivarId: 'basil' };
+      const all = [...hardening(2, basil), ...plants(1, 'seedling', basil)];
+      expect(counts(dueJobs(all, all, plan, TODAY).jobs)).toEqual([
+        ['harden-off', 1],
+        ['transplant', 3],
+      ]);
+    });
+  });
+
   it('never counts more than a bed holds', () => {
     const bed = plants(4, 'planned');
     const all = [...bed, ...plants(8, 'planned', { parentId: 'other' })];

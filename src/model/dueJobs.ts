@@ -14,6 +14,8 @@ export interface DueJob {
   date: string;
   /** How many plants it is for. */
   count: number;
+  /** For hardening off, those of the plants asked about that are seedlings and haven't begun. */
+  seedlingIds: string[];
   when:
     | { kind: 'on'; date: string }
     | { kind: 'by'; date: string }
@@ -35,6 +37,8 @@ interface Group {
   entry: PlanEntry | undefined;
   planned: number;
   seedlings: number;
+  /** The seedlings that aren't hardening off yet. */
+  toHarden: string[];
 }
 
 function groupPlants(plants: PlantRef[], plan: Plan): Map<string, Group> {
@@ -44,9 +48,19 @@ function groupPlants(plants: PlantRef[], plan: Plan): Map<string, Group> {
     const { cultivarId } = plant;
     const entry = entryFor(plant, plan);
     const key = entry ? `entry:${entry.id}` : `cultivar:${cultivarId}`;
-    const group = groups.get(key) ?? { cultivarId, entry, planned: 0, seedlings: 0 };
-    if (plant.stage === 'seedling') group.seedlings++;
-    else group.planned++;
+    const group = groups.get(key) ?? {
+      cultivarId,
+      entry,
+      planned: 0,
+      seedlings: 0,
+      toHarden: [],
+    };
+    if (plant.stage === 'seedling') {
+      group.seedlings++;
+      if (!plant.hardeningSince) group.toHarden.push(plant.id);
+    } else {
+      group.planned++;
+    }
     groups.set(key, group);
   }
   return groups;
@@ -67,11 +81,9 @@ function whenDue(
   return today <= step.latest ? { kind: 'by', date: step.latest } : undefined;
 }
 
-const isForSeedlings = (actionId: string) => actionId === 'harden-off' || actionId === 'transplant';
-
 /**
  * What is still to do for some plants, soonest first. `scope` is the plants asked about; `all` is
- * every plant, which decides what is already sown.
+ * every plant, which decides what is already sown or hardening off.
  */
 export function dueJobs(
   scope: PlantRef[],
@@ -85,7 +97,7 @@ export function dueJobs(
   const noIndoorTiming = new Set<string>();
 
   for (const [groupKey, group] of groupPlants(scope, plan)) {
-    const { cultivarId, entry, planned, seedlings } = group;
+    const { cultivarId, entry, planned, seedlings, toHarden } = group;
     const add = (
       steps: PlannedStep[],
       keyPrefix: string,
@@ -93,7 +105,7 @@ export function dueJobs(
     ) => {
       for (const step of steps) {
         const { actionId, label, date } = step;
-        const count = countFor(actionId);
+        const count = actionId === 'order' && entry?.orderedOn ? 0 : countFor(actionId);
         const when = count > 0 ? whenDue(step, steps, today) : undefined;
         if (!when) continue;
         const key = `${keyPrefix}:${actionId}`;
@@ -105,6 +117,7 @@ export function dueJobs(
           label,
           date,
           count,
+          seedlingIds: actionId === 'harden-off' ? toHarden : [],
           when,
         });
       }
@@ -116,17 +129,23 @@ export function dueJobs(
     if (own?.method === 'indoors') {
       // A seedling and a planned plant are one plant at two stages, so neither adds to the other.
       const total = totals.get(groupKey) ?? group;
-      const toSow = Math.min(planned, Math.max(0, total.planned - total.seedlings));
-      add(own.steps, groupKey, (id) => (isForSeedlings(id) ? Math.max(planned, seedlings) : toSow));
+      const hardening = total.seedlings - total.toHarden.length;
+      const plannedWithout = (done: number) => Math.min(planned, Math.max(0, total.planned - done));
+      add(own.steps, groupKey, (id) => {
+        if (id === 'transplant') return Math.max(planned, seedlings);
+        if (id === 'harden-off') return Math.max(plannedWithout(hardening), toHarden.length);
+        return plannedWithout(total.seedlings);
+      });
       continue;
     }
     add(own?.steps ?? [], groupKey, () => planned);
     if (seedlings === 0) continue;
     const indoors = datedAs('seedling');
     if (indoors?.flags.includes('no-timing')) noIndoorTiming.add(cultivarId);
-    add(indoors?.steps ?? [], `${groupKey}:seedlings`, (id) =>
-      isForSeedlings(id) ? seedlings : 0,
-    );
+    add(indoors?.steps ?? [], `${groupKey}:seedlings`, (id) => {
+      if (id === 'transplant') return seedlings;
+      return id === 'harden-off' ? toHarden.length : 0;
+    });
   }
 
   jobs.sort(

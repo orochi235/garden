@@ -47,18 +47,17 @@ export function SelectedPlants({
         (ofOneCultivar(plants) ? (
           <PlantPlan plants={plants} />
         ) : (
-          plants.some((p) => p.stage !== 'seedling') && (
-            <div className={styles.section}>
-              <Planted plants={plants} />
-            </div>
-          )
+          <div className={styles.section}>
+            <Planted plants={plants} />
+            <Hardening plants={plants} />
+          </div>
         ))}
       <NextJobs scope={scope} name={name} />
     </>
   );
 }
 
-/** Which sowing one or more plants of one cultivar are, when it goes out, and whether they are planted. */
+/** Which sowing one or more plants of one cultivar are, when it goes out, and how far along they are. */
 export function PlantPlan({ plants }: { plants: PlantRef[] }) {
   const plan = useCurrentPlan();
   const section = useRef<HTMLElement>(null);
@@ -66,6 +65,7 @@ export function PlantPlan({ plants }: { plants: PlantRef[] }) {
     <section ref={section} className={styles.section} aria-label="Plan" tabIndex={-1}>
       {plan && <PlannedAs plan={plan} plants={plants} onAdded={() => section.current?.focus()} />}
       <Planted plants={plants} />
+      <Hardening plants={plants} />
     </section>
   );
 }
@@ -177,28 +177,72 @@ function Planted({ plants }: { plants: PlantRef[] }) {
   const plantings = useGardenStore((s) => s.garden.plantings);
   const markPlanted = useGardenStore((s) => s.markPlanted);
   const locked = usePlantsLocked(plants);
-  const first = useRef<HTMLButtonElement>(null);
-  const planned = plants.filter((p) => p.stage === 'planned').map((p) => p.id);
-  const planted = plants.filter((p) => p.stage === 'planted').map((p) => p.id);
-  const total = planned.length + planted.length;
-  if (total === 0) return null;
+  const ids = new Set(plants.map((p) => p.id));
+  return (
+    <DatedMark
+      plants={plantings.filter((p) => ids.has(p.id)).map((p) => ({ id: p.id, date: p.plantedOn }))}
+      state="planted"
+      title="Planted"
+      dateLabel="Planted date"
+      locked={locked}
+      onMark={markPlanted}
+    />
+  );
+}
 
-  const dates = new Set(plantings.filter((p) => planted.includes(p.id)).map((p) => p.plantedOn));
-  const date = dates.size === 1 ? [...dates][0] : undefined;
-  const some = planned.length > 0 && planted.length > 0;
-  const mark = () => markPlanted(planned, todayIso());
-  const takeBack = () => markPlanted(planted, null);
+/** Whether some seedlings are hardening off yet, and since when. Nothing, for plantings. */
+function Hardening({ plants }: { plants: PlantRef[] }) {
+  const markHardening = useGardenStore((s) => s.markHardening);
+  const seedlings = plants.filter((p) => p.stage === 'seedling');
+  return (
+    <DatedMark
+      plants={seedlings.map((p) => ({ id: p.id, date: p.hardeningSince }))}
+      state="hardening off"
+      title="Hardening off since"
+      dateLabel="Hardening off since"
+      onMark={markHardening}
+    />
+  );
+}
+
+/** The date some plants reached a state, with a button to say that they have, or that they haven't. */
+function DatedMark({
+  plants,
+  state,
+  title,
+  dateLabel,
+  locked = false,
+  onMark,
+}: {
+  plants: { id: string; date: string | undefined }[];
+  /** As in "Mark as planted". */
+  state: string;
+  title: string;
+  dateLabel: string;
+  locked?: boolean;
+  onMark: (ids: string[], date: string | null) => void;
+}) {
+  const first = useRef<HTMLButtonElement>(null);
+  if (plants.length === 0) return null;
+
+  const marked = plants.filter((p) => p.date).map((p) => p.id);
+  const unmarked = plants.filter((p) => !p.date).map((p) => p.id);
+  const dates = new Set(plants.flatMap((p) => p.date ?? []));
+  const date = dates.size === 1 ? [...dates][0] : '';
+  const some = marked.length > 0 && unmarked.length > 0;
+  const mark = () => onMark(unmarked, todayIso());
+  const takeBack = () => onMark(marked, null);
   return (
     <>
-      {planted.length > 0 && (
+      {marked.length > 0 && (
         <div className={styles.row}>
-          <span>{some ? `${planted.length} of ${total} planted` : 'Planted'}</span>
+          <span>{some ? `${marked.length} of ${plants.length} ${state}` : title}</span>
           <FinishedDateField
-            key={planted.join()}
-            label="Planted date"
-            value={date ?? ''}
+            key={marked.join()}
+            label={dateLabel}
+            value={date}
             disabled={locked}
-            onChange={(day) => markPlanted(planted, day)}
+            onChange={(day) => onMark(marked, day)}
           />
         </div>
       )}
@@ -209,9 +253,9 @@ function Planted({ plants }: { plants: PlantRef[] }) {
           type="button"
           className={f.actionButton}
           disabled={locked}
-          onClick={planned.length > 0 ? mark : takeBack}
+          onClick={unmarked.length > 0 ? mark : takeBack}
         >
-          {planned.length > 0 ? 'Mark as planted' : 'Mark as not planted'}
+          {unmarked.length > 0 ? `Mark as ${state}` : `Mark as not ${state}`}
         </button>
         {some && (
           <button
@@ -223,7 +267,7 @@ function Planted({ plants }: { plants: PlantRef[] }) {
               takeBack();
             }}
           >
-            Mark as not planted
+            Mark as not {state}
           </button>
         )}
       </div>

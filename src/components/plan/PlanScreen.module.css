@@ -116,9 +116,18 @@
 .date {
   font-variant-numeric: tabular-nums;
 }
-.step input {
+.step input[type="date"] {
   width: 100%;
   padding: 2px 6px;
+}
+.order {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.order input {
+  margin: 0;
+  accent-color: var(--color-leaf);
 }
 .basis {
   color: var(--color-text-muted);

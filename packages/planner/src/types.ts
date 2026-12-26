@@ -15,6 +15,7 @@ export interface PlanEntry {
   cropId: string; // eric's speciesId
   method?: Method; // only when it differs from the crop's default
   outdoorDate?: string; // ISO override
+  orderedOn?: string; // ISO; the day its seeds, or what is planted instead, were ordered
 }
 
 export interface Climate {

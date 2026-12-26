@@ -26,6 +26,7 @@ const planOf = (entries: PlanEntry[], climate = FROSTS) => ({
 
 const job = (when: DueJob['when'], label = 'Transplant outdoors'): DueJob => ({
   key: 'k',
+  seedlingIds: [],
   entryId: 't1',
   cultivarId: 'tomato',
   actionId: 'transplant',

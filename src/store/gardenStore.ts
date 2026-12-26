@@ -152,6 +152,8 @@ interface GardenStore {
   linkPlants: (ids: string[], planEntryId: string) => void;
   /** Set the day plantings were planted, or with null, make them planned again. One undo step. */
   markPlanted: (plantingIds: string[], date: string | null) => void;
+  /** Set the day seedlings began hardening off, or with null, say they haven't. One undo step. */
+  markHardening: (seedlingIds: string[], date: string | null) => void;
   /**
    * Move seedlings from their trays into a bed, planted on `today`, in one undo step. Moves those
    * that `planOut` finds a place for, and leaves the rest. Returns the ids of the plantings.
@@ -1003,6 +1005,20 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const toMark = (p: Planting) => wanted.has(p.id) && p.plantedOn !== plantedOn;
       if (!plantings.some(toMark)) return;
       commitGarden({ plantings: plantings.map((p) => (toMark(p) ? { ...p, plantedOn } : p)) });
+    },
+
+    markHardening: (seedlingIds, date) => {
+      const { nursery } = get().garden;
+      const wanted = new Set(seedlingIds);
+      const hardeningSince = date ?? undefined;
+      const toMark = (s: Seedling) => wanted.has(s.id) && s.hardeningSince !== hardeningSince;
+      if (!nursery.seedlings.some(toMark)) return;
+      const seedlings = nursery.seedlings.map((s) => {
+        if (!toMark(s)) return s;
+        const { hardeningSince: _, ...rest } = s;
+        return hardeningSince ? { ...rest, hardeningSince } : rest;
+      });
+      commitNursery({ ...nursery, seedlings });
     },
 
     plantOut: (seedlingIds, parentId, plan, today) => {

@@ -17,6 +17,8 @@ export interface PlantRow {
   category: CultivarCategory | null;
   location: string;
   stage: Stage;
+  /** Whether it is a seedling that has begun hardening off. */
+  hardening: boolean;
   spacingFt: number | undefined;
   heightFt: number | undefined;
   footprintFt: number | undefined;
@@ -39,7 +41,8 @@ function nextActions(garden: Garden, plan: Plan, today: string): Map<string, Due
   const alike = new Map<string, DueJob | null>();
   return new Map(
     all.map((plant) => {
-      const kind = JSON.stringify([plant.cultivarId, plant.stage, plant.planEntryId]);
+      const { cultivarId, stage, planEntryId, hardeningSince } = plant;
+      const kind = JSON.stringify([cultivarId, stage, planEntryId, !!hardeningSince]);
       let job = alike.get(kind);
       if (job === undefined) {
         job = firstJob([plant], all, plan, today, garden.collection) ?? null;
@@ -73,6 +76,7 @@ export function buildPlantRows(
       category: cv?.category ?? null,
       location: labels.get(p.parentId) ?? '—',
       stage: plantingStage(p),
+      hardening: false,
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,
       footprintFt: cv?.footprintFt,
@@ -98,6 +102,7 @@ export function buildPlantRows(
       category: cv?.category ?? null,
       location: labels.get(s.trayId ?? '') ?? '—',
       stage: 'seedling',
+      hardening: s.hardeningSince !== undefined,
       spacingFt: cv?.spacingFt,
       heightFt: cv?.heightFt,
       footprintFt: cv?.footprintFt,

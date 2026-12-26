@@ -447,6 +447,24 @@ describe('flags', () => {
     expect(harden.className).not.toContain('past');
   });
 
+  it('ticks off an order, says when it was placed, and takes it back', async () => {
+    vi.setSystemTime(new Date(2027, 2, 10));
+    const { user } = setup({ crops: ['tomato.roma', 'tomato.roma'] });
+    const [first, second] = screen.getAllByRole('article', { name: TOMATO });
+    const box = within(first).getByRole<HTMLInputElement>('checkbox', { name: 'Order seeds' });
+    const step = () => within(first).getAllByRole('listitem')[0].textContent;
+    expect(box.checked).toBe(false);
+    await user.click(box);
+    expect(box.checked).toBe(true);
+    expect(step()).toBe('Order seedsOrdered Mar 10');
+    expect(current().entries.map((e) => e.orderedOn)).toEqual(['2027-03-10', undefined]);
+    expect(within(second).getAllByRole('listitem')[0].textContent).toContain('Order now');
+
+    await user.click(box);
+    expect(step()).toBe('Order seedsOrder now3 weeks before sowing');
+    expect(current().entries[0]).not.toHaveProperty('orderedOn');
+  });
+
   it('shows a past order by its date once it is too late to sow', () => {
     // The last day the tomato can be sown indoors is Apr 6.
     vi.setSystemTime(new Date(2027, 3, 7));
@@ -619,7 +637,7 @@ describe('the header', () => {
 
   it('takes an order lead from 0 to 26 whole weeks', async () => {
     const { user } = setup({ crops: ['tomato.roma'] });
-    const lead = header(/^Order seeds/);
+    const lead = header(/^Order seeds.*weeks ahead/);
     await user.clear(lead);
     expect(current().orderLeadWeeks).toBe(3);
     await user.type(lead, '5');

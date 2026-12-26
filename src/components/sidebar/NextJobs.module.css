@@ -7,6 +7,9 @@
   font-size: 12px;
   line-height: 1.35;
 }
+.section:focus {
+  outline: none;
+}
 /* In line with the panel's other titles, whose padding is the section's here. */
 .section > h3 {
   margin: 0;
@@ -25,6 +28,17 @@
   flex-wrap: wrap;
   justify-content: space-between;
   column-gap: 8px;
+}
+/* Where any job has a box, all leave room for one, so that they line up. */
+.withBoxes .job {
+  position: relative;
+  padding-left: 20px;
+}
+.box {
+  position: absolute;
+  top: 1px;
+  left: 0;
+  margin: 0;
 }
 .when {
   font-variant-numeric: tabular-nums;

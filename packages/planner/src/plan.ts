@@ -81,7 +81,7 @@ export function setPlanYear(plan: Plan, year: number): Plan {
   };
 }
 
-/** A new plan for `year` with the same climate, crops, and methods, and no date overrides. */
+/** A new plan for `year` with the same climate, crops, and methods, no date overrides, and nothing ordered. */
 export function copyPlanToYear(plan: Plan, year: number, newId: () => string): Plan {
   return {
     ...plan,
@@ -91,7 +91,7 @@ export function copyPlanToYear(plan: Plan, year: number, newId: () => string): P
     yearChosen: true,
     climate: { ...plan.climate },
     // Entry ids stay, so plants linked to a sowing stay linked to it.
-    entries: plan.entries.map(({ outdoorDate: _, ...entry }) => ({ ...entry })),
+    entries: plan.entries.map(({ outdoorDate: _, orderedOn: __, ...entry }) => ({ ...entry })),
   };
 }
 
@@ -163,10 +163,11 @@ function validateEntry(value: unknown, index: number): PlanEntry {
     const methods: Method[] = ['indoors', 'direct', 'plant'];
     valid.method = oneOf(entry.method, methods, `${at}.method`);
   }
-  if (entry.outdoorDate !== undefined) {
-    const date = string(entry.outdoorDate, `${at}.outdoorDate`);
-    if (!isDate(date)) invalid(`${at}.outdoorDate`);
-    valid.outdoorDate = date;
+  for (const field of ['outdoorDate', 'orderedOn'] as const) {
+    if (entry[field] === undefined) continue;
+    const date = string(entry[field], `${at}.${field}`);
+    if (!isDate(date)) invalid(`${at}.${field}`);
+    valid[field] = date;
   }
   return valid;
 }

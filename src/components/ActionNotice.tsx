@@ -10,7 +10,7 @@ const SHOWN_MS = 10_000;
 type ReturnFocus = RefObject<HTMLElement | null>;
 
 /**
- * Says what a move just did, with buttons to see it and to take it back. The store clears it at the
+ * Says what was just done, with buttons to see it and to take it back. The store clears it at the
  * next change to the garden. `returnFocus` gets the focus if the notice goes while it has it.
  */
 export function ActionNotice({ returnFocus }: { returnFocus: ReturnFocus }) {
@@ -64,7 +64,9 @@ function Notice({
 
   function undo() {
     // A change since then would be what undo took back.
-    if (useUiStore.getState().notice === notice) useGardenStore.getState().undo();
+    if (useUiStore.getState().notice !== notice) return;
+    (notice.undo ?? useGardenStore.getState().undo)();
+    setNotice(null);
   }
 
   function show() {
@@ -83,9 +85,11 @@ function Notice({
       onBlur={() => setFocused(false)}
     >
       <p>{notice.text}</p>
-      <button type="button" className={modalStyles.button} onClick={show}>
-        Show
-      </button>
+      {notice.plantIds.length > 0 && (
+        <button type="button" className={modalStyles.button} onClick={show}>
+          Show
+        </button>
+      )}
       <button type="button" className={modalStyles.button} onClick={undo}>
         Undo
       </button>

@@ -121,13 +121,16 @@ export function deserializeGarden(json: string): Garden {
   return dropBadPlanFields(data as Garden);
 }
 
-/** Removes a plan entry or planting date that isn't one. */
+/** Removes a plan entry, planting date, or hardening date that isn't one. */
 function dropBadPlanFields(garden: Garden): Garden {
   for (const p of [...garden.plantings, ...(garden.nursery.seedlings ?? [])]) {
     if (typeof p.planEntryId !== 'string' || !p.planEntryId) delete p.planEntryId;
   }
   for (const p of garden.plantings) {
     if (typeof p.plantedOn !== 'string' || !isDate(p.plantedOn)) delete p.plantedOn;
+  }
+  for (const s of garden.nursery.seedlings ?? []) {
+    if (typeof s.hardeningSince !== 'string' || !isDate(s.hardeningSince)) delete s.hardeningSince;
   }
   return garden;
 }

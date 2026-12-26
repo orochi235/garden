@@ -49,7 +49,7 @@ function gardenOf(parts: Partial<Garden>): Garden {
 }
 
 describe('plantRefs', () => {
-  it('reads the stage, link, and label of each plant, and leaves out a seedling in no tray', () => {
+  it('reads the stage, link, label, and hardening of each plant, and leaves out a seedling in no tray', () => {
     const { bed, tray } = places();
     const at = { parentId: bed.id, x: 1, y: 1, cultivarId: 'basil' };
     const planned = createPlanting({ ...at, planEntryId: 'b', label: 'By the door' });
@@ -58,6 +58,7 @@ describe('plantRefs', () => {
     const named = {
       ...createSeedling({ cultivarId: 'basil', trayId: tray.id }),
       labelOverride: 'Gift',
+      hardeningSince: '2027-04-27',
     };
     const gone = createSeedling({ cultivarId: 'basil' });
     const garden = gardenOf({
@@ -71,7 +72,7 @@ describe('plantRefs', () => {
       { ...inBed, id: planned.id, stage: 'planned', planEntryId: 'b', label: 'By the door' },
       { ...inBed, id: planted.id, stage: 'planted', label: 'Basil' },
       { ...inTray, id: plain.id, planEntryId: 'a' },
-      { ...inTray, id: named.id, label: 'Gift' },
+      { ...inTray, id: named.id, label: 'Gift', hardeningSince: '2027-04-27' },
     ]);
   });
 });

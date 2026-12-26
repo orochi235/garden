@@ -211,6 +211,11 @@ describe('planEntry past orders', () => {
     expect(order(planned).overdue).toBe(overdue);
   });
 
+  it('calls an order that has been placed no longer overdue', () => {
+    const planned = plan('tomato', { orderedOn: '2027-03-01' }, { today: '2027-03-10' });
+    expect(order(planned)).toMatchObject({ past: true, overdue: false });
+  });
+
   it('calls no other step overdue', () => {
     const planned = plan('tomato', {}, { today: '2027-03-10' });
     expect(planned.steps.slice(1).map((s) => s.overdue)).toEqual([false, false, false]);

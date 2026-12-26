@@ -507,3 +507,45 @@ test('does not undo a date that a click on "Undo" saves', async ({ page }) => {
   expect(await plantedOn()).toBe('2027-04-12');
   expect(await contents(page)).toMatchObject({ planted: 2, seedlings: 2 });
 });
+
+test('ticks off hardening off in the tray, and takes it back', async ({ page }) => {
+  await sowFour(page);
+  const next = page.getByRole('region', { name: 'Next' });
+  const message = page.getByTestId('notice');
+  const hardenOff = next.getByRole('checkbox', { name: 'Harden off: Tomato (4)' });
+  await hardenOff.click();
+  await expect(message).toContainText('4 hardening off: Tomato');
+  await expect(hardenOff).toBeHidden();
+  await expect(next).toBeFocused();
+  await expect(next).toContainText('Transplant outdoors');
+  await message.getByRole('button', { name: 'Show' }).click();
+  expect(await selected(page)).toHaveLength(4);
+  await expect(page.getByLabel('Hardening off since')).toHaveValue('2027-01-01');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(page.getByLabel('Hardening off since')).toBeHidden();
+});
+
+test('ticks off an order by keyboard, and takes it back from the message or the card', async ({
+  page,
+}) => {
+  await open(page, 'fixture=garden-mixed');
+  const next = page.getByRole('region', { name: 'Next' });
+  const message = page.getByTestId('notice');
+  const order = next.getByRole('checkbox', { name: /^Order seeds: Tomato/ });
+  await order.focus();
+  await page.keyboard.press('Space');
+  await expect(message).toContainText('Ordered: Tomato');
+  await expect(order).toBeHidden();
+  await message.getByRole('button', { name: 'Undo' }).click();
+  await expect(message).toBeHidden();
+  await order.click();
+
+  // The plan's card says so, and can take it back too.
+  await page.getByRole('button', { name: 'Open 2027 plan' }).click();
+  const card = page.getByRole('article', { name: 'Tomato' });
+  await expect(card).toContainText('Ordered Jan 1');
+  await card.getByRole('checkbox', { name: 'Order seeds' }).click();
+  await expect(card).not.toContainText('Ordered');
+  await page.keyboard.press('Escape');
+  await expect(order).toBeVisible();
+});

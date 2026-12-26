@@ -334,6 +334,27 @@ describe('planted', () => {
     expect(screen.queryByLabelText('Planted date')).toBeNull();
   });
 
+  it('marks a seedling as hardening off, edits the date, and takes it back', async () => {
+    setPlan([TOMATO]);
+    setGarden({});
+    act(() => useUiStore.getState().setLayerLocked('plantings', true));
+    const user = show(1);
+    const since = () => garden().nursery.seedlings[0].hardeningSince;
+    // Seedlings aren't in the locked layer.
+    await user.click(button('Mark as hardening off'));
+    expect(since()).toBe('2027-05-06');
+    expect(document.activeElement).toBe(button('Mark as not hardening off'));
+    const field = screen.getByLabelText<HTMLInputElement>('Hardening off since');
+    expect(field.value).toBe('2027-05-06');
+    fireEvent.pointerDown(field);
+    fireEvent.input(field, { target: { value: '2027-05-01' } });
+    fireEvent.change(field);
+    expect(since()).toBe('2027-05-01');
+    await user.click(button('Mark as not hardening off'));
+    expect(garden().nursery.seedlings[0]).not.toHaveProperty('hardeningSince');
+    expect(screen.queryByLabelText('Hardening off since')).toBeNull();
+  });
+
   it('is disabled, with the sowing, while the plants layer is locked, and says why', () => {
     setPlan([TOMATO, LATE]);
     setGarden({});

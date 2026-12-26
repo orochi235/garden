@@ -71,8 +71,24 @@ it('marks plantings planted, changes the date, and takes it back, each one undo 
   expect(store().canUndo()).toBe(false);
 });
 
+it('marks seedlings as hardening off, and takes it back, each one undo step', () => {
+  const since = () => store().garden.nursery.seedlings.map((s) => s.hardeningSince);
+  const [{ id }] = store().garden.nursery.seedlings;
+  store().markHardening([id, plantings()[0].id], '2027-04-27');
+  expect(since()).toEqual(['2027-04-27']);
+  store().markHardening([id], null);
+  expect(store().garden.nursery.seedlings[0]).not.toHaveProperty('hardeningSince');
+  store().undo();
+  expect(since()).toEqual(['2027-04-27']);
+  store().undo();
+  expect(since()).toEqual([undefined]);
+  expect(store().canUndo()).toBe(false);
+});
+
 it('leaves no undo step where nothing changes', () => {
   const [{ id }] = plantings();
+  store().markHardening([store().garden.nursery.seedlings[0].id], null);
+  store().markHardening(['gone', id], '2027-04-27');
   store().markPlanted([id], null);
   store().markPlanted(['gone'], '2027-05-04');
   store().linkPlants(['gone'], 'e1');
@@ -89,6 +105,8 @@ it('changes nothing while plantings are locked, but still links seedlings on the
   const seedlingId = store().garden.nursery.seedlings[0].id;
   store().markPlanted([id], '2027-05-04');
   store().linkPlants([id, seedlingId], 'e1');
+  store().markHardening([seedlingId], '2027-04-27');
+  expect(store().garden.nursery.seedlings[0].hardeningSince).toBe('2027-04-27');
   expect(dates()).toEqual([undefined, undefined, undefined]);
   expect(links()).toEqual([undefined, undefined, undefined, undefined]);
   store().linkPlants([seedlingId], 'e1');

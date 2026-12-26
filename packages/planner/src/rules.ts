@@ -21,7 +21,7 @@ export interface PlannedStep extends ResolvedAction {
   basis: string; // how the date was counted
   past: boolean;
   midpoint: boolean; // dated from the middle of the sources' range, as none names an ideal
-  overdue: boolean; // only an order: past, but what it brings can still be sown or planted
+  overdue: boolean; // only an order not yet placed: past, but what it brings can still be sown or planted
 }
 
 export interface PlannedEntry {
@@ -101,7 +101,7 @@ export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
   // An order comes first, and the step it feeds second.
   const fed = steps.find((s) => s.actionId === sequence[1]);
   const order = steps.find((s) => s.actionId === sequence[0]);
-  if (fed && order?.past) {
+  if (fed && order?.past && !entry.orderedOn) {
     order.overdue = ctx.today <= fed.date || ctx.today <= fed.latest;
   }
 

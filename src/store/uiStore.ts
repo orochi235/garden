@@ -180,8 +180,11 @@ interface UiStore {
   /** The part of the Plan screen to open, which the screen reads once and clears. */
   planFocus: 'climate' | 'crops' | null;
   plantsModalOpen: boolean;
-  /** What a move just did. The next change to the garden clears it, so its "Undo" is for that move. */
-  notice: { text: string; plantIds: string[] } | null;
+  /**
+   * What was just done, and the plants to show for it, if any. The next change to the garden clears
+   * it, so its "Undo" is for that. `undo` takes back what isn't a step of the garden's.
+   */
+  notice: { text: string; plantIds: string[]; undo?: () => void } | null;
   setNotice: (notice: UiStore['notice']) => void;
   setCollectionEditorOpen: (open: boolean) => void;
   setPlanOpen: (open: boolean) => void;

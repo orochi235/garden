@@ -173,6 +173,19 @@ it('goes before a click on Undo counts when a date being typed is saved by it', 
   expect(plantings().map((p) => [p.id, p.plantedOn])).toEqual([['old', '2027-04-01']]);
 });
 
+it("takes back a change that isn't the garden's by its own undo, and shows no plants for it", async () => {
+  render(<Page />);
+  act(() => void plantOut());
+  const undo = vi.fn();
+  act(() => ui().setNotice({ text: 'Ordered: Basil', plantIds: [], undo }));
+  expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+  await userEvent.setup().click(button('Undo'));
+  expect(undo).toHaveBeenCalledOnce();
+  expect(ui().notice).toBeNull();
+  // The garden's own last step is left alone.
+  expect(plantings()).toHaveLength(3);
+});
+
 it('hands on the focus when a key takes the notice away', () => {
   render(<Page />);
   act(() => void plantOut());

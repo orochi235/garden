@@ -1,5 +1,5 @@
 import { createPlan, EMPTY_CLIMATE } from '@eric/planner';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getAllCultivars } from '../../model/cultivars';
@@ -156,6 +156,18 @@ describe('PlantsListView', () => {
     }
     await user.click(screen.getByRole('button', { name: 'All' }));
     expect(stages()).toHaveLength(3);
+
+    act(() =>
+      useGardenStore.setState(({ garden }) => {
+        const seedlings = garden.nursery.seedlings.map((s) => ({
+          ...s,
+          hardeningSince: '2027-04-27',
+        }));
+        return { garden: { ...garden, nursery: { ...garden.nursery, seedlings } } };
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: 'Seedling' }));
+    expect(stages()).toEqual(['Seedling, hardening off']);
   });
 
   it('row click selects on canvas and does not close the modal', async () => {

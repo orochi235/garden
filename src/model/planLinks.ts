@@ -17,6 +17,8 @@ export interface PlantRef {
   parentId: string;
   planEntryId?: string;
   label?: string;
+  /** The day a seedling began hardening off. */
+  hardeningSince?: string;
 }
 
 export const plantingStage = (planting: Pick<Planting, 'plantedOn'>): Stage =>
@@ -46,6 +48,7 @@ export function plantRefs(garden: Garden): PlantRef[] {
               parentId: s.trayId,
               planEntryId: s.planEntryId,
               label: s.labelOverride ?? undefined,
+              hardeningSince: s.hardeningSince,
             },
           ],
     ),

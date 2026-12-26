@@ -30,6 +30,8 @@ const STAGE_LABELS: Record<Stage, string> = {
   planted: 'Planted',
   seedling: 'Seedling',
 };
+const stageText = ({ stage, hardening }: PlantRow) =>
+  hardening ? `${STAGE_LABELS[stage]}, hardening off` : STAGE_LABELS[stage];
 const STAGE_FILTERS: Segment<'all' | Stage>[] = [
   { value: 'all', label: 'All' },
   ...(['planned', 'planted', 'seedling'] as const).map((value) => ({
@@ -54,7 +56,7 @@ const COLUMNS: ColumnDef[] = [
     render: (r) => (r.category ? CATEGORY_LABELS_SINGULAR[r.category] : '—'),
   },
   { id: 'location', label: 'Location', defaultVisible: true, render: (r) => r.location },
-  { id: 'stage', label: 'Stage', defaultVisible: true, render: (r) => STAGE_LABELS[r.stage] },
+  { id: 'stage', label: 'Stage', defaultVisible: true, render: (r) => stageText(r) },
   {
     id: 'spacing',
     label: 'Spacing (ft)',
@@ -142,7 +144,7 @@ function compareRows(a: PlantRow, b: PlantRow, columnId: string): number {
       case 'location':
         return r.location;
       case 'stage':
-        return r.stage;
+        return stageText(r);
       case 'spacing':
         return r.spacingFt;
       case 'height':

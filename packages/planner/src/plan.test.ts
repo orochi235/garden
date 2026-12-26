@@ -133,6 +133,12 @@ describe('copyPlanToYear', () => {
     expect(plan).toEqual(samplePlan());
   });
 
+  it('has nothing ordered', () => {
+    const plan = samplePlan();
+    plan.entries[1].orderedOn = '2027-02-03';
+    expect(copyPlanToYear(plan, 2028, counter()).entries[1]).not.toHaveProperty('orderedOn');
+  });
+
   it('keeps a name that does not mention the old year', () => {
     const plan = { ...samplePlan(), name: 'Back yard' };
     expect(copyPlanToYear(plan, 2028, counter()).name).toBe('Back yard');
@@ -166,6 +172,14 @@ describe('serializePlan and parsePlan', () => {
     expect(parsePlan(serializePlan(samplePlan()))).toEqual(samplePlan());
     const empty = createPlan({ id: 'p', name: '', year: 2027 });
     expect(parsePlan(serializePlan(empty))).toEqual(empty);
+  });
+
+  it('keeps the day an order was placed, and refuses one that is no day', () => {
+    const read = (orderedOn: unknown) => parseWith((raw) => (raw.entries[0].orderedOn = orderedOn));
+    expect(read('2027-02-03')().entries[0].orderedOn).toBe('2027-02-03');
+    for (const bad of ['2027-02-30', 'soon', 20270203, null]) {
+      expect(read(bad)).toThrow('entries[0].orderedOn');
+    }
   });
 
   it('accepts 02-29 as a frost date and a zone with no letter', () => {

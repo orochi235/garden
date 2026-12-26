@@ -131,6 +131,14 @@ describe('editing', () => {
     expect(Object.keys(current().entries[0]).sort()).toEqual(['cropId', 'cultivarId', 'id']);
   });
 
+  it('keeps the day an order was placed over a reload', async () => {
+    state().addEntries('a', [tomato]);
+    state().updateEntry('a', current().entries[0].id, { orderedOn: '2027-02-03' });
+    await mod.flushPlans();
+    await load();
+    expect(current().entries[0].orderedOn).toBe('2027-02-03');
+  });
+
   it('refuses a change that could not be loaded again', async () => {
     state().addEntries('a', [tomato]);
     const before = current();

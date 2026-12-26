@@ -1,9 +1,10 @@
 import { type Climate, EMPTY_CLIMATE, type PlanEntry } from '@eric/planner';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import type { PlantRef, Stage } from '../../model/planLinks';
-import { useGardenStore } from '../../store/gardenStore';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSeedling, createTray } from '../../model/nursery';
+import { type PlantRef, plantRefs, type Stage } from '../../model/planLinks';
+import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { NextJobs } from './NextJobs';
@@ -68,6 +69,75 @@ it('names each job, its crop, count, and date', () => {
     ['Harden off', 'Apr 27', 'Tomato, Roma (4)'],
     ['Transplant outdoors', 'May 4', 'Tomato, Roma (4)'],
   ]);
+});
+
+describe('ticking a job off', () => {
+  const boxes = () =>
+    screen.queryAllByRole('checkbox').map((box) => box.getAttribute('aria-label'));
+  const tick = (name: string) => userEvent.setup().click(screen.getByRole('checkbox', { name }));
+  const notice = () => useUiStore.getState().notice;
+  const orders = () => usePlanStore.getState().plans[0].entries.map((e) => e.orderedOn);
+
+  it('marks an order placed for its sowing alone, with its own undo', async () => {
+    setPlan([
+      { ...ROMA, outdoorDate: '2027-05-01' },
+      { ...ROMA, id: 't2', outdoorDate: '2027-05-02' },
+    ]);
+    show(
+      [...plants('tomato.roma', 'planned', 2, 't'), ...plants('tomato.roma', 'planned', 3, 't2')],
+      '2027-03-01',
+    );
+    expect(boxes()).toEqual([
+      'Order now: Tomato, Roma (2) · outdoors May 1',
+      'Order now: Tomato, Roma (3) · outdoors May 2',
+    ]);
+    await tick('Order now: Tomato, Roma (3) · outdoors May 2');
+    expect(orders()).toEqual([undefined, '2027-03-01']);
+    expect(boxes()).toEqual(['Order now: Tomato, Roma (2) · outdoors May 1']);
+    // The box has gone, so the focus stays with the list.
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Next' }));
+    expect(notice()).toMatchObject({ text: 'Ordered: Tomato, Roma', plantIds: [] });
+
+    act(() => notice()?.undo?.());
+    expect(orders()).toEqual([undefined, undefined]);
+    expect(useGardenStore.getState().canUndo()).toBe(false);
+  });
+
+  it('has no box for an order with no entry to keep it, or for a job marked by placing plants', () => {
+    setPlan([]);
+    show(plants('tomato.roma'));
+    expect(rows().map(([job]) => job)).toEqual([
+      'Order seeds',
+      'Sow indoors',
+      'Harden off',
+      'Transplant outdoors',
+    ]);
+    expect(boxes()).toEqual([]);
+  });
+
+  it('marks the seedlings asked about as hardening off, in one undo step', async () => {
+    setPlan([ROMA]);
+    const tray = createTray({ rows: 1, cols: 4, cellSize: 'medium', label: 'Tray 1' });
+    const seedlings = [0, 1, 2, 3].map((col) =>
+      createSeedling({ cultivarId: 'tomato.roma', trayId: tray.id, row: 0, col }),
+    );
+    seedlings[0].hardeningSince = '2027-04-20';
+    useGardenStore
+      .getState()
+      .loadGarden({ ...blankGarden(), nursery: { trays: [tray], seedlings } });
+    const since = () =>
+      useGardenStore.getState().garden.nursery.seedlings.map((s) => s.hardeningSince);
+    // All but the last are asked about.
+    show(plantRefs(useGardenStore.getState().garden).slice(0, 3), '2027-04-27');
+    await tick('Harden off: Tomato, Roma (2)');
+    expect(since()).toEqual(['2027-04-20', '2027-04-27', '2027-04-27', undefined]);
+    expect(notice()).toEqual({
+      text: '2 hardening off: Tomato, Roma',
+      plantIds: [seedlings[1].id, seedlings[2].id],
+    });
+    act(() => useGardenStore.getState().undo());
+    expect(since()).toEqual(['2027-04-20', undefined, undefined, undefined]);
+  });
 });
 
 it('words a deadline', () => {

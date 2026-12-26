@@ -2,6 +2,7 @@ import type { PlannedEntry, PlannedStep } from '@eric/planner';
 import { useId } from 'react';
 import type { Placement } from '../../model/planLinks';
 import { modalStyles } from '../modal/Modal';
+import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
 import { formatDate } from '../schedule/scheduleViewModel';
 import { type EntryPatch, MethodField, OutdoorDate, outdoorStep } from './EntryDateFields';
@@ -33,7 +34,7 @@ export function PlanEntryCard({
   onShow,
 }: Props) {
   const titleId = useId();
-  const { method, steps, flags } = planned;
+  const { entry, method, steps, flags } = planned;
   const outdoor = outdoorStep(planned);
 
   return (
@@ -70,9 +71,19 @@ export function PlanEntryCard({
         <ul className={styles.steps}>
           {steps
             .filter((s) => s !== outdoor)
-            .map((step) => (
-              <Step key={step.actionId} step={step} planYear={planYear} />
-            ))}
+            .map((step) =>
+              step.actionId === 'order' ? (
+                <OrderStep
+                  key={step.actionId}
+                  step={step}
+                  orderedOn={entry.orderedOn}
+                  planYear={planYear}
+                  onChange={onChange}
+                />
+              ) : (
+                <Step key={step.actionId} step={step} planYear={planYear} />
+              ),
+            )}
           {/* Present even with no date yet, so the field survives the first one typed. */}
           <li key="outdoor" className={stepClass(outdoor)}>
             <OutdoorDate planned={planned} onChange={onChange}>
@@ -96,11 +107,43 @@ function Step({ step, planYear }: { step: PlannedStep; planYear: number }) {
   return (
     <li className={stepClass(step)}>
       <span>{step.label}</span>
-      <span className={styles.date}>
-        {step.overdue ? 'Order now' : formatDate(step.date, planYear)}
-      </span>
+      <span className={styles.date}>{formatDate(step.date, planYear)}</span>
       <Basis step={step} planYear={planYear} />
       {step.midpoint && <MidpointNote step={step} />}
+    </li>
+  );
+}
+
+/** The order, with a box to tick once it is placed. */
+function OrderStep({
+  step,
+  orderedOn,
+  planYear,
+  onChange,
+}: {
+  step: PlannedStep;
+  orderedOn: string | undefined;
+  planYear: number;
+  onChange: (patch: EntryPatch) => void;
+}) {
+  return (
+    <li className={orderedOn ? styles.step : stepClass(step)}>
+      <label className={styles.order}>
+        <input
+          type="checkbox"
+          checked={orderedOn !== undefined}
+          onChange={(e) => onChange({ orderedOn: e.target.checked ? todayIso() : undefined })}
+        />
+        {step.label}
+      </label>
+      <span className={styles.date}>
+        {orderedOn
+          ? `Ordered ${formatDate(orderedOn, planYear)}`
+          : step.overdue
+            ? 'Order now'
+            : formatDate(step.date, planYear)}
+      </span>
+      {!orderedOn && <Basis step={step} planYear={planYear} />}
     </li>
   );
 }

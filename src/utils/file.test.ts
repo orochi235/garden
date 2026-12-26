@@ -441,7 +441,11 @@ describe('plan entries and planting dates', () => {
       plant({ id: 'p2', parentId: 's1', x: 2 }),
     ];
     garden.nursery.seedlings = [
-      { ...createSeedling({ cultivarId: 'tomato' }), planEntryId: 'e2' },
+      {
+        ...createSeedling({ cultivarId: 'tomato' }),
+        planEntryId: 'e2',
+        hardeningSince: '2027-04-27',
+      },
       createSeedling({ cultivarId: 'tomato' }),
     ];
     return garden;
@@ -467,7 +471,10 @@ describe('plan entries and planting dates', () => {
     const json = serializeGarden(planned());
     const back = deserializeGarden(json);
     expect(back.plantings[0]).toMatchObject({ planEntryId: 'e1', plantedOn: '2027-05-04' });
-    expect(back.nursery.seedlings[0].planEntryId).toBe('e2');
+    expect(back.nursery.seedlings[0]).toMatchObject({
+      planEntryId: 'e2',
+      hardeningSince: '2027-04-27',
+    });
     expect(back.plantings[1]).not.toHaveProperty('planEntryId');
     expect(back.plantings[1]).not.toHaveProperty('plantedOn');
     expect(back.nursery.seedlings[1]).not.toHaveProperty('planEntryId');
@@ -492,6 +499,14 @@ describe('plan entries and planting dates', () => {
       (bad) => {
         const back = deserializeGarden(saved(format, { plantedOn: bad }));
         expect(back.plantings[0]).not.toHaveProperty('plantedOn');
+      },
+    );
+
+    it.each(['2027-02-30', 'soon', 20270427, '', null])(
+      'loads a hardening date of %j as not hardening off',
+      (bad) => {
+        const back = deserializeGarden(saved(format, { hardeningSince: bad }));
+        expect(back.nursery.seedlings[0]).not.toHaveProperty('hardeningSince');
       },
     );
   });

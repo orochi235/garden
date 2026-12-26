@@ -207,6 +207,16 @@ describe('buildPlantRows', () => {
     ]);
   });
 
+  it('moves only the seedlings hardening off on to transplanting', () => {
+    const garden = tomatoes({ seedlings: 2 });
+    garden.nursery.seedlings[1].hardeningSince = '2026-04-27';
+    const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
+    expect(rows.map((r) => [r.hardening, r.nextAction?.actionId])).toEqual([
+      [false, 'harden-off'],
+      [true, 'transplant'],
+    ]);
+  });
+
   it('keeps a next action to the end of its window', () => {
     const garden = tomatoes({ planned: 1 });
     const next = (today: string) =>

@@ -37,6 +37,8 @@ export interface Seedling {
   labelOverride: string | null;
   /** The season plan entry this seedling belongs to. */
   planEntryId?: string;
+  /** The day it began hardening off, as an ISO date. */
+  hardeningSince?: string;
 }
 
 export interface NurseryState {
