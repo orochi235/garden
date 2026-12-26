@@ -1,6 +1,6 @@
 # The garden on a chosen date
 
-**Status:** waiting for Mike's approval. A reviewer read it as its builder, and the seven questions that raised are settled in it.
+**Status:** approved 2026-12-26. A reviewer read it as its builder, and the seven questions that raised are settled in it.
 **Date:** 2026-12-26
 
 ## Intent

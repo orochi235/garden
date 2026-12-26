@@ -11,15 +11,11 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
    bring you a design to approve before building anything", and he answered "yes to both", the other being the push.
 
 **State:** steps 1 and 2 are done, and pushed on 2026-12-26 at `220ae55` with his yes. That yes was for that push:
-ask before the next one, since pushing deploys the site. Step 3 has a written design, with nothing built.
+ask before the next one, since pushing deploys the site. Step 3 is being built.
 
-**Next:** get his approval of the design, `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`, then plan it
-(superpowers:writing-plans) and build it. Build nothing before he approves.
-
-He was shown three approaches and asked which. His next message was "resume", which picked none, so the design was
-written for the recommended one: one garden, where each plant has a time in the ground. He was told so, and that a layout
-for each season, or end dates typed only by hand, are still open to him. A reviewer read the design as its builder, and the
-seven questions that raised are settled in it.
+**Next:** he approved the design on 2026-12-26 ("approved"), having been told the build would follow the plan straight away.
+Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`. Plan: `docs/superpowers/plans/2026-12-26-garden-on-a-date.md`.
+The commits on `main` show which of its nine tasks are done.
 
 Found while writing it: only about 36 of the 70 crops need harvest numbers. The others stay until the gardener says, or end at
 first frost.
