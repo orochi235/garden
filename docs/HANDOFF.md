@@ -4,24 +4,12 @@
 engine we made and actually connect it to the ui". Then: "assume we're building commercial software here when making
 design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
 
-**State:** the ten tasks of the plan are built and reviewed, the build as a whole is reviewed, and the one round of
-fixes after that review is done and checked by a fresh reviewer, all committed on `main`. The check found every fix in
-place, and three small new faults, which are in `docs/TODO.md` (a seedling in no tray, and Tab after a click on a
-button that goes away). None of it is pushed; `git log --oneline @{u}..HEAD` lists it. The live site is still the season
-planner as deployed at `a09c4e6`. At `0206101`, the last commit that changes code, on 2026-12-26, the unit tests
-(2262), browser tests (48), visual tests (5), build, and lint all passed.
+**State:** done and live. Mike said to push on 2026-12-26, and the site was deployed at `4ce5597` the same day. The live
+page opened with the plan section and "Next" list and no console errors. At `0206101`, the last commit that changes
+code, the unit tests (2262), browser tests (48), visual tests (5), build, and lint all passed.
 
-**Read first:** the ledger, `.superpowers/sdd/2026-12-25-plan-in-garden/progress.md` (git-ignored, on this machine).
-It has every ruling with its reason, and each task's commits. Beside it, `final-review.md` is the review of the whole
-build, `final-fix-list.md` is what was to be fixed, and `final-fix-report.md` says what was, by which commit and test.
-`house-rules.md` and `reviewer-contract.md` go to every reviewer.
-
-**Next:**
-
-1. Mike's answer on pushing. Pushing deploys the site.
-2. After the push, delete the ledger's folder: the git history is the record then.
-
-What was left out on purpose is in `docs/TODO.md`.
+**Next:** nothing is in progress. What was left out on purpose, and the small faults the reviews found and left, are in
+`docs/TODO.md`.
 
 The design is `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Commit on `main`; don't make a worktree
 or a branch.
@@ -67,8 +55,6 @@ He called it "a stupid question" when asked how he would use the feature himself
   to select a single seedling by keyboard.
 - After the push, a tab that was already open runs the old version until it is reloaded. If it saves the garden, the
   links to the plan and the planted dates are lost.
-
-**Waiting on Mike:** whether to push.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
