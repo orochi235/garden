@@ -1,4 +1,4 @@
-import { resolveFootprint, validCellsForContainer } from './cellOccupancy';
+import { type CellRef, resolveFootprint, validCellsForContainer } from './cellOccupancy';
 import { getSlots, type ParentBounds } from './layout';
 import { type Garden, getPlantableBounds, type Planting, type Structure, type Zone } from './types';
 
@@ -6,6 +6,10 @@ type Parent = Structure | Zone;
 interface Point {
   x: number;
   y: number;
+}
+
+interface Spaced extends Point {
+  rSpacing: number;
 }
 
 /** The cells of a bed that has no layout. */
@@ -54,27 +58,16 @@ function isInside({ x, y }: Point, radius: number, bounds: ParentBounds): boolea
 }
 
 /**
- * Up to `limit` free positions, parent-local, left to right and then top to bottom. A layout with
- * slots gives those left once each plant already there has one, in the layout's own order.
+ * Those of `spots` that are clear of `others` and of the ones taken before them, for a crop of this
+ * spacing.
  */
-export function freePositions(
-  parent: Parent,
-  existing: Planting[],
-  cultivarId: string,
-  limit: number,
-): Point[] {
-  const here = existing.filter((p) => p.parentId === parent.id);
-  const slots = layoutSlots(parent);
-  if (slots) return slots.slice(here.length).slice(0, limit);
-
-  const others = here.map((p) => ({ x: p.x, y: p.y, rSpacing: sizeOf(p).rSpacing }));
-  const { rFootprint, rSpacing } = sizeOf({ cultivarId, x: 0, y: 0 });
-  // Squares as wide as any two plants need between them, so only the nine around a cell matter.
+function clearSpots(spots: Point[], others: Spaced[], rSpacing: number): Point[] {
+  // Squares as wide as any two plants need between them, so only the nine around a spot matter.
   // Comparing every pair takes over a second in a 40 ft zone.
   const widest = others.reduce((most, p) => Math.max(most, p.rSpacing), rSpacing);
   const square = (feet: number) => Math.floor(feet / (rSpacing + widest));
-  const squares = new Map<string, typeof others>();
-  const add = (plant: (typeof others)[number]) => {
+  const squares = new Map<string, Spaced[]>();
+  const add = (plant: Spaced) => {
     const key = `${square(plant.x)},${square(plant.y)}`;
     const plants = squares.get(key);
     if (plants) plants.push(plant);
@@ -93,24 +86,50 @@ export function freePositions(
   };
 
   others.forEach(add);
+  return spots.filter((spot) => {
+    if (!isClear(spot)) return false;
+    add({ ...spot, rSpacing });
+    return true;
+  });
+}
+
+/**
+ * Up to `limit` free positions, parent-local, left to right and then top to bottom. A layout with
+ * slots gives those left once each plant already there has one, in the layout's own order.
+ */
+export function freePositions(
+  parent: Parent,
+  existing: Planting[],
+  cultivarId: string,
+  limit: number,
+): Point[] {
+  const here = existing.filter((p) => p.parentId === parent.id);
+  const slots = layoutSlots(parent);
+  if (slots) return slots.slice(here.length).slice(0, limit);
+
+  const others = here.map((p) => ({ x: p.x, y: p.y, rSpacing: sizeOf(p).rSpacing }));
+  const { rFootprint, rSpacing } = sizeOf({ cultivarId, x: 0, y: 0 });
   const bounds = getPlantableBounds(parent);
   const cellSizeFt = parent.layout?.type === 'cell-grid' ? parent.layout.cellSizeFt : CELL_SIZE_FT;
   const cells = validCellsForContainer(bounds, cellSizeFt).filter((cell) =>
     isInside(cell, rFootprint, bounds),
   );
-  // Straight rows first, and then whatever gaps the plants already there leave between them.
+  const fill = (inTurn: CellRef[]) =>
+    clearSpots(
+      inTurn.map(({ x, y }) => ({ x: x - parent.x, y: y - parent.y })),
+      others,
+      rSpacing,
+    ).sort((a, b) => a.y - b.y || a.x - b.x);
+
+  // Straight rows, and then whatever gaps the plants already there leave between them.
   const pitch = Math.max(1, Math.ceil((2 * rSpacing - TOLERANCE_FT) / cellSizeFt));
   const firstCol = cells.reduce((least, cell) => Math.min(least, cell.col), Infinity);
   const firstRow = cells[0]?.row;
-  const inRows = cells.filter(
-    ({ col, row }) => (col - firstCol) % pitch === 0 && (row - firstRow) % pitch === 0,
-  );
-  const found: Point[] = [];
-  for (const cell of [...inRows, ...cells]) {
-    const spot = { x: cell.x - parent.x, y: cell.y - parent.y };
-    if (!isClear(spot)) continue;
-    found.push(spot);
-    add({ ...spot, rSpacing });
-  }
-  return found.sort((a, b) => a.y - b.y || a.x - b.x).slice(0, limit);
+  const isInRows = ({ col, row }: CellRef) =>
+    (col - firstCol) % pitch === 0 && (row - firstRow) % pitch === 0;
+  const rows = fill([...cells.filter(isInRows), ...cells]);
+  if (rows.length >= limit) return rows.slice(0, limit);
+  // Rows a whole number of cells apart can hold fewer than plants staggered from row to row.
+  const staggered = fill(cells);
+  return (staggered.length > rows.length ? staggered : rows).slice(0, limit);
 }

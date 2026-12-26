@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { freePositions, layoutSlots, plantableParents } from './bedSpace';
 import { computeOccupancy, resolveFootprint } from './cellOccupancy';
-import { getCultivar } from './cultivars';
+import { getAllCultivars, getCultivar } from './cultivars';
 import type { Layout } from './layout';
 import {
   createGarden,
@@ -21,6 +21,13 @@ const bed = (layout?: Layout | null): Structure => {
   const made = createStructure({ type: 'raised-bed', x: 10, y: 20, width: 4, length: 4 });
   return layout === undefined ? made : { ...made, layout };
 };
+/** Feet across and down, outside the walls. */
+const SIZES = [
+  [4, 8],
+  [3, 6],
+  [4, 4],
+];
+const sized = (width: number, length: number): Structure => ({ ...bed(), width, length });
 const pot = () => createStructure({ type: 'pot', x: 3, y: 3, width: 2, length: 2 });
 const plant = (parent: Structure | Zone, cultivarId: string, at: Point): Planting =>
   createPlanting({ parentId: parent.id, cultivarId, ...at });
@@ -53,13 +60,39 @@ describe('a bed with cells, or with no layout', () => {
     }
   });
 
-  it('plants an empty bed in straight rows, and fills the gaps of one that is not', () => {
+  it('plants in straight rows for as long as they hold what is asked for, and then fills the bed', () => {
+    const parent = sized(4, 8);
+    const lines = (spots: Point[]) => new Set(spots.map((p) => p.x)).size;
+    // Bell peppers need a foot and a half: two to a row in straight rows, and more when staggered.
+    const rows = freePositions(parent, [], 'pepper-sweet.bell', 10);
+    expect(rows).toHaveLength(10);
+    expect(lines(rows)).toBe(2);
+
+    const full = freePositions(parent, [], 'pepper-sweet.bell', 13);
+    expect(full).toHaveLength(13);
+    expect(lines(full)).toBeGreaterThan(2);
+    expect(all(parent, 'pepper-sweet.bell')).toEqual(full);
+  });
+
+  it('places every number up to the most it says fit, clear of each other', () => {
+    for (const [width, length] of SIZES) {
+      const parent = sized(width, length);
+      for (const cultivarId of ['pepper-sweet.bell', 'tomato', 'basil', 'lettuce', 'broccoli']) {
+        for (const there of [[], [plant(parent, 'basil', { x: 0.8, y: 0.8 })]]) {
+          const most = all(parent, cultivarId, there).length;
+          for (let count = 1; count <= most + 1; count++) {
+            const spots = freePositions(parent, there, cultivarId, count);
+            expect(spots).toHaveLength(Math.min(count, most));
+            const { spacingFt = 0, footprintFt = 0 } = getCultivar(cultivarId) ?? {};
+            expect(closest(spots)).toBeGreaterThan(Math.max(spacingFt, footprintFt) - 1e-6);
+          }
+        }
+      }
+    }
+  });
+
+  it('fills the gaps of a bed that is not in rows', () => {
     const parent = bed();
-    const rows = all(parent, 'basil');
-    // Basil needs four and a half cells, so every five.
-    expect(new Set(rows.map((p) => p.x)).size).toBe(4);
-    expect(new Set(rows.map((p) => p.y)).size).toBe(4);
-    expect(rows).toHaveLength(16);
 
     // Beside this one, off the rows.
     const there = [plant(parent, 'basil', { x: 0.8, y: 0.8 })];
@@ -74,15 +107,16 @@ describe('a bed with cells, or with no layout', () => {
     const parent = bed();
     const few = freePositions(parent, [], 'basil', 6);
     const there = few.map((at) => plant(parent, 'basil', at));
-    expect([...few, ...all(parent, 'basil', there)]).toEqual(all(parent, 'basil'));
+    const more = freePositions(parent, there, 'basil', 10);
+    expect([...few, ...more]).toEqual(freePositions(parent, [], 'basil', 16));
   });
 
-  it.each(['tomato', 'basil', 'carrot', 'lettuce', 'broccoli'])(
+  it.each(getAllCultivars().map((c) => c.id))(
     'gives %s places the canvas marks no conflict in',
     (cultivarId) => {
       // Where a bed is decides how its cells round.
-      for (const x of [0, 7, 13.5]) {
-        const parent = { ...bed(), x };
+      for (const [i, [width, length]] of SIZES.entries()) {
+        const parent = { ...sized(width, length), x: [0, 7, 13.5][i] };
         const { footprintConflict, spacingConflict } = computeOccupancy({
           bounds: getPlantableBounds(parent),
           cellSizeFt: 1 / 6,
