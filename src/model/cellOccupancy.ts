@@ -5,9 +5,9 @@
  * footprint disk *touches* a cell when the cell's square overlaps the disk;
  * touched cells are *occupied*. Placement is rejected when a new plant would
  * touch any cell already occupied by an existing plant. A separate overlay
- * derives spacing conflicts (cells touched by another plant's spacing radius)
- * and footprint conflicts (cells touched by ≥2 footprints — only happens
- * during drag previews under normal use).
+ * derives footprint conflicts (cells shared by two plants whose footprints
+ * overlap) and spacing conflicts (cells of a plant that another's spacing
+ * radius reaches). Sharing a cell alone is neither.
  */
 import { getCultivar } from './cultivars';
 import type { ParentBounds } from './layout';
@@ -87,10 +87,12 @@ export function validCellsForContainer(bounds: ParentBounds, cellSizeFt: number)
 
 /** Square feet by which a disk must reach into a cell, so that rounding can't decide a tangent. */
 const TANGENT_FT2 = 1e-6;
+/** Feet by which two plants must overlap, for the same reason. */
+const TOLERANCE_FT = 1e-6;
 
 /**
  * Cells whose square overlaps the disk centered at (cx, cy) with radius r. One that only touches the
- * edge doesn't, so two plants exactly their footprints apart share no cell.
+ * edge doesn't. Two plants that are clear of each other can still share a cell, each in its own part.
  *
  * Uses the closest-point-on-rect-to-circle-center distance test. Returns
  * a Set keyed by `${col},${row}` so callers can union/intersect with other
@@ -165,20 +167,20 @@ export interface OccupancyResult {
   validCells: CellRef[];
   /** Cells touched by at least one plant footprint. */
   occupied: Set<CellKey>;
-  /** Cells touched by ≥2 plant footprints — a real overlap (drag preview). */
+  /** Cells touched by two plants whose footprints overlap. */
   footprintConflict: Set<CellKey>;
-  /** Cells touched by another plant's spacing zone (excludes footprintConflict). */
+  /** Cells of a plant that another's spacing zone reaches (excludes footprintConflict). */
   spacingConflict: Set<CellKey>;
 }
 
 /**
  * Compute occupancy + conflict overlays for a container.
  *
- * Single-pass:
  *   - For each plant, compute the cells touched by its footprint and spacing.
- *   - A cell is `footprintConflict` if it appears in ≥2 plants' footprint sets.
- *   - A cell is `spacingConflict` if it's in some plant's spacing set AND in a
- *     *different* plant's footprint set, but not already in footprintConflict.
+ *   - A cell is `footprintConflict` if two plants' footprints both touch it,
+ *     and those footprints overlap.
+ *   - A cell is `spacingConflict` if one plant's spacing and another's footprint
+ *     both touch it, and those overlap, but it's not already in footprintConflict.
  */
 export function computeOccupancy(input: OccupancyInputs): OccupancyResult {
   const validCells = validCellsForContainer(input.bounds, input.cellSizeFt);
@@ -194,33 +196,24 @@ export function computeOccupancy(input: OccupancyInputs): OccupancyResult {
     spacingSets.push(cellsTouchingCircle(p.x, p.y, p.rSpacing, input.cellSizeFt, validCells));
   }
 
-  // Tally how many footprints touch each cell.
-  const footprintCount = new Map<CellKey, number>();
   for (const set of footprintSets) {
-    for (const k of set) {
-      const n = (footprintCount.get(k) ?? 0) + 1;
-      footprintCount.set(k, n);
-      occupied.add(k);
-      if (n >= 2) footprintConflict.add(k);
-    }
+    for (const k of set) occupied.add(k);
   }
 
-  // Spacing conflict: cell is in plant A's spacing AND in plant B's footprint
-  // (where A !== B). If the cell's already a footprint conflict, skip.
-  for (let i = 0; i < input.plantings.length; i++) {
-    const spacing = spacingSets[i];
-    for (const k of spacing) {
-      if (footprintConflict.has(k)) continue;
-      // Is this cell in any OTHER plant's footprint?
-      for (let j = 0; j < footprintSets.length; j++) {
-        if (j === i) continue;
-        if (footprintSets[j].has(k)) {
-          spacingConflict.add(k);
-          break;
-        }
+  // Plants clear of each other can still reach into the same cell, so the distance decides.
+  for (const [i, a] of input.plantings.entries()) {
+    for (const [j, b] of input.plantings.entries()) {
+      if (i === j) continue;
+      const apart = Math.hypot(a.x - b.x, a.y - b.y) + TOLERANCE_FT;
+      const overlap = apart < a.rFootprint + b.rFootprint;
+      if (!overlap && apart >= a.rSpacing + b.rFootprint) continue;
+      for (const k of footprintSets[j]) {
+        if (overlap && footprintSets[i].has(k)) footprintConflict.add(k);
+        else if (spacingSets[i].has(k)) spacingConflict.add(k);
       }
     }
   }
+  for (const k of footprintConflict) spacingConflict.delete(k);
 
   return { validCells, occupied, footprintConflict, spacingConflict };
 }

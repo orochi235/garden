@@ -123,4 +123,51 @@ describe('computeOccupancy', () => {
     expect(result.footprintConflict.size).toBe(0);
     expect(result.spacingConflict.size).toBeGreaterThan(0);
   });
+
+  describe('two plants that share a cell', () => {
+    /** Feet across, both for the footprint and the spacing unless given. */
+    const plant = (x: number, y: number, footprint: number, spacing = footprint) => ({
+      x,
+      y,
+      rFootprint: footprint / 2,
+      rSpacing: spacing / 2,
+    });
+    const marks = (...plantings: ReturnType<typeof plant>[]) => {
+      const { occupied, footprintConflict, spacingConflict } = computeOccupancy({
+        bounds: RECT_4x8,
+        cellSizeFt: 0.5,
+        plantings,
+      });
+      return {
+        occupied: occupied.size,
+        red: footprintConflict.size,
+        yellow: spacingConflict.size,
+      };
+    };
+
+    it('marks nothing while the plants are clear of each other, however little', () => {
+      // Both reach into the cells either side of the line between them at x = 1.25.
+      expect(marks(plant(0.95, 1.25, 0.6), plant(1.55, 1.25, 0.6))).toMatchObject({
+        red: 0,
+        yellow: 0,
+      });
+    });
+
+    it('marks it red once the footprints overlap', () => {
+      const { red, occupied } = marks(plant(0.95, 1.25, 0.6), plant(1.5, 1.25, 0.6));
+      expect(red).toBeGreaterThan(0);
+      expect(red).toBeLessThan(occupied);
+    });
+
+    it('marks it yellow when only the spacing reaches the other plant', () => {
+      const { red, yellow } = marks(plant(0.95, 1.25, 0.6, 1), plant(1.55, 1.25, 0.6));
+      expect(red).toBe(0);
+      expect(yellow).toBeGreaterThan(0);
+    });
+
+    it('marks only the pair that overlaps, not a third plant beside it', () => {
+      const pair = [plant(0.95, 1.25, 0.6), plant(1.5, 1.25, 0.6)];
+      expect(marks(...pair, plant(2.1, 1.25, 0.6)).red).toBe(marks(...pair).red);
+    });
+  });
 });
