@@ -113,6 +113,14 @@
   flex: 1;
   font-size: 15px;
 }
+.placement {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.placement p::first-letter {
+  text-transform: uppercase;
+}
 .steps {
   display: flex;
   flex-direction: column;

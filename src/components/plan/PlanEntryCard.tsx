@@ -1,21 +1,37 @@
 import type { PlannedEntry, PlannedStep } from '@eric/planner';
 import { useId } from 'react';
+import type { Placement } from '../../model/planLinks';
 import { modalStyles } from '../modal/Modal';
 import { FlagLine } from '../schedule/FlagLine';
 import { formatDate } from '../schedule/scheduleViewModel';
 import { type EntryPatch, MethodField, OutdoorDate, outdoorStep } from './EntryDateFields';
 import styles from './PlanScreen.module.css';
+import { describePlacements } from './PlanSection';
 
 interface Props {
   planned: PlannedEntry;
   name: string;
+  /** Which of its cultivar's sowings this is, where there are several. */
+  sowing?: string;
+  placements: Placement[];
   zone: string | null;
   planYear: number;
   onChange: (patch: EntryPatch) => void;
   onRemove: () => void;
+  onShow: () => void;
 }
 
-export function PlanEntryCard({ planned, name, zone, planYear, onChange, onRemove }: Props) {
+export function PlanEntryCard({
+  planned,
+  name,
+  sowing,
+  placements,
+  zone,
+  planYear,
+  onChange,
+  onRemove,
+  onShow,
+}: Props) {
   const titleId = useId();
   const { method, steps, flags } = planned;
   const outdoor = outdoorStep(planned);
@@ -30,6 +46,20 @@ export function PlanEntryCard({ planned, name, zone, planYear, onChange, onRemov
         <button type="button" className={modalStyles.button} onClick={onRemove}>
           Remove
         </button>
+      </div>
+
+      <div className={styles.placement}>
+        <p>{describePlacements(placements)}</p>
+        {placements.length > 0 && (
+          <button
+            type="button"
+            className={modalStyles.button}
+            aria-label={`Show ${sowing ? `${name}, ${sowing}` : name}`}
+            onClick={onShow}
+          >
+            Show
+          </button>
+        )}
       </div>
 
       {flags.map((flag) => (

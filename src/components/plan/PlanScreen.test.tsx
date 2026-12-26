@@ -2,6 +2,9 @@ import { type Climate, createPlan, EMPTY_CLIMATE, type Plan, serializePlan } fro
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createSeedling, createTray } from '../../model/nursery';
+import { createPlanting, createStructure } from '../../model/types';
+import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { PlanScreen } from './PlanScreen';
@@ -16,6 +19,7 @@ beforeEach(() => {
   vi.setSystemTime(new Date(2027, 0, 1));
   localStorage.clear();
   usePlanStore.setState({ plans: [], currentPlanId: null });
+  useGardenStore.getState().reset();
   useUiStore.getState().reset();
   useUiStore.getState().setPlanOpen(true);
   files.openPlanFile.mockReset();
@@ -142,7 +146,6 @@ describe('adding crops', () => {
   });
 
   it('offers each cultivar once, though the collection repeats the database', async () => {
-    const { useGardenStore } = await import('../../store/gardenStore');
     const { getCultivar } = await import('../../model/cultivars');
     const roma = getCultivar('tomato.roma');
     if (!roma) throw new Error('no roma');
@@ -157,7 +160,6 @@ describe('adding crops', () => {
   });
 
   it("keeps to the built-in cultivar when the collection's copy of it differs", async () => {
-    const { useGardenStore } = await import('../../store/gardenStore');
     const { getCultivar } = await import('../../model/cultivars');
     const roma = getCultivar('tomato.roma');
     if (!roma) throw new Error('no roma');
@@ -170,7 +172,6 @@ describe('adding crops', () => {
   });
 
   it("offers a custom cultivar with no name by its species' name", async () => {
-    const { useGardenStore } = await import('../../store/gardenStore');
     useGardenStore
       .getState()
       .setCollection([{ id: 'tomato.mine', speciesId: 'tomato', color: '#123456' } as never]);
@@ -199,11 +200,112 @@ describe('adding crops', () => {
     await user.click(screen.getByRole('tab', { name: 'Calendar' }));
     expect(screen.getAllByTitle('Tomato · Order seeds').length).toBeGreaterThan(0);
   });
+});
 
-  it('removes an entry', async () => {
+describe('where a crop is', () => {
+  const ui = () => useUiStore.getState();
+  const garden = () => useGardenStore.getState().garden;
+
+  /** One bed and two trays, with a plant for each id, linked to an entry where one is given. */
+  function plant({
+    bed = [],
+    tray = [],
+  }: Partial<Record<'bed' | 'tray', { id: string; cultivarId: string; planEntryId?: string }[]>>) {
+    const structure = {
+      ...createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 8 }),
+      label: 'Raised Bed 2',
+    };
+    const trays = ['Tray 1', 'Tray 2'].map((label, i) => ({
+      ...createTray({ rows: 2, cols: 3, cellSize: 'medium', label }),
+      id: `t${i + 1}`,
+    }));
+    act(() =>
+      useGardenStore.getState().loadGarden({
+        ...blankGarden(),
+        structures: [structure],
+        plantings: bed.map((p, i) => ({
+          ...createPlanting({ ...p, parentId: structure.id, x: 1, y: 1 + i }),
+          id: p.id,
+        })),
+        nursery: {
+          trays,
+          seedlings: tray.map((s, col) => ({
+            ...createSeedling({ ...s, trayId: 't2', row: 0, col }),
+            id: s.id,
+          })),
+        },
+      }),
+    );
+  }
+
+  const roma = (id: string) => ({ id, cultivarId: 'tomato.roma' });
+  const showButton = (name: string) => within(card(name)).queryByRole('button', { name: /^Show/ });
+
+  it('says where a crop is, and "not placed" when it is nowhere', () => {
+    setup({ crops: ['tomato.roma', 'carrot'] });
+    plant({ bed: [roma('p1')], tray: [roma('s1'), roma('s2')] });
+    expect(within(card(TOMATO)).getByText('2 in Tray 2 · 1 planned in Raised Bed 2')).toBeDefined();
+    expect(within(card('Carrot')).getByText('not placed')).toBeDefined();
+    expect(showButton(TOMATO)).not.toBeNull();
+    expect(showButton('Carrot')).toBeNull();
+  });
+
+  it('shows the plants in the garden when some are in a bed', async () => {
+    const { user } = setup({ crops: ['tomato.roma', 'carrot'] });
+    plant({
+      bed: [roma('p1'), { id: 'c1', cultivarId: 'carrot' }, roma('p2')],
+      tray: [roma('s1')],
+    });
+    act(() => ui().setAppMode('nursery'));
+    await user.click(screen.getByRole('button', { name: 'Show Tomato, Roma' }));
+    expect(ui()).toMatchObject({
+      planOpen: false,
+      appMode: 'garden',
+      selectedIds: ['p1', 'p2'],
+    });
+  });
+
+  it('shows the plants in their tray when all are seedlings', async () => {
     const { user } = setup({ crops: ['tomato.roma'] });
+    plant({ tray: [roma('s1'), roma('s2')] });
+    await user.click(screen.getByRole('button', { name: 'Show Tomato, Roma' }));
+    expect(ui()).toMatchObject({
+      planOpen: false,
+      appMode: 'nursery',
+      currentTrayId: 't2',
+      selectedIds: ['s1', 's2'],
+    });
+  });
+
+  it('shows only its own plants for each of two sowings, and names them apart', async () => {
+    const { user } = setup({ crops: ['tomato.roma', 'tomato.roma'] });
+    const [first, second] = current().entries;
+    act(() => store().updateEntry(current().id, second.id, { outdoorDate: '2027-06-15' }));
+    plant({
+      bed: [
+        { ...roma('p1'), planEntryId: first.id },
+        { ...roma('p2'), planEntryId: second.id },
+      ],
+    });
+    expect(
+      screen.getByRole('button', { name: 'Show Tomato, Roma, Transplant outdoors May 4' }),
+    ).toBeDefined();
+    await user.click(
+      screen.getByRole('button', { name: 'Show Tomato, Roma, Transplant outdoors Jun 15' }),
+    );
+    expect(ui().selectedIds).toEqual(['p2']);
+  });
+
+  it('removes a crop without asking, and leaves its plants', async () => {
+    const { user } = setup({ crops: ['tomato.roma'] });
+    plant({ bed: [roma('p1')], tray: [roma('s1')] });
+    const before = garden();
     await user.click(within(card(TOMATO)).getByRole('button', { name: 'Remove' }));
     expect(current().entries).toEqual([]);
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(garden()).toBe(before);
+    expect(garden().plantings.map((p) => p.id)).toEqual(['p1']);
+    expect(garden().nursery.seedlings.map((s) => s.id)).toEqual(['s1']);
   });
 });
 

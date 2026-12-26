@@ -7,7 +7,8 @@ import {
   toSchedule,
 } from '@eric/planner';
 import { useEffect, useMemo, useState } from 'react';
-import { entryName } from '../../model/planLinks';
+import { showPlants } from '../../actions/view/showPlants';
+import { entryName, placementsByEntry } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -19,6 +20,7 @@ import { ListView } from '../schedule/ListView';
 import { formatDate } from '../schedule/scheduleViewModel';
 import { ClimateForm } from './ClimateForm';
 import { CropPicker } from './CropPicker';
+import { sowingNames } from './jobText';
 import { PlanEntryCard } from './PlanEntryCard';
 import styles from './PlanScreen.module.css';
 import { stationName } from './stationName';
@@ -315,7 +317,8 @@ function WholeNumber({
 }
 
 function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
-  const collection = useGardenStore((s) => s.garden.collection);
+  const garden = useGardenStore((s) => s.garden);
+  const { collection } = garden;
   const { updateEntry, removeEntry } = usePlanStore.getState();
   const [adding, setAdding] = useState(() => useUiStore.getState().planFocus === 'crops');
   const today = todayIso();
@@ -344,6 +347,18 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
       ),
     [plan.entries, collection],
   );
+  const placements = useMemo(() => placementsByEntry(garden, plan), [garden, plan]);
+  // Only for cultivars sown more than once.
+  const sowings = useMemo(() => {
+    const cultivarIds = plan.entries.map((e) => e.cultivarId);
+    const repeated = new Set(cultivarIds.filter((id, i) => cultivarIds.indexOf(id) !== i));
+    return new Map([...repeated].flatMap((id) => [...sowingNames(id, plan, today, collection)]));
+  }, [plan, today, collection]);
+
+  function show(entryId: string) {
+    useUiStore.getState().setPlanOpen(false);
+    showPlants((placements.get(entryId) ?? []).flatMap((p) => p.plantIds));
+  }
 
   if (tab === 'Crops') {
     return (
@@ -364,10 +379,13 @@ function PlanContents({ plan, tab }: { plan: Plan; tab: Tab }) {
               key={p.entry.id}
               planned={p}
               name={plantsById.get(p.entry.id)?.label ?? p.entry.cultivarId}
+              sowing={sowings.get(p.entry.id)}
+              placements={placements.get(p.entry.id) ?? []}
               zone={plan.climate.zone}
               planYear={plan.year}
               onChange={(patch) => updateEntry(plan.id, p.entry.id, patch)}
               onRemove={() => removeEntry(plan.id, p.entry.id)}
+              onShow={() => show(p.entry.id)}
             />
           ))}
         </div>

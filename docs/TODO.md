@@ -66,10 +66,16 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Season planner
 
-- **Plan entries aren't linked to beds or trays.** The plan can't say where a crop goes, and a placed plant takes its method and date from the plan's first entry for its cultivar, so two sowings of one cultivar can't be told apart.
 - **Lemongrass gets no dates.** It is the one crop in `TIMING_GAPS`: no source numbers when to set it out.
 - **Garlic's ideal date may be too late.** It is a week after first frost, though five institutions say about 6 weeks before and three say a week or more after. The sourcing rules as written would pick 6 weeks before. Kept on 2026-12-25, when Mike had no preference: change it only for a better source.
+- **Ordering seeds and hardening off can't be ticked off.** Sowing in a tray and planting in a bed are recorded, but nothing says an order was placed or a tray is hardening off, so "Next" and the plan's rows drop those jobs only by date, or once the crop is sown or planted (`src/model/dueJobs.ts`). First of the plan-in-garden design's non-goals. Closes when a gardener can mark either job done, and it leaves both places.
+- **The garden can't be seen on a chosen date.** A bed can't hold peas and then tomatoes, and starting a new year means clearing each bed or marking it not planted. It needs harvest dates, which the crop timing in `packages/planner` doesn't have; plan links and planting dates are what it would build on. Second of the design's non-goals. Closes when the garden can be shown on a date, with only the plants in the ground then.
+
+## Undo
+
+- **Typing in a label, size, position, or garden name field records an undo step for each keystroke.** The fields in `PropertiesPanel.tsx` and `LayerPropertiesPanel.tsx` (`src/components/sidebar/`) save on every `onChange`. The garden and trays share one history of 100 steps, so one long name can use up most of it. `FinishedDateField.tsx` beside them shows the approach: hold the value until the field is finished. Closes when an edit to one of these fields is one undo step however it is typed.
 
 ## Saving and loading
 
+- **Leaving a first visit early loses the default garden for good.** On a first visit the store opens a built-in stand-in, six beds and some paths, and `seedFirstVisit` (`src/utils/seedFirstVisit.ts`) fetches `default.garden` to replace it. The autosave effect in `src/components/App.tsx` saves the stand-in before that arrives, so after a reload `hasAutosave()` is true, the visit no longer counts as the first, and the default garden isn't fetched again. A fetch that fails has the same end, by reading the code. Seen on 2026-12-26 in a browser with the fetch held back: the stand-in was already stored, and was still the garden after a reload. That fits the flaky `tests/e2e/saving.spec.ts:107`, which reloads right after opening the app and then waits for the default garden: it failed 6 of 15 runs, with and without the plan-in-garden work. Closes when a first visit cut short before the default garden arrives gets it on the next one, a test holds that, and `saving.spec.ts:107` passes 15 of 15.
 - **The save messages haven't been tried with a real screen reader.**

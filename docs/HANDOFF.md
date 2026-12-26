@@ -4,9 +4,10 @@
 engine we made and actually connect it to the ui". Then: "assume we're building commercial software here when making
 design assumptions". He approved the design ("ok"), then the build plan ("yes, a fresh agent for each task").
 
-**State:** Tasks 1 to 9 of the plan are built, reviewed, and committed on `main`. None of it is pushed;
-`git log --oneline @{u}..HEAD` lists it. Left are Task 10, the final review, and its fixes. The live site is still
-the season planner as deployed at `a09c4e6`.
+**State:** all ten tasks of the plan are built and committed on `main`. Tasks 1 to 9 are reviewed; the ledger says
+whether Task 10 is. The build as a whole hasn't been reviewed. None of it is pushed; `git log --oneline @{u}..HEAD`
+lists it. The live site is still the season planner as deployed at `a09c4e6`. With Task 10's code, on 2026-12-26,
+the unit tests (2217), browser tests (44), visual tests (5), build, and lint all passed.
 
 **Read first:** the ledger, `.superpowers/sdd/2026-12-25-plan-in-garden/progress.md` (git-ignored, on this machine).
 It has every ruling with its reason, each task's commits, the small findings put off to the end, and the list
@@ -15,15 +16,14 @@ every agent.
 
 **Next:**
 
-1. Task 10 of `docs/superpowers/plans/2026-12-25-plan-in-garden.md`: where each crop is, on the Plan screen. Use
-   `superpowers:subagent-driven-development`, with a fresh agent and then a fresh reviewer. Its brief is
-   `task-10-brief.md` in the ledger's folder. It also files in `docs/TODO.md` the flaky
-   `tests/e2e/saving.spec.ts:107` (perhaps a real bug: an early reload on a first visit may save a blank garden) and
-   the fields that record an undo step for each keystroke. It rewrites this file.
-2. The review of the whole build, `fc85064..HEAD`, by the skill's `references/final-review.md`, on the most capable
-   model. Give the reviewer the ledger's put-off findings to sort.
+1. If the ledger doesn't call Task 10 complete, review its commit, "say where each planned crop is, and hand off".
+2. The review of the whole build, `fc85064..HEAD`, by `references/final-review.md` of the skill
+   `superpowers:subagent-driven-development`, on the most capable model. Give the reviewer the ledger's put-off
+   findings to sort.
 3. One round of fixes: what that review finds, and the ledger's "final fix wave" list.
-4. Every test on the fleet, all green in one run. Then ask Mike whether to push.
+4. Every test on the fleet, all green in one run. `tests/e2e/saving.spec.ts:107` fails now and then from a bug older
+   than this build, filed in `docs/TODO.md` under "Saving and loading".
+5. Ask Mike whether to push. Pushing deploys the site.
 
 The design is `docs/superpowers/specs/2026-12-25-plan-in-garden-design.md`. Commit on `main`; don't make a worktree
 or a branch.
@@ -52,7 +52,10 @@ He called it "a stupid question" when asked how he would use the feature himself
 - Select all and paste in the tray view reach the garden out of sight, and redo probably fails on Windows. Both are
   older, and both get fixed at the end.
 
-**Waiting on Mike:** nothing until the build is done, then whether to push.
+**Not told to him yet:** the flaky saving test points to a real bug, older than this build. Someone who leaves or
+reloads on a first visit before the default garden arrives never gets it. It is filed, not fixed.
+
+**Waiting on Mike:** nothing until the fixes are in, then whether to push.
 
 **Decided on 2026-12-25 without asking him,** and told to him:
 
