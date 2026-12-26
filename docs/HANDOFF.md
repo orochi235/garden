@@ -5,17 +5,16 @@ been deferred". Taken to mean the season planner's deferred work, not the older 
 
 Then, the same day: "push and fix whatever is left", meaning what was listed for him as not fixed.
 
-**State:** the season planner and its deferred work are live, deployed at `75ddec5`. The leftovers are on `main` after
-that (`git log --oneline origin/main..HEAD` shows what isn't pushed): tabs that follow each other's garden, a reset that
-gives way to changes, undo that leaves the collection alone, one rule for cultivar ids, and calendar windows drawn as one
-bar a week. Two reviews: the first found that opening a second tab could wipe the first one's latest edit, which was
-fixed; the second called it safe to deploy, and its two rare findings are fixed too.
+**State:** all of it is live, deployed at `a09c4e6` on 2026-12-25: the season planner, its deferred work, and the
+leftovers (tabs that follow each other's garden, a reset that gives way to changes, undo that leaves the collection
+alone, one rule for cultivar ids, and calendar windows drawn as one bar a week). The unit, browser, and visual tests,
+the build, and lint passed on that commit before the push.
 
-**Next:** ask Mike whether to push, which deploys. After a push, watch the deploy, then update this file.
+**Next:** nothing is in progress. The natural next piece is linking plan entries to beds and trays, which starts with a
+design session with Mike.
 
 **Waiting on Mike:**
 
-- Whether to push.
 - Garlic's default date. It stays a week after first frost unless he says otherwise. Our sourcing rules would pick 6
   weeks before, on two weak sources; the table is in the ledger's `deferred-c-report.md`.
 - Linking plan entries to beds and trays: needs a design with him.
