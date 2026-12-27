@@ -1,5 +1,43 @@
 # Handoff
 
+**Request,** Mike, 2026-12-27, about 09:45: "let's start the todos". Asked about the first batch afterward, he said "push it, then hand off".
+
+**The number to move:** the entries in `docs/TODO.md`, by `grep -cE '^- (\[ \] )?\*\*' docs/TODO.md`. The first batch took it from 29
+to 23. Start each report with it.
+
+**State:** on `main`, with no worktree. The first batch, seven faults, is live at https://michaelbaker.tech/garden/ from `93de0ff`, and was
+checked there in a clean browser. His yes to pushing was for that batch, so ask again for the next. `git log --oneline @{u}..HEAD` lists
+what isn't pushed.
+
+**Next:** the entries that are plain faults, each fixed with a test that fails first:
+
+- the spacing border that ignores its bed's clip, with the `garden-mixed` fixture's coordinates
+- a seedling in no tray, which the plant list gives no dates or reason
+- the two rules for placing one plant and several
+- cut and paste in the tray view, and reaching one seedling by keyboard
+- the message after "Plant out…", which is hard to reach by keyboard and covers a bed
+- the kit's view transform for the world-space layers
+
+After them come the features: a harvest window, trays on a date, and starting a plan from last year's beds. Bring him a design for each
+to approve before building it. He was told this order on 2026-12-27.
+
+**Decided on 2026-12-27 without asking him.** The first was told to him, the others not:
+
+- Changing a sowing's method, in the panel or on the card, links a seedling that had no link to the sowing it was in, where it would
+  otherwise move to another. That link is one undo step, though the method itself isn't undone by Cmd+Z, as before. A link to an
+  entry in another plan is left alone.
+- A warning names the sowing wherever the plan has several of that crop, even when it is true of them all.
+- The plant list opens on its first 60 rows, and the rest follow at once.
+
+The date picked from a calendar opened with F4 or Enter was tested only with simulated keys, not a real calendar popup.
+
+**Working on it:** in `.superpowers/sdd/2026-12-27-todos/` (git-ignored, on this machine), `zsh all.sh "<what it checks>" [browser spec]` runs
+types, lint, the suite, and browser tests side by side on the fleet, and `"''"` as the spec runs every browser test. `live.mjs` checks the
+live site. Run it through `onto do --gui` with `node --input-type=module -e "$(cat …/live.mjs)"`, and add `--out look --to <dir>` for its
+screenshots.
+
+## The garden on a chosen date, and the two steps before it
+
 **Request,** Mike, 2026-12-26: he asked "what should we do next?", was offered the three steps below with the
 recommendation to do step 1, then go straight on to step 2, and said "go".
 
@@ -13,26 +51,6 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
 **State:** all three steps are done and live. Steps 1 and 2 were pushed on 2026-12-26 at `220ae55`, and step 3 on 2026-12-27 at
 `775ca3a`, each with his yes. The live site was checked after the last push: in a clean browser with a 2027 plan, the default
 garden's plants show on Jul 10 and not on Jan 5, with no errors.
-
-**Next:** on 2026-12-27 Mike said "let's start the todos". The plan is the entries of `docs/TODO.md` that are plain faults first, and
-then the features, each as a design for him to approve. The first seven faults are fixed and committed, and **not pushed**: pushing
-deploys, so ask. The next faults to take:
-
-- the spacing border that ignores its bed's clip, with the `garden-mixed` fixture's coordinates
-- a seedling in no tray, which the plant list gives no dates or reason
-- the two rules for placing one plant and several
-- cut and paste in the tray view, and reaching one seedling by keyboard
-- the message after "Plant out…", which is hard to reach by keyboard and covers a bed
-- the kit's view transform for the world-space layers
-
-The features waiting for a design are a harvest window, trays on a date, and starting a plan from last year's beds.
-
-**Decided on 2026-12-27 without asking him,** while fixing the first faults, and not yet confirmed:
-
-- Changing a sowing's method, in the panel or on the card, links a seedling that had no link to the sowing it was in, where it would
-  otherwise move to another. That link is one undo step, though the method itself isn't undone by Cmd+Z, as before.
-- A warning names the sowing wherever the plan has several of that crop, even when it is true of them all.
-- The plant list opens on its first 60 rows, and the rest follow at once.
 
 Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`, which he approved. Plan: the same name in
 `docs/superpowers/plans/`. What the app does now: `docs/behavior.md`. The ledger, with every ruling and what it costs if wrong, is
