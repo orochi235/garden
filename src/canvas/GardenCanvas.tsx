@@ -22,6 +22,7 @@ import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type GardenScene, gardenCanDropInto } from '../scene/gardenScene';
 import { useGardenStore } from '../store/gardenStore';
+import { groundView, useGroundView } from '../store/groundView';
 import { useHighlightStore, useHighlightTick } from '../store/highlightStore';
 import { useUiStore } from '../store/uiStore';
 import { expandToGroups } from '../utils/groups';
@@ -243,6 +244,7 @@ function GardenCanvasInner() {
   useUiStore((s) => s.highlightOpacity);
   useUiStore((s) => s.showFootprintCircles);
   const dragPreview = useUiStore((s) => s.dragPreview);
+  const { shown } = useGroundView();
   // Pulse → re-render layers while flashes are active.
   useHighlightTick();
 
@@ -430,7 +432,7 @@ function GardenCanvasInner() {
   const layers = useMemo(() => {
     const getStructures = () => useGardenStore.getState().garden.structures;
     const getZones = () => useGardenStore.getState().garden.zones;
-    const getPlantings = () => useGardenStore.getState().garden.plantings;
+    const getPlantings = () => groundView().shown;
 
     // Putative-drag preview layer — renders the palette → garden plant ghost
     // from `uiStore.dragPreview`. The move / resize / area-select ghosts render
@@ -516,6 +518,8 @@ function GardenCanvasInner() {
     iconTick,
     dragPreview,
     garden.plantings,
+    // The plants shown change with the date and the plan, too.
+    shown,
     garden.structures,
     garden.zones,
     // A custom cultivar's color, icon, and size.

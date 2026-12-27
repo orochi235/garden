@@ -4,6 +4,7 @@ import { getCultivar } from '../../model/cultivars';
 import type { Planting, Structure, Zone } from '../../model/types';
 import { FILL_COLORS } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import type {
   PlantingNode,
   SceneNode,
@@ -278,10 +279,10 @@ interface PlantingParentLite {
   layout: import('../../model/layout').Layout | null;
 }
 
-/** Resolve a planting's parent (structure or zone) + sibling count from store. */
+/** Resolve a planting's parent (structure or zone), and whether it is alone there, from the store. */
 function resolvePlantingParent(p: Planting): {
   parent: PlantingParentLite | null;
-  siblingCount: number;
+  isAlone: boolean;
 } {
   const g = useGardenStore.getState().garden;
   const z = g.zones.find((x) => x.id === p.parentId);
@@ -290,22 +291,20 @@ function resolvePlantingParent(p: Planting): {
   const parent: PlantingParentLite | null = parentEntity
     ? { width: parentEntity.width, length: parentEntity.length, layout: parentEntity.layout }
     : null;
-  let siblingCount = 0;
-  for (const q of g.plantings) if (q.parentId === p.parentId) siblingCount++;
-  return { parent, siblingCount };
+  return { parent, isAlone: parent?.layout?.type === 'single' && groundView().isAlone(p) };
 }
 
 /** Identical to `plantingRadius` in plantingLayersWorld.ts, generalized to a
- *  pre-resolved parent + sibling count. */
+ *  pre-resolved parent. */
 function plantingRadius(
   p: Planting,
   parent: PlantingParentLite,
-  siblingCount: number,
+  isAlone: boolean,
   plantIconScale: number,
 ): number {
   const cultivar = getCultivar(p.cultivarId);
   const footprint = cultivar?.footprintFt ?? 0.5;
-  const isSingleFill = parent.layout?.type === 'single' && siblingCount === 1;
+  const isSingleFill = parent.layout?.type === 'single' && isAlone;
   return isSingleFill
     ? (Math.min(parent.width, parent.length) / 2) * plantIconScale
     : (footprint / 2) * plantIconScale;
@@ -335,7 +334,8 @@ function drawPlanting(
   const ui = getUi();
   const wx = pose.x;
   const wy = pose.y;
-  const { parent, siblingCount } = resolvePlantingParent(p);
+  if (!groundView().isShown(p.id)) return [];
+  const { parent, isAlone } = resolvePlantingParent(p);
 
   const out: DrawCommand[] = [];
 
@@ -343,7 +343,7 @@ function drawPlanting(
   // When the parent can't be resolved, fall back to the cultivar footprint so a
   // detached/ghost planting still draws (matches the source's clamp behavior).
   const baseRadius = parent
-    ? plantingRadius(p, parent, siblingCount, ui.plantIconScale)
+    ? plantingRadius(p, parent, isAlone, ui.plantIconScale)
     : ((getCultivar(p.cultivarId)?.footprintFt ?? 0.5) / 2) * ui.plantIconScale;
   const radius = Math.max(px(view, 3), baseRadius);
   out.push(...plantGlyphAt(p.cultivarId, wx, wy, radius, ui.showFootprintCircles));

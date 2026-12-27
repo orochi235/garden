@@ -133,6 +133,26 @@ describe('what is due', () => {
     expect(dates()).toEqual([undefined, undefined, '2026-12-30', undefined]);
   });
 
+  it('leaves out plants that are hidden when marking all in a bed', async () => {
+    const plans = usePlanStore.getState();
+    plans.addEntries(plans.plans[0].id, [
+      { cultivarId: 'tomato', cropId: 'tomato' },
+      { cultivarId: 'peas', cropId: 'peas' },
+    ]);
+    act(() => store().addPlanting({ parentId: bed.id, x: 1, y: 3, cultivarId: 'peas' }));
+    // Peas are in by then, and tomatoes aren't.
+    act(() => useUiStore.getState().setGardenDate('2027-04-01'));
+    render(<PropertiesPanel />);
+    select(bed.id);
+    await userEvent.setup().click(screen.getByRole('button', MARK_ALL));
+    expect(
+      store()
+        .garden.plantings.filter((p) => p.plantedOn === '2027-01-01')
+        .map((p) => p.cultivarId),
+    ).toEqual(['peas']);
+    expect(screen.queryByRole('button', MARK_ALL)).toBeNull();
+  });
+
   it('does not mark a locked layer, and says why', () => {
     render(<PropertiesPanel />);
     select(bed.id);

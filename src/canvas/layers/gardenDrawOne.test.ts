@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import type { Planting, Structure, Zone } from '../../model/types';
+import { afterEach, describe, expect, it } from 'vitest';
+import {
+  createPlanting,
+  createStructure,
+  type Planting,
+  type Structure,
+  type Zone,
+} from '../../model/types';
+import { blankGarden, useGardenStore } from '../../store/gardenStore';
+import { useUiStore } from '../../store/uiStore';
 import type { PlantingNode, ScenePose, StructureNode, ZoneNode } from '../adapters/gardenScene';
 import type { DrawCommand } from '../util/weaselLocal';
 import { createGardenDrawOne } from './gardenDrawOne';
@@ -242,5 +250,31 @@ describe('createGardenDrawOne', () => {
       // should reflect (12, 8). We assert indirectly: commands are produced.
       expect(at.length).toBeGreaterThan(0);
     });
+  });
+});
+
+describe('a plant that is hidden', () => {
+  afterEach(() => useUiStore.getState().reset());
+
+  it('draws nothing on a day it is not in the ground', () => {
+    const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    const plant = {
+      ...createPlanting({ parentId: bed.id, cultivarId: 'tomato', x: 2, y: 2 }),
+      plantedOn: '2027-05-04',
+      outOn: '2027-06-08',
+    };
+    useGardenStore
+      .getState()
+      .loadGarden({ ...blankGarden(), structures: [bed], plantings: [plant] });
+    const draw = () =>
+      createGardenDrawOne(() => baseUi)(
+        { kind: 'planting', id: plant.id, data: plant },
+        { x: 2, y: 2 },
+        { x: 0, y: 0, scale: { x: 64, y: 64 } },
+      );
+    useUiStore.getState().setGardenDate('2027-05-04');
+    expect(draw()).not.toEqual([]);
+    useUiStore.getState().setGardenDate('2027-06-08');
+    expect(draw()).toEqual([]);
   });
 });

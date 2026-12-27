@@ -1,4 +1,5 @@
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
 import type { ActionDescriptor } from '../types';
 
@@ -18,7 +19,7 @@ export const selectAllAction: ActionDescriptor = {
         .map((s) => s.id);
     } else if (activeLayer === 'structures') ids = garden.structures.map((s) => s.id);
     else if (activeLayer === 'zones') ids = garden.zones.map((z) => z.id);
-    else if (activeLayer === 'plantings') ids = garden.plantings.map((p) => p.id);
+    else if (activeLayer === 'plantings') ids = groundView().shown.map((p) => p.id);
     if (ids.length > 0) setSelection(ids);
   },
 };

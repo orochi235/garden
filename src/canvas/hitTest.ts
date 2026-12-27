@@ -329,6 +329,9 @@ export function hitTestStack(
   plantings: Planting[],
   structures: Structure[],
   zones: Zone[],
+  /** Whether a plant is alone in its bed for its time, and so fills one laid out for a single plant. */
+  isAlone: (plant: Planting) => boolean = (plant) =>
+    !plantings.some((p) => p !== plant && p.parentId === plant.parentId),
 ): HitResult[] {
   const locked = useUiStore.getState().layerLocked;
   const out: HitResult[] = [];
@@ -339,15 +342,11 @@ export function hitTestStack(
     for (const s of structures) {
       if (s.container) parentMap.set(s.id, s);
     }
-    const childCount = new Map<string, number>();
-    for (const p of plantings) {
-      childCount.set(p.parentId, (childCount.get(p.parentId) ?? 0) + 1);
-    }
     for (const p of plantings) {
       const parent = parentMap.get(p.parentId);
       if (!parent) continue;
       const cultivar = getCultivar(p.cultivarId);
-      const isSingleFill = parent.layout?.type === 'single' && childCount.get(p.parentId) === 1;
+      const isSingleFill = parent.layout?.type === 'single' && isAlone(p);
       const half = isSingleFill
         ? Math.min(parent.width, parent.length) / 2
         : (cultivar?.footprintFt ?? 0.5) / 2;

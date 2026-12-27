@@ -395,6 +395,10 @@ Running list of intended application behaviors.
 - Selecting planned plants or seedlings shows their entry's day out of the ground beside its other dates, to change for the whole sowing.
 - Selecting planted plants shows the day those plants come out, theirs alone, whatever the plan says later. Until one is set it is the plan's date or the estimate. "Mark as finished" sets it to today, and a message says "8 finished: Peas", or "8 finished" for several crops, with "Undo". "Mark as not finished" takes it back. When only some of the selected plants are finished, both are there, each for its own. A day still ahead can be set too, and "Reset to estimate" or "Clear date" takes it back. A day before the planting changes nothing. Each is one undo step, and none works while the plants layer is locked.
 - A finished plant has nothing due. It stays in the garden until it is deleted.
+- The garden view shows only plants in the ground for the season being planned, or in the ground today. A plan for 2027 opened in August 2026 still shows this year's tomatoes. A plant with no dates always shows.
+- A hidden plant isn't drawn, and can't be reached by a click, Alt-click, the marquee, select all, or Tab. "Mark all as planted" on a bed leaves it out. It still moves with its bed, and is deleted with it.
+- A plant fills a pot laid out for one when no other plant shown there is in the ground at the same time.
+- Changing plans drops the plants it hides from the selection. Selected plants whose own dates change stay in sight and selected until something else is selected.
 - Seedlings have the same controls for hardening off: "Mark as hardening off", "Hardening off since" with its date, and "Mark as not hardening off". They work while the plants layer is locked. A seedling that is moved keeps its date, and planting it out ends it.
 - While the plants layer is locked, "Planned as" and the planted controls are disabled for plantings, and the panel says "The plants layer is locked." The entry's method and date can still be changed.
 - A click on a row of the plant list selects that plant in the view it is in, and switches to that view if need be.

@@ -1,4 +1,5 @@
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
 import { isHereByKeyboard } from '../focusOrigin';
 import type { ActionDescriptor } from '../types';
@@ -8,7 +9,7 @@ function getLayerObjects(): { id: string }[] {
   const { garden } = useGardenStore.getState();
   if (activeLayer === 'structures') return garden.structures;
   if (activeLayer === 'zones') return garden.zones;
-  if (activeLayer === 'plantings') return garden.plantings;
+  if (activeLayer === 'plantings') return groundView().shown;
   return [];
 }
 

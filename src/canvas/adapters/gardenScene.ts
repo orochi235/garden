@@ -2,6 +2,7 @@ import type { LayoutStrategy, MoveAdapter, Op } from '@weasel-js/core';
 import { getCultivar } from '../../model/cultivars';
 import type { Planting, Structure, Zone } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
 import {
   getPlantingParent,
@@ -193,7 +194,15 @@ export function createGardenSceneAdapter(): Required<Omit<GardenSceneAdapter, Op
     },
     hitAll(worldX, worldY) {
       const g = useGardenStore.getState().garden;
-      const results: HitResult[] = hitTestStack(worldX, worldY, g.plantings, g.structures, g.zones);
+      const { shown, isAlone } = groundView();
+      const results: HitResult[] = hitTestStack(
+        worldX,
+        worldY,
+        shown,
+        g.structures,
+        g.zones,
+        isAlone,
+      );
       const out: SceneNode[] = [];
       for (const r of results) {
         const node = findNode(r.id);
@@ -223,7 +232,7 @@ export function createGardenSceneAdapter(): Required<Omit<GardenSceneAdapter, Op
     },
     hitTestArea(rect) {
       const g = useGardenStore.getState().garden;
-      return hitTestArea(rect, g.structures, g.zones, g.plantings).map((r) => r.id);
+      return hitTestArea(rect, g.structures, g.zones, groundView().shown).map((r) => r.id);
     },
     getSelection() {
       return useUiStore.getState().selectedIds;

@@ -69,6 +69,14 @@ interface UiStore {
   layerOpacity: LayerRecord<number>;
   layerLocked: LayerRecord<boolean>;
   selectedIds: string[];
+  /** The day the garden is shown on, as an ISO date, or null for the whole season. */
+  gardenDate: string | null;
+  /**
+   * Selected plants that a change to their own dates would hide. They stay in sight until something
+   * else is selected, or another day is shown. `groundView.ts` keeps it.
+   */
+  keptShown: string[];
+  setGardenDate: (day: string | null) => void;
   /**
    * Read-only mirror of the garden canvas's local view state, written ONLY
    * by `GardenCanvasInner` via `setGardenViewMirror`. UI siblings of
@@ -263,6 +271,8 @@ function defaultState() {
     layerOpacity: defaultLayerRecord(1),
     layerLocked: defaultLayerRecord(false),
     selectedIds: [] as string[],
+    gardenDate: null as string | null,
+    keptShown: [] as string[],
     gardenZoom: 1,
     gardenPanX: 0,
     gardenPanY: 0,
@@ -318,6 +328,7 @@ function defaultState() {
 
 export const useUiStore = create<UiStore>((set) => ({
   ...defaultState(),
+  setGardenDate: (day) => set({ gardenDate: day }),
   setDragClashIds: (ids) => set({ dragClashIds: ids }),
   setResizeOverlay: (overlay) => set({ resizeOverlay: overlay }),
   setInsertOverlay: (overlay) => set({ insertOverlay: overlay }),

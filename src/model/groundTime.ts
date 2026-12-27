@@ -54,7 +54,7 @@ export function timeFor(
 
 /** Every planting's time in the ground, by id, worked out once for those that are alike. */
 export function groundTimes(
-  garden: Garden,
+  garden: Pick<Garden, 'plantings' | 'collection'>,
   plan: Plan | null,
   today: string,
 ): Map<string, GroundTime> {
