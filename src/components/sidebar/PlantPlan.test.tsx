@@ -151,6 +151,20 @@ describe('which sowing', () => {
     expect(screen.getByLabelText('Sow outdoors date')).toBeDefined();
   });
 
+  it('keeps a seedling with no link in its sowing when the method changes', async () => {
+    setPlan([BASIL, { ...BASIL, id: 'b2', outdoorDate: '2027-06-15' }]);
+    setGarden();
+    const { nursery } = garden();
+    const seedlings = nursery.seedlings.map((s) => ({ ...s, cultivarId: 'basil' }));
+    useGardenStore.getState().loadGarden({ ...garden(), nursery: { ...nursery, seedlings } });
+    const user = show(0);
+    expect(menu().value).toBe('b');
+    await user.selectOptions(screen.getByLabelText('Method'), 'Sow outdoors');
+    expect(entries().map((e) => e.method)).toEqual(['direct', undefined]);
+    expect(menu().value).toBe('b');
+    expect(garden().nursery.seedlings[0].planEntryId).toBe('b');
+  });
+
   it('warns about the date, as the card does', () => {
     setPlan([{ ...TOMATO, outdoorDate: '2027-03-01' }]);
     setGarden({});
@@ -315,6 +329,31 @@ describe('planted', () => {
       fireEvent.change(date());
       expect(dates()[0]).toBe('2027-05-09');
       undo();
+      expect(dates()[0]).toBe('2027-05-04');
+    });
+
+    it.each([
+      ['Space', { key: ' ' }],
+      ['Enter', { key: 'Enter' }],
+      ['F4', { key: 'F4' }],
+      ['Alt+Down', { key: 'ArrowDown', altKey: true }],
+    ])('saves a date picked at once from a calendar opened with %s', (_, key) => {
+      show(0);
+      act(() => date().focus());
+      fireEvent.keyDown(date(), { key: 'Tab' });
+      fireEvent.keyDown(date(), key);
+      pass('2027-05-09');
+      expect(dates()[0]).toBe('2027-05-04');
+      fireEvent.change(date());
+      expect(dates()[0]).toBe('2027-05-09');
+    });
+
+    it('waits for the end of a date changed with the arrows', () => {
+      show(0);
+      act(() => date().focus());
+      fireEvent.keyDown(date(), { key: 'ArrowDown' });
+      pass('2027-05-03');
+      fireEvent.change(date());
       expect(dates()[0]).toBe('2027-05-04');
     });
   });

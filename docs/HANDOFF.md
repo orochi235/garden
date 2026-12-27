@@ -14,7 +14,25 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
 `775ca3a`, each with his yes. The live site was checked after the last push: in a clean browser with a 2027 plan, the default
 garden's plants show on Jul 10 and not on Jan 5, with no errors.
 
-**Next:** nothing is under way. What was left out is in `docs/TODO.md`, under "Season planner".
+**Next:** on 2026-12-27 Mike said "let's start the todos". The plan is the entries of `docs/TODO.md` that are plain faults first, and
+then the features, each as a design for him to approve. The first seven faults are fixed and committed, and **not pushed**: pushing
+deploys, so ask. The next faults to take:
+
+- the spacing border that ignores its bed's clip, with the `garden-mixed` fixture's coordinates
+- a seedling in no tray, which the plant list gives no dates or reason
+- the two rules for placing one plant and several
+- cut and paste in the tray view, and reaching one seedling by keyboard
+- the message after "Plant out…", which is hard to reach by keyboard and covers a bed
+- the kit's view transform for the world-space layers
+
+The features waiting for a design are a harvest window, trays on a date, and starting a plan from last year's beds.
+
+**Decided on 2026-12-27 without asking him,** while fixing the first faults, and not yet confirmed:
+
+- Changing a sowing's method, in the panel or on the card, links a seedling that had no link to the sowing it was in, where it would
+  otherwise move to another. That link is one undo step, though the method itself isn't undone by Cmd+Z, as before.
+- A warning names the sowing wherever the plan has several of that crop, even when it is true of them all.
+- The plant list opens on its first 60 rows, and the rest follow at once.
 
 Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`, which he approved. Plan: the same name in
 `docs/superpowers/plans/`. What the app does now: `docs/behavior.md`. The ledger, with every ruling and what it costs if wrong, is

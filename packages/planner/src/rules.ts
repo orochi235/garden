@@ -52,13 +52,16 @@ interface Rule extends ActionDef {
 
 const DEFAULT_HARDEN_OFF_DAYS = 7;
 
+/** The entry's own method, or its crop's default, which also stands in for one the crop lacks. */
+export const methodFor = ({ method }: Pick<PlanEntry, 'method'>, crop: CropTiming): Method =>
+  method && crop.methods[method] ? method : crop.defaultMethod;
+
 export function planEntry(entry: PlanEntry, ctx: PlanContext): PlannedEntry {
   const flags: EntryFlag[] = [];
   if (ctx.climate.frostPattern === 'any-month') flags.push('frost-any-month');
 
   const crop = ctx.timingFor(entry.cropId, entry.cultivarId);
-  const method =
-    crop && (entry.method && crop.methods[entry.method] ? entry.method : crop.defaultMethod);
+  const method = crop && methodFor(entry, crop);
   const timing = method && crop?.methods[method];
   if (!crop || !method || !timing || (method === 'indoors' && !timing.weeksIndoors)) {
     return {

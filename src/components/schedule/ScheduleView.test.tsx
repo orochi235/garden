@@ -129,6 +129,23 @@ describe('ScheduleView', () => {
     expect(screen.queryByText(/no timing data/i)).toBeNull();
   });
 
+  it('says which sowing a flag is for, where the plan has several', () => {
+    setPlan(FROSTS);
+    const { plans, addEntries, updateEntry } = usePlanStore.getState();
+    const basil = { cultivarId: 'basil', cropId: 'basil' };
+    addEntries(plans[0].id, [basil, basil]);
+    const [first, second] = usePlanStore.getState().plans[0].entries;
+    updateEntry(plans[0].id, second.id, { outdoorDate: '2027-03-01' });
+    const plants = [first, second, second].map((entry, i) => ({
+      id: `b${i}`,
+      cultivarId: 'basil',
+      planEntryId: entry.id,
+    }));
+    render(<ScheduleView plants={plants} />);
+    const flag = 'Outside the usual window for your frost dates';
+    expect(screen.getByText(`${flag}: Basil (Transplant outdoors Mar 1)`)).toBeDefined();
+  });
+
   const BASILS = Array.from({ length: 12 }, (_, i) => ({ id: `b${i}`, cultivarId: 'basil' }));
 
   it('gives twelve plants of one cultivar one row for each step, with the count', () => {

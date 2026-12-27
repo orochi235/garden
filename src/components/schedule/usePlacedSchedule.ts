@@ -2,8 +2,10 @@ import { type Climate, createPlan } from '@eric/planner';
 import { useMemo } from 'react';
 import { findCultivar } from '../../model/collection';
 import { schedulePlacedPlants } from '../../model/placedPlantSchedule';
+import { entryFor } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan } from '../../store/planStore';
+import { sowingNames } from '../plan/jobText';
 import { todayIso } from './calendar/calendarLayout';
 import type { PlacedNotes } from './ScheduleNotes';
 import type { SchedulePlantInput } from './ScheduleView';
@@ -25,22 +27,27 @@ export function usePlacedSchedule(plants: SchedulePlantInput[]) {
     () => schedulePlacedPlants(plants, plan, today, collection),
     [plants, plan, today, collection],
   );
+  const nameOf = ({ label, cultivarId }: SchedulePlantInput) =>
+    label || (findCultivar(collection, cultivarId)?.name ?? cultivarId);
+  const sowings = new Map<string, Map<string, string>>();
+  /** "Basil (Transplant outdoors May 18)" where the plan has several sowings of it, or "Basil". */
+  const sowingOf = (plant: SchedulePlantInput) => {
+    const { cultivarId, stage = 'planned', planEntryId } = plant;
+    const names = sowings.get(cultivarId) ?? sowingNames(cultivarId, plan, today, collection);
+    sowings.set(cultivarId, names);
+    const entry = names.size > 1 && entryFor({ cultivarId, stage, planEntryId }, plan);
+    return entry ? `${nameOf(plant)} (${names.get(entry.id)})` : nameOf(plant);
+  };
   // Once each: a garden can hold dozens of one cultivar.
-  const namesOf = (ids: string[]) => {
+  const namesOf = (ids: string[], name = nameOf) => {
     const wanted = new Set(ids);
-    return [
-      ...new Set(
-        plants
-          .filter((p) => wanted.has(p.id))
-          .map((p) => p.label || (findCultivar(collection, p.cultivarId)?.name ?? p.cultivarId)),
-      ),
-    ];
+    return [...new Set(plants.filter((p) => wanted.has(p.id)).map((p) => name(p)))];
   };
   return {
     schedule,
     notes: {
       needsFrostDates: needsFrostDates(plan.climate),
-      flagged: [...flagged].map(([flag, ids]) => ({ flag, names: namesOf(ids) })),
+      flagged: [...flagged].map(([flag, ids]) => ({ flag, names: namesOf(ids, sowingOf) })),
       zone: plan.climate.zone,
       skipped: namesOf([...needsDate, ...noTiming]),
     } satisfies PlacedNotes,

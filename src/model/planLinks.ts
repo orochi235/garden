@@ -1,4 +1,4 @@
-import { type Method, type Plan, type PlanEntry, timingFor } from '@eric/planner';
+import { type Method, methodFor, type Plan, type PlanEntry, timingFor } from '@eric/planner';
 import { type Collection, findCultivar } from './collection';
 import { getSpecies } from './species';
 import type { Garden, Planting } from './types';
@@ -61,11 +61,10 @@ export function plantRefs(garden: Garden, today: string): PlantRef[] {
   ];
 }
 
-/** The entry's own method, or its crop's default, which also stands in for one the crop lacks. */
+/** How an entry is started, or for a crop with no timing, whatever method the entry has. */
 export function entryMethod(entry: PlanEntry): Method | undefined {
   const crop = timingFor(entry.cropId, entry.cultivarId);
-  if (!crop) return entry.method;
-  return entry.method && crop.methods[entry.method] ? entry.method : crop.defaultMethod;
+  return crop ? methodFor(entry, crop) : entry.method;
 }
 
 /** What a view calls a plan: one read from a file can have a blank name. */

@@ -40,7 +40,7 @@ export type {
   PlannedStep,
   TimingLookup,
 } from './rules';
-export { planEntry, toSchedule } from './rules';
+export { methodFor, planEntry, toSchedule } from './rules';
 export type {
   Climate,
   CropTiming,

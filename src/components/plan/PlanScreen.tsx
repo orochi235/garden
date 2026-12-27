@@ -10,6 +10,7 @@ import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { showPlants } from '../../actions/view/showPlants';
 import { placementsByEntry } from '../../model/placements';
 import { entryName, planName } from '../../model/planLinks';
+import { editSowing } from '../../store/editSowing';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
@@ -324,7 +325,7 @@ function PlanContents({
 }) {
   const garden = useGardenStore((s) => s.garden);
   const { collection } = garden;
-  const { updateEntry, removeEntry } = usePlanStore.getState();
+  const { removeEntry } = usePlanStore.getState();
   const [adding, setAdding] = useState(() => useUiStore.getState().planFocus === 'crops');
   const today = todayIso();
 
@@ -390,7 +391,7 @@ function PlanContents({
               placements={placements.get(p.entry.id) ?? []}
               zone={plan.climate.zone}
               planYear={plan.year}
-              onChange={(patch) => updateEntry(plan.id, p.entry.id, patch)}
+              onChange={(patch) => editSowing(plan, p.entry, patch)}
               onRemove={() => removeEntry(plan.id, p.entry.id)}
               onShow={() => show(p.entry.id)}
             />

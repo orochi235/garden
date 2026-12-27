@@ -5,6 +5,7 @@ import { ALWAYS, groundTimes } from '../../model/groundTime';
 import { planPlant } from '../../model/placedPlantSchedule';
 import { entryFor, isToPlant, type PlantRef, plantName, plantRefs } from '../../model/planLinks';
 import type { Planting } from '../../model/types';
+import { editSowing } from '../../store/editSowing';
 import { useGardenStore } from '../../store/gardenStore';
 import { useGroundView } from '../../store/groundView';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
@@ -88,7 +89,7 @@ function PlannedAs({
 }) {
   const garden = useGardenStore((s) => s.garden);
   const linkPlants = useGardenStore((s) => s.linkPlants);
-  const { addEntries, updateEntry } = usePlanStore.getState();
+  const { addEntries } = usePlanStore.getState();
   const locked = usePlantsLocked(plants);
   const { collection } = garden;
   const today = todayIso();
@@ -157,7 +158,7 @@ function PlannedAs({
             key={entry.id}
             planned={planned}
             hasOut={plants.some(isToPlant)}
-            onChange={(patch) => updateEntry(plan.id, entry.id, patch)}
+            onChange={(patch) => editSowing(plan, entry, patch)}
           />
           {hasOthers && planned.method && <p className={styles.note}>Changes the whole sowing</p>}
           {planned.flags.map((flag) => (

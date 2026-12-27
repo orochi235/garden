@@ -89,7 +89,11 @@ export function schedulePlacedPlants(
     for (const flag of result.flags) {
       if (flag === 'needs-date') needsDate.push(id);
       else if (flag === 'no-timing') noTiming.push(id);
-      else flagged.set(flag, [...(flagged.get(flag) ?? []), id]);
+      else {
+        const ids = flagged.get(flag);
+        if (ids) ids.push(id);
+        else flagged.set(flag, [id]);
+      }
     }
     return [result];
   });
