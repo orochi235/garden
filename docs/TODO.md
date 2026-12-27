@@ -57,7 +57,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Harvesting isn't a step.** A crop's days to picking date only when it comes out of the ground, so the schedules, the calendar, and "Next" never say when to pick. Crops that stay, or that frost ends, have no days to picking at all. First of the chosen-date design's non-goals. Closes when the calendar shows a harvest window for every crop with a sourced one.
 - **Trays show no dates of their own.** The date bar is only in the garden view, so nobody can see which trays are full in April. Closes when the tray view can be shown on a date.
 - **Last year's beds can't be copied to a new year,** and nothing warns about growing one family in one place again, though the garden now keeps what stood there. Closes when a new plan can start from last year's beds and the panel names a repeat.
-- **A seedling in no tray is in the plant list with no dates and no reason.** Old files can have them, from when transplanting left the seedling behind. `plantRefs` skips them, so nothing dates or counts them. Closes when loading a file settles what they are, or the list says.
 
 ## Placing plants
 

@@ -363,6 +363,22 @@ describe('PlantsListView', () => {
     }
   });
 
+  it('says why seedlings in no tray have no dates, once for each cultivar', () => {
+    seedGarden();
+    const note = () => screen.queryByText(/in no tray/i)?.textContent;
+    const { unmount } = render(<PlantsListView />);
+    expect(note()).toBeUndefined();
+    unmount();
+    const loose = () => createSeedling({ cultivarId: 'basil' });
+    useGardenStore.setState(({ garden }) => ({
+      garden: { ...garden, nursery: { trays: [], seedlings: [loose(), loose()] } },
+    }));
+    render(<PlantsListView />);
+    expect(note()).toBe(
+      'Seedlings in no tray have no dates: Basil. To remove one, select it, close this list, and press Delete.',
+    );
+  });
+
   it('links to the Plan screen and names plants with no dates when no climate is set', async () => {
     usePlanStore.setState({ plans: [], currentPlanId: null });
     const { cv } = seedGarden();

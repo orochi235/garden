@@ -139,7 +139,7 @@ describe('buildPlantRows', () => {
     expect(rows[0].y).toBeNull();
   });
 
-  it('renders location as "—" for seedling without a tray', () => {
+  it('says that a seedling is in no tray', () => {
     const garden = createGarden({ name: 't', widthFt: 10, lengthFt: 10 });
     const cv = getAllCultivars()[0];
     garden.nursery.seedlings.push({
@@ -151,7 +151,7 @@ describe('buildPlantRows', () => {
       labelOverride: null,
     });
     const rows = buildPlantRows(garden, { actions: [] }, PLAN, TODAY);
-    expect(rows[0].location).toBe('—');
+    expect(rows[0].location).toBe('Not in a tray');
   });
 
   it('lists every step of a plant in allActions, and none of another', () => {

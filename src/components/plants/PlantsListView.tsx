@@ -198,6 +198,11 @@ export function PlantsListView() {
     [garden, schedule, plan, today],
   );
 
+  // Only an old file has them, and nothing can date a seedling without its tray.
+  const inNoTray = [
+    ...new Set(rows.filter((r) => r.kind === 'seedling' && !r.parentId).map((r) => r.name)),
+  ];
+
   const [sortColumn, setSortColumn] = useState<string>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [searchText, setSearchText] = useState('');
@@ -301,9 +306,18 @@ export function PlantsListView() {
           )}
         </div>
       </div>
-      {(notes.needsFrostDates || notes.flagged.length > 0 || notes.skipped.length > 0) && (
+      {(notes.needsFrostDates ||
+        notes.flagged.length > 0 ||
+        notes.skipped.length > 0 ||
+        inNoTray.length > 0) && (
         <div className={styles.notes}>
           <ScheduleNotes {...notes} />
+          {inNoTray.length > 0 && (
+            <div>
+              Seedlings in no tray have no dates: {inNoTray.join('; ')}. To remove one, select it,
+              close this list, and press Delete.
+            </div>
+          )}
         </div>
       )}
       <div className={styles.tableWrap}>

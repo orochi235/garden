@@ -108,7 +108,7 @@ export function buildPlantRows(
       name: cv?.name ?? s.cultivarId,
       variety: cv?.variety ?? null,
       category: cv?.category ?? null,
-      location: labels.get(s.trayId ?? '') ?? '—',
+      location: labels.get(s.trayId ?? '') ?? 'Not in a tray',
       stage: 'seedling',
       hardening: s.hardeningSince !== undefined,
       spacingFt: cv?.spacingFt,
