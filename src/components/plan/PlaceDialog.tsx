@@ -1,18 +1,15 @@
 import type { Plan } from '@eric/planner';
 import { type FormEvent, type RefObject, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { notShown, placing, sentence } from '../../actions/view/noteHidden';
 import { freePositions, planOut, plantableParents } from '../../model/bedSpace';
 import { findCultivar } from '../../model/collection';
 import { emptyCellCount } from '../../model/nursery';
 import { placeLabels } from '../../model/placeLabels';
-import {
-  entryFor,
-  type PlantRef,
-  placementsByEntry,
-  plantRefs,
-  type Stage,
-} from '../../model/planLinks';
+import { placementsByEntry } from '../../model/placements';
+import { entryFor, type PlantRef, plantRefs, type Stage } from '../../model/planLinks';
 import type { Garden } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import { useCurrentPlan } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { Modal, modalStyles } from '../modal/Modal';
@@ -94,7 +91,7 @@ function carryOut(request: PlaceRequest, place: Place, count: number, plan: Plan
   const { garden, placeMany, sowMany, plantOut } = useGardenStore.getState();
   if (request.kind !== 'plant-out') {
     const placeOrSow = request.kind === 'sow' ? sowMany : placeMany;
-    return placeOrSow(place.id, request.cultivarId, count, request.planEntryId);
+    return placing(() => placeOrSow(place.id, request.cultivarId, count, request.planEntryId));
   }
   // Those that have a place, which needn't be the first so many asked for.
   const moving = planOut(garden, request.seedlingIds, place.id, plan)
@@ -102,7 +99,10 @@ function carryOut(request: PlaceRequest, place: Place, count: number, plan: Plan
     .map((m) => m.seedlingId);
   const plantIds = plantOut(moving, place.id, plan, todayIso());
   if (plantIds.length > 0) {
-    const text = `${plantIds.length} planted in ${place.label}`;
+    const isHidden =
+      useUiStore.getState().appMode === 'garden' && !plantIds.some(groundView().isShown);
+    const planted = `${plantIds.length} planted in ${place.label}`;
+    const text = isHidden ? `${planted}. ${sentence(notShown(plantIds.length))}.` : planted;
     useUiStore.getState().setNotice({ text, plantIds });
   }
   return plantIds.length;

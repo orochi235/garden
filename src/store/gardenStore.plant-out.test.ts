@@ -2,7 +2,7 @@ import { EMPTY_CLIMATE, type Plan, type PlanEntry } from '@eric/planner';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Layout } from '../model/layout';
 import { createSeedling, createTray, type Seedling, setCell, type Tray } from '../model/nursery';
-import { placementsByEntry } from '../model/planLinks';
+import { placementsByEntry } from '../model/placements';
 import { createPlanting, createStructure, type Planting, type Structure } from '../model/types';
 import { blankGarden, useGardenStore } from './gardenStore';
 import { useUiStore } from './uiStore';

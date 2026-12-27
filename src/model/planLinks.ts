@@ -1,13 +1,10 @@
 import { type Method, type Plan, type PlanEntry, timingFor } from '@eric/planner';
 import { type Collection, findCultivar } from './collection';
-import { placeLabels } from './placeLabels';
 import { getSpecies } from './species';
 import type { Garden, Planting } from './types';
 
 /** A plant in a bed is planned until it has a planting date, and finished once the day it comes out is here. */
 export type Stage = 'planned' | 'planted' | 'finished' | 'seedling';
-
-const STAGES: Stage[] = ['planned', 'planted', 'finished', 'seedling'];
 
 export interface PlantRef {
   id: string;
@@ -117,65 +114,4 @@ export function soleEntry(cultivarId: string, inTray: boolean, plan: Plan): Plan
     (e) => e.cultivarId === cultivarId && (!inTray || isIndoors(e)),
   );
   return candidates.length === 1 ? candidates[0] : undefined;
-}
-
-export interface Placement {
-  parentId: string;
-  label: string;
-  stage: Stage;
-  plantIds: string[];
-}
-
-/**
- * Where each entry's plants are, by entry id, with nothing for an entry that has none. Places are in
- * the order the garden holds beds, then zones, then trays. In one bed, planned comes before planted, and that before finished.
- */
-export function placementsByEntry(
-  garden: Garden,
-  plan: Plan,
-  today: string,
-): Map<string, Placement[]> {
-  const plantsIn = new Map<string, PlantRef[]>();
-  for (const plant of plantRefs(garden, today)) {
-    const plants = plantsIn.get(plant.parentId);
-    if (plants) plants.push(plant);
-    else plantsIn.set(plant.parentId, [plant]);
-  }
-
-  const byEntry = new Map<string, Placement[]>();
-  for (const [parentId, label] of placeLabels(garden)) {
-    for (const stage of STAGES) {
-      const here = new Map<string, Placement>();
-      for (const plant of plantsIn.get(parentId) ?? []) {
-        const entry = plant.stage === stage ? entryFor(plant, plan) : undefined;
-        if (!entry) continue;
-        const placement = here.get(entry.id);
-        if (placement) placement.plantIds.push(plant.id);
-        else here.set(entry.id, { parentId, label, stage, plantIds: [plant.id] });
-      }
-      for (const [entryId, placement] of here) {
-        byEntry.set(entryId, [...(byEntry.get(entryId) ?? []), placement]);
-      }
-    }
-  }
-  return byEntry;
-}
-
-/**
- * Cultivars growing or planned here with no entry, each once. One this garden doesn't know is left
- * out, as there is no crop to plan it as.
- */
-export function unplanned(
-  garden: Garden,
-  plan: Plan,
-  today: string,
-): { cultivarId: string; cropId: string }[] {
-  const planned = new Set(plan.entries.map((e) => e.cultivarId));
-  const growing = new Set(plantRefs(garden, today).map((p) => p.cultivarId));
-  return [...growing].flatMap((cultivarId) => {
-    const cultivar = planned.has(cultivarId)
-      ? undefined
-      : findCultivar(garden.collection, cultivarId);
-    return cultivar ? [{ cultivarId, cropId: cultivar.speciesId }] : [];
-  });
 }

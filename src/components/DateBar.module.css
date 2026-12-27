@@ -1,0 +1,109 @@
+/* Wraps onto a second line where the canvas's column is narrow. */
+.bar {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 12px;
+  font-size: 12px;
+  color: var(--color-text);
+  background: var(--color-panel);
+  border-top: 1px solid var(--color-panel-border);
+}
+.day {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.day input,
+.step,
+.button {
+  height: 26px;
+  font-size: 12px;
+  color: var(--color-text);
+  background: var(--color-input-bg);
+  border: 1px solid var(--color-panel-border);
+  border-radius: 4px;
+}
+.day input {
+  padding: 0 6px;
+}
+.step {
+  width: 26px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.button {
+  padding: 0 10px;
+  cursor: pointer;
+}
+.step:hover,
+.button:hover {
+  border-color: var(--color-text-muted);
+}
+.step[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.4;
+}
+.season {
+  --thumb: 14px;
+  flex: 1 1 200px;
+  min-width: 160px;
+}
+.season input {
+  display: block;
+  width: 100%;
+  height: var(--thumb);
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+}
+.season input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: var(--color-panel-border);
+  border-radius: 2px;
+}
+.season input::-moz-range-track {
+  height: 4px;
+  background: var(--color-panel-border);
+  border-radius: 2px;
+}
+.season input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: -5px;
+  appearance: none;
+  background: var(--color-leaf);
+  border: none;
+  border-radius: 50%;
+}
+.season input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  background: var(--color-leaf);
+  border: none;
+  border-radius: 50%;
+}
+/* The middle of the thumb travels this far. */
+.months {
+  position: relative;
+  height: 14px;
+  margin: 2px calc(var(--thumb) / 2) 0;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--color-text-muted);
+}
+.months > span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.months > span:first-child {
+  transform: translateX(calc(var(--thumb) / -2));
+}
+.hint {
+  color: var(--color-text-muted);
+}

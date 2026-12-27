@@ -2,7 +2,8 @@ import type { Plan } from '@eric/planner';
 import type { Collection } from '../../model/collection';
 import { type DueJob, nextJob } from '../../model/dueJobs';
 import { planPlant } from '../../model/placedPlantSchedule';
-import type { Placement, PlantRef } from '../../model/planLinks';
+import type { Placement } from '../../model/placements';
+import type { PlantRef } from '../../model/planLinks';
 import { formatDate } from '../schedule/scheduleViewModel';
 
 /** "May 4", "by May 18", "before transplanting", or "now", with dates as `date` writes them. */

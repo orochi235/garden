@@ -1,4 +1,5 @@
 import type { ClipboardSnapshot, InsertAdapter, Op } from '@weasel-js/core';
+import { placing } from '../../actions/view/noteHidden';
 import type { Planting, Structure, Zone } from '../../model/types';
 import {
   createPlanting,
@@ -10,6 +11,7 @@ import {
   structureTypeLabel,
 } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
 import { createGardenSceneAdapter } from './gardenScene';
 
@@ -220,14 +222,17 @@ export function createInsertAdapter(): GardenInsertAdapter {
       );
     },
     setSelection(ids) {
-      useUiStore.getState().setSelection(ids);
+      // A plant pasted while the date hides it can't be selected.
+      useUiStore.getState().setSelection(ids.filter(groundView().isShown));
     },
     getSelection() {
       return useUiStore.getState().selectedIds;
     },
     applyOps(ops: Op[], _label: string) {
-      useGardenStore.getState().checkpoint();
-      for (const op of ops) op.apply(adapter);
+      placing(() => {
+        useGardenStore.getState().checkpoint();
+        for (const op of ops) op.apply(adapter);
+      });
     },
   };
   return adapter;

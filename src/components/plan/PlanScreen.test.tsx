@@ -419,7 +419,7 @@ describe('the day out of the ground', () => {
     const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
     const at = { parentId: bed.id, y: 1, cultivarId: 'peas' };
     const planted = createPlanting({ ...at, x: 1, plantedOn: '2026-12-01' });
-    const finished = createPlanting({ ...at, x: 2, plantedOn: '2026-12-01', outOn: '2026-12-31' });
+    const finished = createPlanting({ ...at, x: 2, plantedOn: '2026-12-01', outOn: '2027-01-02' });
     const garden = { ...blankGarden(), structures: [bed] };
     const load = (...plantings: Garden['plantings']) =>
       act(() => useGardenStore.getState().loadGarden({ ...garden, plantings }));

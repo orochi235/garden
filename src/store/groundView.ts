@@ -1,93 +1,12 @@
-import type { Plan } from '@eric/planner';
-import { todayIso } from '../components/schedule/calendar/calendarLayout';
-import {
-  type GroundTime,
-  groundTimes,
-  isInGround,
-  overlaps,
-  type Season,
-  seasonOf,
-} from '../model/groundTime';
-import type { Garden, Planting } from '../model/types';
+import type { GroundTime } from '../model/groundTime';
+import { type GroundView, groundViewOf } from './gardenGround';
 import { useGardenStore } from './gardenStore';
-import { currentPlan, useCurrentPlan, usePlanStore } from './planStore';
+import { useCurrentPlan, usePlanStore } from './planStore';
 import { useUiStore } from './uiStore';
 
-/** When the plants are in the ground, and which of them the garden view shows. */
-export interface GroundView {
-  times: Map<string, GroundTime>;
-  season: Season;
-  /** Those in the ground on the date chosen, or for the whole season, in it or today. */
-  shown: Planting[];
-  /** False only for a plant that is hidden. */
-  isShown(id: string): boolean;
-  /** Whether no other plant shown in its bed is ever in the ground with it. */
-  isAlone(plant: Planting): boolean;
-}
+const view = (kept?: string[]) => groundViewOf(useGardenStore.getState().garden, kept);
 
-/** `make`, with its last result kept for as long as it is asked for the same. */
-function remember<A extends unknown[], R>(make: (...args: A) => R): (...args: A) => R {
-  let last: { args: A; result: R } | undefined;
-  return (...args) => {
-    if (!last?.args.every((arg, i) => arg === args[i])) last = { args, result: make(...args) };
-    return last.result;
-  };
-}
-
-const timesOf = remember(
-  (
-    plantings: Garden['plantings'],
-    collection: Garden['collection'],
-    plan: Plan | null,
-    today: string,
-  ) => groundTimes({ plantings, collection }, plan, today),
-);
-
-const viewOf = remember(
-  (
-    plantings: Planting[],
-    times: Map<string, GroundTime>,
-    plan: Plan | null,
-    date: string | null,
-    kept: string[],
-    today: string,
-  ): GroundView => {
-    const season = seasonOf(plan, today);
-    const isIn = (time: GroundTime) =>
-      date ? isInGround(time, date) : overlaps(time, season) || isInGround(time, today);
-    const isKept = new Set(kept);
-    const timeOf = (p: Planting) => times.get(p.id)!;
-    const shown = plantings.filter((p) => isIn(timeOf(p)) || isKept.has(p.id));
-    const showing = new Set(shown.map((p) => p.id));
-    const hidden = new Set(plantings.filter((p) => !showing.has(p.id)).map((p) => p.id));
-    const inBed = new Map<string, Planting[]>();
-    for (const p of shown) {
-      const plants = inBed.get(p.parentId);
-      if (plants) plants.push(p);
-      else inBed.set(p.parentId, [p]);
-    }
-    return {
-      times,
-      season,
-      shown,
-      isShown: (id) => !hidden.has(id),
-      isAlone: (plant) =>
-        !inBed
-          .get(plant.parentId)
-          ?.some((p) => p.id !== plant.id && overlaps(timeOf(p), timeOf(plant))),
-    };
-  },
-);
-
-function view(kept: string[]): GroundView {
-  const { garden } = useGardenStore.getState();
-  const plan = currentPlan();
-  const today = todayIso();
-  const times = timesOf(garden.plantings, garden.collection, plan, today);
-  return viewOf(garden.plantings, times, plan, useUiStore.getState().gardenDate, kept, today);
-}
-
-export const groundView = (): GroundView => view(useUiStore.getState().keptShown);
+export const groundView = (): GroundView => view();
 
 export function useGroundView(): GroundView {
   useGardenStore((s) => s.garden.plantings);

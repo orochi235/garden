@@ -1,3 +1,4 @@
+import { placing } from '../../actions/view/noteHidden';
 import type { PaletteEntry } from '../../components/palette/paletteData';
 import { getCultivar } from '../../model/cultivars';
 import { useGardenStore } from '../../store/gardenStore';
@@ -147,16 +148,18 @@ export function createGardenPaletteDrag(opts: {
         garden.zones.find((z) => z.id === putative.parentId);
       if (!parent) return;
       // putative.{x,y} are WORLD coords; addPlanting expects parent-local.
-      gs.addPlanting({
-        parentId: putative.parentId,
-        x: putative.x - parent.x,
-        y: putative.y - parent.y,
-        cultivarId: putative.cultivarId,
-        planEntryId: linkFor(putative.cultivarId, {
-          inTray: false,
-          planEntryId: putative.planEntryId,
+      placing(() =>
+        gs.addPlanting({
+          parentId: putative.parentId,
+          x: putative.x - parent.x,
+          y: putative.y - parent.y,
+          cultivarId: putative.cultivarId,
+          planEntryId: linkFor(putative.cultivarId, {
+            inTray: false,
+            planEntryId: putative.planEntryId,
+          }),
         }),
-      });
+      );
     },
   };
 }

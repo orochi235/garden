@@ -1,6 +1,8 @@
 import { todayIso } from '../../components/schedule/calendar/calendarLayout';
 import { plantRefs } from '../../model/planLinks';
+import { revealPlants } from '../../store/gardenGround';
 import { useGardenStore } from '../../store/gardenStore';
+import { groundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
 import { enterNursery } from '../../utils/enterNursery';
 import { zoomToTray } from './resetView';
@@ -8,7 +10,8 @@ import { zoomToTray } from './resetView';
 /**
  * Selects plants in the view they are in. If any is a planting, that is the garden view, and only
  * the plantings are selected. Seedlings open the first tray that has any of them, and only those in
- * it are selected. `refit` brings the whole garden or tray into sight.
+ * it are selected. Plantings that the date hides come into sight first, and only those that do are
+ * selected. `refit` brings the whole garden or tray into sight.
  */
 export function showPlants(ids: string[], { refit = true } = {}): void {
   const { garden } = useGardenStore.getState();
@@ -21,7 +24,9 @@ export function showPlants(ids: string[], { refit = true } = {}): void {
     if (ui.appMode === 'garden' && refit) ui.setGardenViewRequest({ kind: 'reset' });
     // Before the selection, which changing the view clears.
     ui.setAppMode('garden');
-    ui.setSelection(plantings.map((p) => p.id));
+    const plantingIds = plantings.map((p) => p.id);
+    revealPlants(garden, plantingIds);
+    ui.setSelection(plantingIds.filter(groundView().isShown));
     return;
   }
   const tray = garden.nursery.trays.find((t) => plants.some((p) => p.parentId === t.id));

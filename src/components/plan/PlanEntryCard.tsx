@@ -1,7 +1,7 @@
 import type { PlannedEntry, PlannedStep } from '@eric/planner';
 import { useId } from 'react';
 import { outdoorStep } from '../../model/placedPlantSchedule';
-import type { Placement } from '../../model/planLinks';
+import type { Placement } from '../../model/placements';
 import { modalStyles } from '../modal/Modal';
 import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';

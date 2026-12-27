@@ -23,9 +23,11 @@ import { seedFirstVisit } from '../utils/seedFirstVisit';
 import { ActionNotice } from './ActionNotice';
 import styles from './App.module.css';
 import { KeepCollectionDialog } from './collection/KeepCollectionDialog';
+import { DateBar } from './DateBar';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LayerSelector } from './LayerSelector';
 import { MenuBar } from './MenuBar';
+import { ModeOnly } from './ModeOnly';
 import { NurseryPalette } from './palette/NurseryPalette';
 import { ObjectPalette } from './palette/ObjectPalette';
 import type { PaletteEntry } from './palette/paletteData';
@@ -157,7 +159,7 @@ export function App() {
   const insertAdapter = useMemo(() => createInsertAdapter(), []);
   const clipboardOps = useClipboardOps(insertAdapter, {
     getSelection: () => useUiStore.getState().selectedIds.map(asNodeId),
-    onPaste: (newIds: NodeId[]) => useUiStore.getState().setSelection(newIds),
+    onPaste: (newIds: NodeId[]) => insertAdapter.setSelection(newIds),
   });
   const clipboard = useMemo(() => createGardenClipboard(clipboardOps), [clipboardOps]);
   const actionCtx = useMemo(() => ({ clipboard }), [clipboard]);
@@ -282,14 +284,19 @@ export function App() {
         {/* Separate boundaries: a crash in the layer widget's animation must
             not blank the canvas, and a canvas crash must leave the toolbar
             usable. */}
-        <ErrorBoundary label="Canvas">
-          <GardenCanvas />
-        </ErrorBoundary>
-        <ViewToolbar />
-        <ErrorBoundary label="Layer selector">
-          <LayerSelector />
-        </ErrorBoundary>
-        <ActionNotice returnFocus={sidebar} />
+        <div className={styles.stage}>
+          <ErrorBoundary label="Canvas">
+            <GardenCanvas />
+          </ErrorBoundary>
+          <ViewToolbar />
+          <ErrorBoundary label="Layer selector">
+            <LayerSelector />
+          </ErrorBoundary>
+          <ActionNotice returnFocus={sidebar} />
+        </div>
+        <ModeOnly mode="garden">
+          <DateBar />
+        </ModeOnly>
       </div>
       <div
         className={`${styles.resizeHandle} ${styles.rightHandle}`}

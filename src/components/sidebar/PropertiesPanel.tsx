@@ -9,6 +9,7 @@ import { useGroundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
 import { displayToFeet, feetToDisplay, unitLabel } from '../../utils/units';
 import { todayIso } from '../schedule/calendar/calendarLayout';
+import { BedNotes } from './BedNotes';
 import { ColorField, NumberField, TextField } from './EditField';
 import { NextJobs } from './NextJobs';
 import { LockedNote, SelectedPlants, usePlantsName } from './PlantPlan';
@@ -202,6 +203,7 @@ export function PropertiesPanel() {
           {plantsLocked && <LockedNote />}
         </div>
       )}
+      <BedNotes plants={covered} />
       <div key={selectedId} className={f.grid}>
         <span className={f.label}>Label</span>
         <TextField

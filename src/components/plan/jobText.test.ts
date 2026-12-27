@@ -1,7 +1,8 @@
 import { type Climate, createPlan, EMPTY_CLIMATE, type PlanEntry } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
 import { type DueJob, dueJobs } from '../../model/dueJobs';
-import type { Placement, PlantRef } from '../../model/planLinks';
+import type { Placement } from '../../model/placements';
+import type { PlantRef } from '../../model/planLinks';
 import {
   describePlacements,
   jobNotes,

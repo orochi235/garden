@@ -55,6 +55,7 @@ import { reconcileScene, sameFields } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
 import { openNurseryView } from '../utils/openNurseryView';
+import { groundViewOf, revealPlants } from './gardenGround';
 import { createHistoryStack } from './history';
 import { currentPlan } from './planStore';
 import { type AppMode, useUiStore } from './uiStore';
@@ -233,7 +234,7 @@ interface GardenStore {
   continueStep: (step: object | null, change: () => void) => object | null;
   /**
    * Take back the last change to the garden or the trays, in the view it was made in. Its tray
-   * becomes the current one.
+   * becomes the current one, and plants it changes in a bed come into sight.
    */
   undo: () => void;
   /** Repeat the last change taken back, in the view it was made in. */
@@ -408,6 +409,22 @@ function trayToShow(
   return [current, openThen].find((id) => id !== null && shown.includes(id)) ?? shown[0] ?? null;
 }
 
+/** The plants that one garden has otherwise than another, but for those whose bed it has otherwise too. */
+function changedPlants(from: Garden, to: Garden): string[] {
+  const changedIn = <T extends { id: string }>(was: T[], is: T[]) => {
+    const old = new Map(was.map((item) => [item.id, item]));
+    return is.filter((item) => !sameFields(old.get(item.id), item));
+  };
+  const beds = new Set(
+    [...changedIn(from.structures, to.structures), ...changedIn(from.zones, to.zones)].map(
+      (bed) => bed.id,
+    ),
+  );
+  return changedIn(from.plantings, to.plantings)
+    .filter((p) => !beds.has(p.parentId))
+    .map((p) => p.id);
+}
+
 let scene: GardenScene = createGardenScene([]);
 let base: GardenBase = splitBase(blankGarden());
 // RESERVED/UNUSED under SP1 (Option B uses snapshot-stack undo, no override layer). Kept inert;
@@ -568,6 +585,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     const { view, nursery, trayId } = target.value;
     const ui = useUiStore.getState();
     const now = currentStep();
+    const before = get().garden;
     // What is selected now goes with the change only if that is where the gardener is.
     const isThere =
       ui.appMode === view &&
@@ -578,11 +596,15 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     // Before the selection, which changing the view or the tray clears.
     if (view === 'garden') {
       ui.setAppMode(view);
+      revealPlants(get().garden, changedPlants(before, get().garden));
     } else {
       openNurseryView();
       ui.setCurrentTrayId(trayToShow(now.nursery, nursery, ui.currentTrayId, trayId));
     }
-    ui.setSelection(scrubSelection(target.selectedIds, get().garden));
+    const { garden } = get();
+    ui.setSelection(
+      scrubSelection(target.selectedIds, garden).filter(groundViewOf(garden).isShown),
+    );
   }
 
   /**

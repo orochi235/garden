@@ -2,15 +2,8 @@ import type { Plan, PlanEntry } from '@eric/planner';
 import { readLocal, writeLocal } from '@weasel-js/storage';
 import { type ReactNode, useId, useMemo, useRef, useState } from 'react';
 import { type Collection, findCultivar } from '../../model/collection';
-import {
-  entryMethod,
-  entryName,
-  type Placement,
-  placementsByEntry,
-  planName,
-  plantRefs,
-  unplanned,
-} from '../../model/planLinks';
+import { type Placement, placementsByEntry, unplanned } from '../../model/placements';
+import { entryMethod, entryName, planName, plantRefs } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { type AppMode, useUiStore } from '../../store/uiStore';

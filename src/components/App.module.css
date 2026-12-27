@@ -32,10 +32,19 @@
 }
 .canvas {
   grid-area: canvas;
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow: hidden;
   background: var(--color-bg);
   z-index: 1;
+}
+/* The canvas, and what floats over it. */
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
 }
 .sidebar {
   grid-area: sidebar;

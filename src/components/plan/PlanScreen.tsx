@@ -8,7 +8,8 @@ import {
 } from '@eric/planner';
 import { type RefObject, useEffect, useMemo, useState } from 'react';
 import { showPlants } from '../../actions/view/showPlants';
-import { entryName, placementsByEntry, planName } from '../../model/planLinks';
+import { placementsByEntry } from '../../model/placements';
+import { entryName, planName } from '../../model/planLinks';
 import { useGardenStore } from '../../store/gardenStore';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
