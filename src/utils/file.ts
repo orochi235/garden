@@ -1,10 +1,10 @@
 import { isDate } from '@eric/planner';
-import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
+import { placeNear } from '../model/bedSpace';
 import type { Cultivar } from '../model/cultivars';
 import { getBuiltinCultivar } from '../model/cultivars';
 import { emptyNurseryState } from '../model/nursery';
-import type { Garden, Structure, Zone } from '../model/types';
-import { getPlantableBounds, PLANTABLE_TYPES } from '../model/types';
+import type { Garden, Planting } from '../model/types';
+import { PLANTABLE_TYPES } from '../model/types';
 import { gardenToSerializedScene, sceneToGarden, splitBase } from '../scene/gardenConverters';
 import { createGardenScene, type GardenBase, upgradeGardenSave } from '../scene/gardenScene';
 import {
@@ -170,40 +170,18 @@ function migrateLayoutsToCellGrid(garden: Garden): void {
 }
 
 /**
- * For each plant in a `cell-grid` parent, snap its position to the nearest
- * valid cell that doesn't conflict with already-snapped plants. Walks plants
- * in array order; earlier plants claim their cells first. Plants whose
- * cultivar isn't built in are left in place.
+ * Move each plant in a `cell-grid` parent to the nearest place that is clear of those before it, as if
+ * they were added in turn. Plants whose cultivar isn't built in are left where they are.
  */
 function snapPlantingsToCellGrid(garden: Garden): void {
-  const parents = new Map<string, Structure | Zone>();
-  for (const s of garden.structures) parents.set(s.id, s);
-  for (const z of garden.zones) parents.set(z.id, z);
-
-  // Per-parent footprint accumulator (world coords) for the running occupancy.
-  const placedByParent = new Map<string, ReturnType<typeof resolveFootprint>[]>();
-
+  const parents = new Map([...garden.structures, ...garden.zones].map((p) => [p.id, p]));
+  const placed = new Map<string, Planting[]>();
   for (const p of garden.plantings) {
     const parent = parents.get(p.parentId);
-    if (parent?.layout?.type !== 'cell-grid') continue;
-    const cultivar = getBuiltinCultivar(p.cultivarId);
-    if (!cultivar) continue;
-    const cellSize = parent.layout.cellSizeFt;
-    const bounds = getPlantableBounds(parent as Parameters<typeof getPlantableBounds>[0]);
-    const placed = (placedByParent.get(p.parentId) ?? []).filter(
-      (f): f is NonNullable<typeof f> => f !== null,
-    );
-    const { occupied } = computeOccupancy({ bounds, cellSizeFt: cellSize, plantings: placed });
-    const r = (cultivar.footprintFt ?? 0.5) / 2;
-    const worldX = parent.x + p.x;
-    const worldY = parent.y + p.y;
-    const cell = nearestFreeCellCenter(bounds, cellSize, occupied, r, worldX, worldY);
-    if (cell) {
-      p.x = cell.x - parent.x;
-      p.y = cell.y - parent.y;
-    }
-    const fp = resolveFootprint({ cultivarId: p.cultivarId, x: p.x, y: p.y }, parent.x, parent.y);
-    if (fp) placedByParent.set(p.parentId, [...placed, fp]);
+    if (parent?.layout?.type !== 'cell-grid' || !getBuiltinCultivar(p.cultivarId)) continue;
+    const before = placed.get(p.parentId) ?? [];
+    Object.assign(p, placeNear(parent, before, p.cultivarId, { x: p.x, y: p.y }));
+    placed.set(p.parentId, [...before, p]);
   }
 }
 

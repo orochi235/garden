@@ -199,6 +199,7 @@ export function createStructure(opts: {
   width: number;
   length: number;
   shape?: StructureShape;
+  color?: string;
   groupId?: string;
 }): Structure {
   return {
@@ -210,7 +211,7 @@ export function createStructure(opts: {
     width: opts.width,
     length: opts.length,
     rotation: 0,
-    color: DEFAULT_STRUCTURE_COLORS[opts.type] ?? '#8B6914',
+    color: opts.color ?? DEFAULT_STRUCTURE_COLORS[opts.type] ?? '#8B6914',
     label: opts.label ?? structureTypeLabel(opts.type),
     zIndex: 0,
     parentId: null,
@@ -280,6 +281,24 @@ export function createPlanting(opts: {
     ...(opts.outOn !== undefined && { outOn: opts.outOn }),
   };
 }
+
+/** Whether a zone is one to keep plants out of. */
+export const isExclusionZone = ({ pattern }: Pick<Zone, 'pattern'>) => pattern === 'crosshatch';
+
+/** What a copy of a structure or zone takes from it, wherever the copy goes. */
+export const structureLook = ({ type, width, length, shape, color }: Structure) => ({
+  type,
+  width,
+  length,
+  shape,
+  color,
+});
+export const zoneLook = ({ width, length, color, pattern }: Zone) => ({
+  width,
+  length,
+  color,
+  pattern,
+});
 
 /** Return the inner plantable bounds of a structure, inset by wall thickness. */
 export function getPlantableBounds(s: {

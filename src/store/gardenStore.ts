@@ -9,10 +9,9 @@ import {
   planOut,
   plantableParents,
 } from '../model/bedSpace';
-import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
-import { getCultivar, setCustomCultivars } from '../model/cultivars';
+import { setCustomCultivars } from '../model/cultivars';
 import { groundTimes, outDateFor } from '../model/groundTime';
 import type { NurseryState, Seedling, Tray } from '../model/nursery';
 import {
@@ -30,7 +29,6 @@ import {
   createZone,
   DEFAULT_WALL_THICKNESS_FT,
   generateId,
-  getPlantableBounds,
   numberedLabel,
   objectLabels,
   structureTypeLabel,
@@ -59,10 +57,9 @@ import {
 } from '../scene/nurseryScene';
 import { reconcileNurseryScene } from '../scene/reconcileNurseryScene';
 import { reconcileScene, sameFields } from '../scene/reconcileScene';
-import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
 import { openNurseryView } from '../utils/openNurseryView';
-import { groundViewOf, plantsDuring, revealPlants, timeOfNew } from './gardenGround';
+import { groundViewOf, placeFor, revealPlants, timeOfNew } from './gardenGround';
 import { createHistoryStack } from './history';
 import { currentPlan } from './planStore';
 import { type AppMode, useUiStore } from './uiStore';
@@ -79,6 +76,9 @@ interface FillOptions extends SowOptions {
   /** The id of a seedling that the new ones take the place of. */
   insteadOf?: string;
 }
+
+/** What makes a structure or a zone, but for its label, which the store gives it. */
+type NewObject<Create extends (opts: never) => unknown> = Omit<Parameters<Create>[0], 'label'>;
 
 interface GardenStore {
   garden: Garden;
@@ -122,6 +122,14 @@ interface GardenStore {
     width: number;
     length: number;
   }) => void;
+  /**
+   * Add structures and zones in one undo step, each named by its number, and return their ids. They go
+   * where they are put, over others or not. Those on a locked layer are left out.
+   */
+  addObjects: (objects: {
+    structures?: NewObject<typeof createStructure>[];
+    zones?: NewObject<typeof createZone>[];
+  }) => string[];
   updateStructure: (id: string, updates: Partial<Omit<Structure, 'id' | 'type'>>) => void;
   commitStructureUpdate: (id: string, updates: Partial<Omit<Structure, 'id' | 'type'>>) => void;
   removeStructure: (id: string) => void;
@@ -136,6 +144,7 @@ interface GardenStore {
   updateZone: (id: string, updates: Partial<Omit<Zone, 'id'>>) => void;
   commitZoneUpdate: (id: string, updates: Partial<Omit<Zone, 'id'>>) => void;
   removeZone: (id: string) => void;
+  /** Plan a plant at the nearest place for it, as `placeNear` has it. */
   addPlanting: (opts: {
     parentId: string;
     x: number;
@@ -143,6 +152,8 @@ interface GardenStore {
     cultivarId: string;
     planEntryId?: string;
   }) => void;
+  /** The same for a plant made elsewhere, as in a paste, with no undo step of its own. */
+  insertPlanting: (planting: Planting) => void;
   /**
    * Plan up to `count` of a crop in the free places of a bed, in one undo step. Returns how many,
    * which is as many of the count as `freePositions` finds.
@@ -774,6 +785,15 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     return [...others, ...assignSlots(children, slots, times)];
   }
 
+  /** The garden's plants with one more, at the place for it nearest to where it says it is. */
+  function withPlanting(planting: Planting): Planting[] {
+    const { garden } = get();
+    const { structures, zones } = garden;
+    const plantings = [...garden.plantings, { ...planting, ...placeFor(garden, planting) }];
+    const parent = [...structures, ...zones].find((p) => p.id === planting.parentId);
+    return parent ? rearrangePlantings(plantings, parent.id, parent) : plantings;
+  }
+
   /** Fill the module-scoped scenes and bases, which start out empty, from the first garden. */
   function bootstrap(first: Garden) {
     setBase(splitBase(first));
@@ -832,15 +852,28 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     // --- Structures ---
 
     addStructure: (opts) => {
-      if (isLocked('structures')) return;
+      get().addObjects({ structures: [opts] });
+    },
+
+    addObjects: ({ structures = [], zones = [] }) => {
       const { garden } = get();
-      const { structures } = garden;
-      const newStructure = createStructure({
-        ...opts,
-        label: numberedLabel(structureTypeLabel(opts.type), objectLabels(garden)),
-      });
-      if (structuresCollide(newStructure, structures)) return;
-      commitGarden({ structures: [...structures, newStructure] });
+      const labels = objectLabels(garden);
+      const numbered = <T>(base: string, make: (label: string) => T): T => {
+        const label = numberedLabel(base, labels);
+        labels.push(label);
+        return make(label);
+      };
+      const beds = (isLocked('structures') ? [] : structures).map((opts) =>
+        numbered(structureTypeLabel(opts.type), (label) => createStructure({ ...opts, label })),
+      );
+      const areas = (isLocked('zones') ? [] : zones).map((opts) =>
+        numbered('Zone', (label) => createZone({ ...opts, label })),
+      );
+      const updates: Partial<Garden> = {};
+      if (beds.length > 0) updates.structures = [...garden.structures, ...beds];
+      if (areas.length > 0) updates.zones = [...garden.zones, ...areas];
+      if (beds.length + areas.length > 0) commitGarden(updates);
+      return [...beds, ...areas].map((o) => o.id);
     },
 
     updateStructure: (id, updates) => {
@@ -874,10 +907,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     // --- Zones ---
 
     addZone: (opts) => {
-      if (isLocked('zones')) return;
-      const { garden } = get();
-      const label = numberedLabel('Zone', objectLabels(garden));
-      commitGarden({ zones: [...garden.zones, createZone({ ...opts, label })] });
+      get().addObjects({ zones: [opts] });
     },
 
     updateZone: (id, updates) => {
@@ -912,48 +942,11 @@ export const useGardenStore = create<GardenStore>((set, get) => {
 
     addPlanting: (opts) => {
       if (isLocked('plantings')) return;
-      const { garden } = get();
-      const { plantings, structures, zones } = garden;
-      const parent =
-        structures.find((s) => s.id === opts.parentId) ?? zones.find((z) => z.id === opts.parentId);
-      // For cell-grid parents, snap the new planting to the nearest valid free
-      // cell, clear of the plants it is ever in the ground with — preserves the
-      // "no two plants overlap" invariant for programmatic
-      // adds (the drag tool already snaps via getPlantingPosition, but tests
-      // and other callers that pass raw coords need this safety net).
-      let snappedOpts = opts;
-      if (parent && parent.layout?.type === 'cell-grid') {
-        const cellSize = parent.layout.cellSizeFt;
-        const bounds = getPlantableBounds(parent);
-        const siblings = plantsDuring(garden, timeOfNew(garden, opts))
-          .filter((p) => p.parentId === opts.parentId)
-          .map((p) =>
-            resolveFootprint({ cultivarId: p.cultivarId, x: p.x, y: p.y }, parent.x, parent.y),
-          )
-          .filter((f): f is NonNullable<typeof f> => f !== null);
-        const { occupied } = computeOccupancy({
-          bounds,
-          cellSizeFt: cellSize,
-          plantings: siblings,
-        });
-        const cultivar = getCultivar(opts.cultivarId);
-        const r = (cultivar?.footprintFt ?? 0.5) / 2;
-        const cell = nearestFreeCellCenter(
-          bounds,
-          cellSize,
-          occupied,
-          r,
-          parent.x + opts.x,
-          parent.y + opts.y,
-        );
-        if (cell) snappedOpts = { ...opts, x: cell.x - parent.x, y: cell.y - parent.y };
-      }
-      const newPlantings = [...plantings, createPlanting(snappedOpts)];
-      if (parent) {
-        commitGarden({ plantings: rearrangePlantings(newPlantings, opts.parentId, parent) });
-      } else {
-        commitGarden({ plantings: newPlantings });
-      }
+      commitGarden({ plantings: withPlanting(createPlanting(opts)) });
+    },
+
+    insertPlanting: (planting) => {
+      patch({ plantings: withPlanting(planting) });
     },
 
     placeMany: (parentId, cultivarId, count, planEntryId) => {

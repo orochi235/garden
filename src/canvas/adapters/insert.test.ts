@@ -1,6 +1,7 @@
 import * as ops from '@weasel-js/core/ops';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { cutSelection } from '../../actions/editing/cutSelection';
+import { pairsInOnePlace } from '../../model/bedSpace';
 import { createPlanting, createStructure, createZone } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
@@ -271,6 +272,55 @@ describe('createInsertAdapter — commitPaste and the season plan', () => {
   });
 });
 
+describe('createInsertAdapter — where pasted plants go', () => {
+  const store = () => useGardenStore.getState();
+  const patio = createStructure({ type: 'patio', x: 0, y: 0, width: 20, length: 20 });
+  const bed = createStructure({ type: 'raised-bed', x: 2, y: 2, width: 4, length: 4 });
+  const pot = createStructure({ type: 'pot', x: 10, y: 10, width: 2, length: 2 });
+  const tomato = (parentId: string, x: number, y: number) =>
+    createPlanting({ parentId, x, y, cultivarId: 'tomato' });
+  const a = createInsertAdapter();
+  const placesIn = (id: string) => store().garden.plantings.filter((p) => p.parentId === id);
+
+  function paste(ids: string[], dx: number, ctx?: { dropPoint: { x: number; y: number } }) {
+    const made = a.commitPaste!(a.snapshotSelection!(ids), { dx, dy: 0 }, ctx);
+    a.applyOps!(
+      made.map((node) => ops.insert({ node })),
+      'Paste',
+    );
+  }
+
+  it('keeps each clear of the plants there, and of those pasted with it', () => {
+    const there = [tomato(bed.id, 1, 1), tomato(bed.id, 1, 2.5)];
+    store().loadGarden({ ...blankGarden(), structures: [bed], plantings: there });
+    paste(
+      there.map((p) => p.id),
+      0.5,
+    );
+    const plants = placesIn(bed.id);
+    expect(plants).toHaveLength(4);
+    expect(pairsInOnePlace(plants)).toEqual([]);
+    store().undo();
+    expect(placesIn(bed.id)).toHaveLength(2);
+  });
+
+  it('puts one dropped over a bed on a patio in the bed, and one over only the patio nowhere', () => {
+    const plant = tomato(pot.id, 1, 1);
+    store().loadGarden({ ...blankGarden(), structures: [patio, bed, pot], plantings: [plant] });
+    paste([plant.id], 0, { dropPoint: { x: 4, y: 4 } });
+    expect(placesIn(bed.id)).toHaveLength(1);
+    paste([plant.id], 0, { dropPoint: { x: 15, y: 4 } });
+    expect(store().garden.plantings).toHaveLength(2);
+  });
+
+  it('puts one dropped into a pot in its middle', () => {
+    const plant = tomato(bed.id, 1, 1);
+    store().loadGarden({ ...blankGarden(), structures: [bed, pot], plantings: [plant] });
+    paste([plant.id], 0, { dropPoint: { x: 10.4, y: 11 } });
+    expect(placesIn(pot.id)).toMatchObject([{ x: 1, y: 1 }]);
+  });
+});
+
 describe('createInsertAdapter — cut and paste', () => {
   const store = () => useGardenStore.getState();
   const bed = {
@@ -335,7 +385,7 @@ describe('createInsertAdapter — cut and paste', () => {
 
   it.each([
     ['in place', undefined, { parentId: bed.id, x: 2, y: 2 }],
-    ['at the pointer', { dropPoint: { x: 10, y: 1 } }, { parentId: zone.id, x: 1, y: 1 }],
+    ['at the pointer', { dropPoint: { x: 11, y: 2 } }, { parentId: zone.id, x: 2, y: 2 }],
   ])('keeps all there is to a plant pasted %s', (_, ctx, at) => {
     paste(cut(inBed.id), ctx);
     expect(store().garden.plantings.at(-1)).toEqual({ ...inBed, ...at, id: expect.any(String) });

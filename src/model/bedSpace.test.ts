@@ -6,7 +6,9 @@ import {
   freePositions,
   layoutSlots,
   pairsInOnePlace,
+  placeNear,
   planOut,
+  plantableAt,
   plantableParents,
 } from './bedSpace';
 import { computeOccupancy, resolveFootprint } from './cellOccupancy';
@@ -228,6 +230,74 @@ describe('a bed with slots', () => {
     expect(all(parent, 'tomato')).toHaveLength(2);
     expect(layoutSlots(bed({ type: 'snap-points', points: [] }))).toEqual([]);
   });
+});
+
+describe('one plant put somewhere by hand', () => {
+  const home = bed();
+  const round = pot();
+  const put = (parent: Structure, cultivarId: string, at: Point, existing: Planting[] = []) =>
+    placeNear(parent, existing, cultivarId, at);
+
+  it('goes back where it was in a bed filled to the most it holds', () => {
+    const spots = all(home, 'basil');
+    const full = spots.map((at) => plant(home, 'basil', at));
+    for (const [i, spot] of spots.entries()) {
+      const others = full.filter((_, j) => j !== i);
+      expect(between(put(home, 'basil', spot, others), spot)).toBeLessThan(1e-6);
+    }
+  });
+
+  it('may be closer than its spacing, but not in the way of another', () => {
+    const there = [plant(home, 'tomato', { x: 2, y: 2 })];
+    const beside = { x: 3.1, y: 2 };
+    expect(between(put(home, 'tomato', beside, there), beside)).toBeLessThan(0.15);
+    const moved = put(home, 'tomato', { x: 2.2, y: 2 }, there);
+    expect(between(moved, { x: 2, y: 2 })).toBeGreaterThan(1 - 1e-6);
+    expect(between(moved, { x: 2.2, y: 2 })).toBeLessThan(1);
+  });
+
+  it('stays inside the walls', () => {
+    const { x, y } = put(home, 'tomato', { x: 0, y: 4 });
+    expect(x).toBeGreaterThan(1 / 12 + 0.5 - 1e-6);
+    expect(y).toBeLessThan(4 - 1 / 12 - 0.5 + 1e-6);
+  });
+
+  it('goes to the nearest cell where there is no room for it', () => {
+    const at = { x: 1, y: 1 };
+    const narrow = { ...home, width: 1.4 };
+    expect(between(put(narrow, 'zucchini', at), at)).toBeLessThan(0.15);
+    const full = all(home, 'basil').map((spot) => plant(home, 'basil', spot));
+    expect(between(put(home, 'tomato', at, full), at)).toBeLessThan(0.15);
+    expect(put({ ...home, width: 0.1 }, 'tomato', at)).toEqual(at);
+  });
+
+  it('stays just where it is put in a bed with no layout, if it can', () => {
+    const free = bed(null);
+    const at = { x: 1.01, y: 1.02 };
+    expect(put(free, 'tomato', at)).toEqual(at);
+    expect(between(put(free, 'tomato', at, [plant(free, 'tomato', at)]), at)).toBeGreaterThan(0.9);
+  });
+
+  it('takes the first slot left in a bed that has them, and stays put when none is', () => {
+    const middle = { x: 1, y: 1 };
+    const at = { x: 0.2, y: 0.3 };
+    expect(put(round, 'basil', at)).toEqual(middle);
+    expect(put(round, 'basil', at, [plant(round, 'basil', middle)])).toEqual(at);
+  });
+});
+
+it('finds the bed or zone at a point, on a patio or not, and no exclusion zone', () => {
+  const garden = createGarden({ name: 'Test', widthFt: 50, lengthFt: 50 });
+  const patio = createStructure({ type: 'patio', x: 0, y: 0, width: 40, length: 40 });
+  const zone = createZone({ x: 30, y: 0, width: 5, length: 5 });
+  const keepOut = createZone({ x: 0, y: 0, width: 5, length: 5, pattern: 'crosshatch' });
+  garden.structures = [patio, bed()];
+  garden.zones = [keepOut, zone];
+  const at = (x: number, y: number) => plantableAt(garden, { x, y })?.id;
+  expect(at(12, 22)).toBe(garden.structures[1].id);
+  expect(at(32, 2)).toBe(zone.id);
+  expect(at(2, 2)).toBeUndefined();
+  expect(at(20, 5)).toBeUndefined();
 });
 
 describe('crops that follow each other', () => {

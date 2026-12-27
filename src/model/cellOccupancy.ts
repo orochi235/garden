@@ -3,12 +3,11 @@
  *
  * The grid divides a container into uniform-size square cells. A planting's
  * footprint disk *touches* a cell when the cell's square overlaps the disk;
- * touched cells are *occupied*. A plant dropped or added by itself goes to the
- * nearest place where it touches no occupied cell, if there is one. "Place…"
- * and "Plant out…" go by distance instead (`bedSpace.ts`), so plants that are
- * clear of each other can share a cell there. A separate overlay derives
- * footprint conflicts (cells shared by two plants whose footprints overlap) and
- * spacing conflicts (cells of a plant that another's spacing radius reaches).
+ * touched cells are *occupied*. Where a plant can go is a matter of distance, not
+ * of cells (`bedSpace.ts`), so plants that are clear of each other can share one.
+ * An overlay derives footprint conflicts (cells shared by two plants whose
+ * footprints overlap) and spacing conflicts (cells of a plant that another's
+ * spacing radius reaches).
  * Sharing a cell alone is neither. Plants compete only while both are in the
  * ground, so callers leave out the others or say when each one is there.
  */
@@ -236,60 +235,4 @@ export function computeOccupancy(input: OccupancyInputs): OccupancyResult {
   for (const k of footprintConflict) spacingConflict.delete(k);
 
   return { validCells, occupied, footprintConflict, spacingConflict, conflicting };
-}
-
-/**
- * True iff placing a new footprint at (x, y) with radius r would touch only
- * cells that are NOT already occupied. Use this from placement code to gate
- * commits.
- */
-export function canPlaceFootprint(
-  bounds: ParentBounds,
-  cellSizeFt: number,
-  occupied: Set<CellKey>,
-  cx: number,
-  cy: number,
-  rFootprint: number,
-): boolean {
-  const validCells = validCellsForContainer(bounds, cellSizeFt);
-  const wanted = cellsTouchingCircle(cx, cy, rFootprint, cellSizeFt, validCells);
-  if (wanted.size === 0) return false;
-  for (const k of wanted) {
-    if (occupied.has(k)) return false;
-  }
-  return true;
-}
-
-/**
- * Find the cell center nearest to `(preferX, preferY)` (in world coords)
- * whose footprint disk doesn't overlap any cell already in `occupied`.
- * Returns null when no valid cell fits.
- */
-export function nearestFreeCellCenter(
-  bounds: ParentBounds,
-  cellSizeFt: number,
-  occupied: Set<CellKey>,
-  rFootprint: number,
-  preferX: number,
-  preferY: number,
-): { x: number; y: number } | null {
-  const validCells = validCellsForContainer(bounds, cellSizeFt);
-  if (validCells.length === 0) return null;
-  const sorted = [...validCells].sort((a, b) => {
-    const da = (a.x - preferX) ** 2 + (a.y - preferY) ** 2;
-    const db = (b.x - preferX) ** 2 + (b.y - preferY) ** 2;
-    return da - db;
-  });
-  for (const cell of sorted) {
-    const wanted = cellsTouchingCircle(cell.x, cell.y, rFootprint, cellSizeFt, validCells);
-    let clear = true;
-    for (const k of wanted) {
-      if (occupied.has(k)) {
-        clear = false;
-        break;
-      }
-    }
-    if (clear) return { x: cell.x, y: cell.y };
-  }
-  return null;
 }

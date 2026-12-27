@@ -1,5 +1,6 @@
 import type { GestureContext, MoveEnd, SnapCollect, SnapSource, SnapTarget } from '@weasel-js/core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { gardenCanDropInto } from '../../scene/gardenScene';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { createGardenSceneAdapter, type SceneNode, type ScenePose } from '../adapters/gardenScene';
 import { plantingLayoutFor } from '../adapters/plantingLayout';
@@ -110,6 +111,25 @@ describe('requirePlantingDrop (snap-back)', () => {
     const ctx = makeCtx([p.id], origin, { adapter });
     // Cursor inside the bed (0,0)–(4,4) → defer to the kit layout's commitDrop.
     expect(behavior.onEnd!(ctx, endAt(2, 2))).toBeUndefined();
+  });
+
+  it('aborts when a planting is released over an exclusion zone, which takes no plant', () => {
+    const { addStructure, addZone, addPlanting, getScene } = useGardenStore.getState();
+    addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    addZone({ x: 10, y: 0, width: 4, length: 4, pattern: 'crosshatch' });
+    addZone({ x: 20, y: 0, width: 4, length: 4 });
+    const [bed] = useGardenStore.getState().garden.structures;
+    const [keepOut, zone] = useGardenStore.getState().garden.zones;
+    addPlanting({ cultivarId: 'tomato', parentId: bed.id, x: 1, y: 1 });
+    const [p] = useGardenStore.getState().garden.plantings;
+    const adapter = createGardenSceneAdapter();
+    const ctx = makeCtx([p.id], new Map([[p.id, { x: 1, y: 1 }]]), { adapter });
+    const { onEnd } = requirePlantingDrop(adapter);
+    expect(onEnd!(ctx, endAt(22, 2))).toBeUndefined();
+    expect(onEnd!(ctx, endAt(12, 2))).toBeNull();
+    const canDrop = gardenCanDropInto(getScene());
+    expect(canDrop(zone.id, [p.id])).toBe(true);
+    expect(canDrop(keepOut.id, [p.id])).toBe(false);
   });
 
   it('does nothing for non-planting drags (structures move freely)', () => {

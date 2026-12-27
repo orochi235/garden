@@ -1,5 +1,6 @@
 import type { Plan } from '@eric/planner';
 import { todayIso } from '../components/schedule/calendar/calendarLayout';
+import { placeNear, plantableParents } from '../model/bedSpace';
 import {
   type GroundTime,
   groundTimes,
@@ -100,11 +101,14 @@ export const timeOfNew = (
   plant: Parameters<typeof timeFor>[0],
 ): GroundTime => timeFor(plant, currentPlan(), todayIso(), garden.collection);
 
-/** The plants of `garden` that are ever in the ground with one there at `time`. */
-export const plantsDuring = (garden: Garden, time: GroundTime): Planting[] => {
-  const { times } = groundViewOf(garden);
-  return garden.plantings.filter((p) => overlaps(times.get(p.id)!, time));
-};
+/** Where a plant that isn't in the garden yet goes, put where it says it is, as `placeNear` has it. */
+export function placeFor(garden: Garden, plant: Planting): Pick<Planting, 'x' | 'y'> {
+  const parent = plantableParents(garden).find((p) => p.id === plant.parentId);
+  if (!parent) return plant;
+  const { x, y } = plant;
+  const time = { of: groundViewOf(garden).times, own: timeOfNew(garden, plant) };
+  return placeNear(parent, garden.plantings, plant.cultivarId, { x, y }, time);
+}
 
 /**
  * Brings plants into sight when any is hidden: with the whole season, or if that shows none of them,

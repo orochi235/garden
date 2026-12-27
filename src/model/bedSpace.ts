@@ -4,7 +4,14 @@ import { ALWAYS, type GroundTime, groundTimes, outDateFor, overlaps, timeFor } f
 import { getSlots, type ParentBounds } from './layout';
 import type { Seedling } from './nursery';
 import { entryFor, type PlantRef } from './planLinks';
-import { type Garden, getPlantableBounds, type Planting, type Structure, type Zone } from './types';
+import {
+  type Garden,
+  getPlantableBounds,
+  isExclusionZone,
+  type Planting,
+  type Structure,
+  type Zone,
+} from './types';
 
 type Parent = Structure | Zone;
 interface Point {
@@ -14,8 +21,9 @@ interface Point {
 
 type Placed = Pick<Planting, 'parentId' | 'cultivarId' | 'x' | 'y'> & { id?: string };
 
-interface Spaced extends Point {
-  rSpacing: number;
+/** A place and the room to keep around it. */
+interface Round extends Point {
+  r: number;
 }
 
 /** When the plants in a bed are in the ground, by id, and when the one to place will be. */
@@ -35,8 +43,15 @@ const TOLERANCE_FT = 1e-6;
 export function plantableParents(garden: Garden): Parent[] {
   return [
     ...garden.structures.filter((s) => s.container),
-    ...garden.zones.filter((z) => z.pattern !== 'crosshatch'),
+    ...garden.zones.filter((z) => !isExclusionZone(z)),
   ];
+}
+
+/** The one of those that is at a point of the garden, a bed before a zone. */
+export function plantableAt(garden: Garden, { x, y }: Point): Parent | undefined {
+  return plantableParents(garden).find(
+    (p) => x >= p.x && x <= p.x + p.width && y >= p.y && y <= p.y + p.length,
+  );
 }
 
 /**
@@ -139,25 +154,39 @@ export function pairsInOnePlace<P extends Placed>(plantings: P[]): [P, P][] {
   });
 }
 
-/**
- * Those of `spots` that are clear of `others` and of the ones taken before them, for a crop of this
- * spacing.
- */
-function clearSpots(spots: Point[], others: Spaced[], rSpacing: number): Point[] {
+/** Tells whether a plant that takes `r` around it would be clear of `others`, and of those added since. */
+function clearanceFrom(others: Round[], r: number) {
   // Squares as wide as any two plants need between them, so only the nine around a spot matter.
   // Comparing every pair takes over a second in a 40 ft zone.
-  const widest = others.reduce((most, p) => Math.max(most, p.rSpacing), rSpacing);
-  const { add, near } = inSquares<Spaced>(rSpacing + widest);
-  const isClear = (spot: Point) =>
-    near(spot).every((p) => apart(p, spot) >= p.rSpacing + rSpacing - TOLERANCE_FT);
-
+  const widest = others.reduce((most, p) => Math.max(most, p.r), r);
+  const { add, near } = inSquares<Round>(r + widest);
   others.forEach(add);
+  return {
+    add: (spot: Point) => add({ x: spot.x, y: spot.y, r }),
+    isClear: (spot: Point) => near(spot).every((p) => apart(p, spot) >= p.r + r - TOLERANCE_FT),
+  };
+}
+
+/** Those of `spots` that are clear of `others` and of the ones taken before them, for a crop that takes `r`. */
+function clearSpots(spots: Point[], others: Round[], r: number): Point[] {
+  const { add, isClear } = clearanceFrom(others, r);
   return spots.filter((spot) => {
     if (!isClear(spot)) return false;
-    add({ ...spot, rSpacing });
+    add(spot);
     return true;
   });
 }
+
+/** The plants in a bed that are ever in the ground with the one to place. */
+const plantsThen = (parent: Parent, existing: Placed[], { of, own }: Timing) =>
+  existing.filter((p) => p.parentId === parent.id && overlaps(of.get(p.id ?? '') ?? ALWAYS, own));
+
+/** The cells of a bed or zone that a plant can be in the middle of. */
+const cellsOf = (parent: Parent, bounds: ParentBounds) =>
+  validCellsForContainer(
+    bounds,
+    parent.layout?.type === 'cell-grid' ? parent.layout.cellSizeFt : CELL_SIZE_FT,
+  );
 
 /**
  * Up to `limit` free positions, parent-local, left to right and then top to bottom. A layout with
@@ -171,24 +200,27 @@ export function freePositions(
   limit: number,
   time: Timing = { of: new Map(), own: ALWAYS },
 ): Point[] {
-  const here = existing.filter((p) => p.parentId === parent.id);
-  const isThen = (p: Placed) => overlaps(time.of.get(p.id ?? '') ?? ALWAYS, time.own);
   const slots = layoutSlots(parent);
   if (slots) {
     // The store gives a plant the slot for its place in the bed, so one put elsewhere moves there.
-    const unplaced = here.map((p) => ({ ...p, x: Number.NaN, y: Number.NaN }));
+    const unplaced = existing
+      .filter((p) => p.parentId === parent.id)
+      .map((p) => ({ ...p, x: Number.NaN, y: Number.NaN }));
     const keyOf = ({ x, y }: Point) => `${x},${y}`;
-    const taken = new Set(assignSlots(unplaced, slots, time.of).filter(isThen).map(keyOf));
+    const placed = assignSlots(unplaced, slots, time.of);
+    const taken = new Set(plantsThen(parent, placed, time).map(keyOf));
     return slots.filter((slot) => !taken.has(keyOf(slot))).slice(0, limit);
   }
 
-  const others = here.filter(isThen).map((p) => ({ x: p.x, y: p.y, rSpacing: sizeOf(p).rSpacing }));
+  const others = plantsThen(parent, existing, time).map((p) => ({
+    x: p.x,
+    y: p.y,
+    r: sizeOf(p).rSpacing,
+  }));
   const { rFootprint, rSpacing } = sizeOf({ cultivarId, x: 0, y: 0 });
   const bounds = getPlantableBounds(parent);
   const cellSizeFt = parent.layout?.type === 'cell-grid' ? parent.layout.cellSizeFt : CELL_SIZE_FT;
-  const cells = validCellsForContainer(bounds, cellSizeFt).filter((cell) =>
-    isInside(cell, rFootprint, bounds),
-  );
+  const cells = cellsOf(parent, bounds).filter((cell) => isInside(cell, rFootprint, bounds));
   const fill = (inTurn: CellRef[]) =>
     clearSpots(
       inTurn.map(({ x, y }) => ({ x: x - parent.x, y: y - parent.y })),
@@ -207,6 +239,45 @@ export function freePositions(
   // Rows a whole number of cells apart can hold fewer than plants staggered from row to row.
   const staggered = fill(cells);
   return (staggered.length > rows.length ? staggered : rows).slice(0, limit);
+}
+
+/**
+ * Where a plant goes that is put at `at` by hand, parent-local: the nearest place inside the walls that
+ * is clear of the plants it is in the ground with. Unlike one that `freePositions` places, it may be
+ * closer to them than their spacing. With no such place it goes to the nearest cell, over what is there.
+ * A layout with slots gives it the first that is left, or else leaves it at `at`.
+ */
+export function placeNear(
+  parent: Parent,
+  existing: Placed[],
+  cultivarId: string,
+  at: Point,
+  time: Timing = { of: new Map(), own: ALWAYS },
+): Point {
+  if (layoutSlots(parent)) return freePositions(parent, existing, cultivarId, 1, time)[0] ?? at;
+
+  const bounds = getPlantableBounds(parent);
+  const { rFootprint } = sizeOf({ cultivarId, x: 0, y: 0 });
+  const others = plantsThen(parent, existing, time).map((p) => ({
+    x: p.x,
+    y: p.y,
+    r: sizeOf(p).rFootprint,
+  }));
+  const { isClear } = clearanceFrom(others, rFootprint);
+  const canHold = (spot: Point) =>
+    isInside({ x: parent.x + spot.x, y: parent.y + spot.y }, rFootprint, bounds) && isClear(spot);
+  if (!parent.layout && canHold(at)) return at;
+
+  let nearest: Point | null = null;
+  let free: Point | null = null;
+  for (const cell of cellsOf(parent, bounds)) {
+    const spot = { x: cell.x - parent.x, y: cell.y - parent.y };
+    const isNearer = (than: Point | null) =>
+      !than || apart(spot, at) < apart(than, at) - TOLERANCE_FT;
+    if (isNearer(nearest)) nearest = spot;
+    if (isNearer(free) && canHold(spot)) free = spot;
+  }
+  return free ?? nearest ?? at;
 }
 
 /** The seedlings with these ids that are in a tray, by tray as the garden holds them, then by cell. */

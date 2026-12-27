@@ -74,25 +74,32 @@ describe('gardenStore', () => {
     expect(p.parentId).toBe(zoneId);
   });
 
-  it('rejects addStructure when it would collide', () => {
+  it('adds a structure over another, as drawing or moving one there does', () => {
     const { addStructure } = useGardenStore.getState();
     addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
     addStructure({ type: 'raised-bed', x: 2, y: 2, width: 4, length: 4 });
-    expect(useGardenStore.getState().garden.structures).toHaveLength(1);
-  });
-
-  it('allows addStructure when no collision', () => {
-    const { addStructure } = useGardenStore.getState();
-    addStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
-    addStructure({ type: 'raised-bed', x: 5, y: 0, width: 4, length: 4 });
     expect(useGardenStore.getState().garden.structures).toHaveLength(2);
   });
 
-  it('allows placing a structure on a surface', () => {
-    const { addStructure } = useGardenStore.getState();
-    addStructure({ type: 'patio', x: 0, y: 0, width: 8, length: 8 });
-    addStructure({ type: 'pot', x: 2, y: 2, width: 1, length: 1 });
-    expect(useGardenStore.getState().garden.structures).toHaveLength(2);
+  it('adds several objects in one undo step, numbered in turn, but none to a locked layer', () => {
+    const { addObjects, canUndo, undo } = useGardenStore.getState();
+    const size = { width: 2, length: 2 };
+    const beds = [0, 5].map((x) => ({ type: 'raised-bed', x, y: 0, ...size }));
+    const zones = [{ x: 0, y: 5, ...size }];
+    const ids = addObjects({ structures: beds, zones });
+    const { garden } = useGardenStore.getState();
+    const added = [...garden.structures, ...garden.zones];
+    expect(added.map((o) => o.id)).toEqual(ids);
+    expect(added.map((o) => o.label)).toEqual(['Raised Bed 1', 'Raised Bed 2', 'Zone 1']);
+    undo();
+    expect(useGardenStore.getState().garden.structures).toEqual([]);
+    expect(canUndo()).toBe(false);
+
+    useUiStore.getState().setLayerLocked('structures', true);
+    expect(addObjects({ structures: beds })).toEqual([]);
+    expect(canUndo()).toBe(false);
+    expect(addObjects({ structures: beds, zones })).toHaveLength(1);
+    useUiStore.getState().setLayerLocked('structures', false);
   });
 
   describe('rearrangePlantings', () => {

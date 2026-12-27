@@ -58,10 +58,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Trays show no dates of their own.** The date bar is only in the garden view, so nobody can see which trays are full in April. Closes when the tray view can be shown on a date.
 - **Last year's beds can't be copied to a new year,** and nothing warns about growing one family in one place again, though the garden now keeps what stood there. Closes when a new plan can start from last year's beds and the panel names a repeat.
 
-## Placing plants
-
-- **Placing one plant and placing several follow different rules.** `addPlanting` refuses a cell that another plant reaches into, while `placeMany` goes by distance, so a plant dropped into a bed that "Place…" filled can land a little away from the pointer. And `src/actions/objects/duplicate.ts` repeats the store's rules for adding a bed or zone, because the store has no way to add several in one step. Closes when each kind of object has one rule for where it can go, used by every way of adding it.
-
 ## Keyboard and focus
 
 - **One seedling can't be selected by keyboard.** Cmd+A selects the whole tray, and Tab doesn't cycle in the tray view. Closes when a seedling can be reached and selected without a mouse.

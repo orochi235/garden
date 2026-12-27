@@ -390,7 +390,7 @@ describe('useKeyboardActionDispatch', () => {
     expect(useGardenStore.getState().garden.structures).toHaveLength(0);
   });
 
-  it('records one undo step for duplicating several objects, and none for no copy', () => {
+  it('records one undo step for duplicating several objects, and puts no copy just over another', () => {
     const { addStructure, addZone, canUndo, loadGarden, undo } = useGardenStore.getState();
     const objects = () => {
       const { structures, zones } = useGardenStore.getState().garden;
@@ -411,12 +411,12 @@ describe('useKeyboardActionDispatch', () => {
     expect(objects().map((o) => o.id)).toEqual(before);
     expect(canUndo()).toBe(false);
 
-    // Each copy would land where the last one is.
     fireKey('d', { metaKey: true });
-    loadGarden(useGardenStore.getState().garden);
-    useUiStore.getState().setSelection(before.slice(0, 2));
+    useUiStore.getState().setSelection(before);
     fireKey('d', { metaKey: true });
-    expect(canUndo()).toBe(false);
+    const places = objects().map(({ x, y }) => `${x},${y}`);
+    expect(places).toHaveLength(9);
+    expect(new Set(places).size).toBe(9);
   });
 
   it('records no undo step for turning what does not turn', () => {

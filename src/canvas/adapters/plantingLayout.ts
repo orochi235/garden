@@ -21,7 +21,7 @@ import { getCultivar } from '../../model/cultivars';
 import { ALWAYS, overlaps } from '../../model/groundTime';
 import { getGridCells, getSlots, type Layout } from '../../model/layout';
 import type { Garden, Structure, Zone } from '../../model/types';
-import { getPlantableBounds } from '../../model/types';
+import { getPlantableBounds, isExclusionZone } from '../../model/types';
 import { groundViewOf } from '../../store/gardenGround';
 import type { PlantingPose } from './plantingMove';
 
@@ -31,7 +31,7 @@ function findContainer(garden: Garden, id: string): Container | null {
   const s = garden.structures.find((x) => x.id === id);
   if (s?.container) return s as Container;
   const z = garden.zones.find((x) => x.id === id);
-  if (z) return z as Container;
+  if (z && !isExclusionZone(z)) return z as Container;
   return null;
 }
 

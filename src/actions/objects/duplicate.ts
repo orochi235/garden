@@ -1,14 +1,19 @@
-import {
-  createStructure,
-  createZone,
-  numberedLabel,
-  objectLabels,
-  structureTypeLabel,
-} from '../../model/types';
+import { structureLook, zoneLook } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useUiStore } from '../../store/uiStore';
-import { structuresCollide } from '../../utils/collision';
 import type { ActionDescriptor } from '../types';
+
+interface Place {
+  x: number;
+  y: number;
+}
+
+/** The first place that many feet on, or as many again, where none of `others` is. */
+function placeAfter({ x, y }: Place, dx: number, dy: number, others: Place[]): Place {
+  const next = { x: x + dx, y: y + dy };
+  const isTaken = others.some((o) => Math.hypot(o.x - next.x, o.y - next.y) < 1e-6);
+  return isTaken ? placeAfter(next, dx, dy, others) : next;
+}
 
 export const duplicateAction: ActionDescriptor = {
   id: 'objects.duplicate',
@@ -18,40 +23,19 @@ export const duplicateAction: ActionDescriptor = {
   targets: ['selection'],
   canExecute: () => useUiStore.getState().selectedIds.length > 0,
   execute: () => {
-    const { selectedIds, layerLocked, setSelection } = useUiStore.getState();
-    const { garden, checkpoint, applyGardenPatch } = useGardenStore.getState();
-    const { gridCellSizeFt: cellSize } = garden;
-    let { structures, zones } = garden;
-    const nextLabel = (base: string) => numberedLabel(base, objectLabels({ structures, zones }));
-
-    const copyIds: string[] = [];
-    for (const id of selectedIds) {
-      const s = garden.structures.find((st) => st.id === id);
-      if (s && !layerLocked.structures) {
-        const copy = createStructure({
-          type: s.type,
-          x: s.x + Math.max(cellSize, s.width),
-          y: s.y + Math.max(cellSize, s.length),
-          width: s.width,
-          length: s.length,
-          label: nextLabel(structureTypeLabel(s.type)),
-        });
-        if (structuresCollide(copy, structures)) continue;
-        structures = [...structures, copy];
-        copyIds.push(copy.id);
-      }
-      const z = garden.zones.find((zn) => zn.id === id);
-      if (z && !layerLocked.zones) {
-        const { width, length } = z;
-        const at = { x: z.x + cellSize, y: z.y + cellSize };
-        const copy = createZone({ ...at, width, length, label: nextLabel('Zone') });
-        zones = [...zones, copy];
-        copyIds.push(copy.id);
-      }
-    }
-    if (copyIds.length === 0) return;
-    checkpoint();
-    applyGardenPatch({ structures, zones });
-    setSelection(copyIds);
+    const { selectedIds, setSelection } = useUiStore.getState();
+    const { garden, addObjects } = useGardenStore.getState();
+    const { gridCellSizeFt: cell, structures, zones } = garden;
+    const isSelected = ({ id }: { id: string }) => selectedIds.includes(id);
+    const ids = addObjects({
+      structures: structures.filter(isSelected).map((s) => ({
+        ...structureLook(s),
+        ...placeAfter(s, Math.max(cell, s.width), Math.max(cell, s.length), structures),
+      })),
+      zones: zones
+        .filter(isSelected)
+        .map((z) => ({ ...zoneLook(z), ...placeAfter(z, cell, cell, zones) })),
+    });
+    if (ids.length > 0) setSelection(ids);
   },
 };

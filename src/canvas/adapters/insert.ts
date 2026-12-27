@@ -1,5 +1,6 @@
 import type { ClipboardSnapshot, InsertAdapter, Op } from '@weasel-js/core';
 import { placing } from '../../actions/view/noteHidden';
+import { plantableAt } from '../../model/bedSpace';
 import type { Planting, Structure, Zone } from '../../model/types';
 import {
   createPlanting,
@@ -8,7 +9,9 @@ import {
   generateId,
   numberedLabel,
   objectLabels,
+  structureLook,
   structureTypeLabel,
+  zoneLook,
 } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { groundView } from '../../store/groundView';
@@ -126,13 +129,10 @@ export function createInsertAdapter(): GardenInsertAdapter {
           }
           out.push(
             createStructure({
-              type: s.type,
+              ...structureLook(s),
               label: label(structureTypeLabel(s.type)),
               x: s.x + offset.dx,
               y: s.y + offset.dy,
-              width: s.width,
-              length: s.length,
-              shape: s.shape,
               groupId: s.groupId ?? undefined,
             }),
           );
@@ -144,35 +144,17 @@ export function createInsertAdapter(): GardenInsertAdapter {
           }
           out.push(
             createZone({
+              ...zoneLook(z),
               label: label('Zone'),
               x: z.x + offset.dx,
               y: z.y + offset.dy,
-              width: z.width,
-              length: z.length,
-              color: z.color,
-              pattern: z.pattern,
             }),
           );
         } else {
           const p = item.data;
           if (ctx?.dropPoint) {
             const { x: worldX, y: worldY } = ctx.dropPoint;
-            const { garden } = useGardenStore.getState();
-            const container =
-              garden.structures.find(
-                (s) =>
-                  worldX >= s.x &&
-                  worldX <= s.x + s.width &&
-                  worldY >= s.y &&
-                  worldY <= s.y + s.length,
-              ) ??
-              garden.zones.find(
-                (z) =>
-                  worldX >= z.x &&
-                  worldX <= z.x + z.width &&
-                  worldY >= z.y &&
-                  worldY <= z.y + z.length,
-              );
+            const container = plantableAt(useGardenStore.getState().garden, ctx.dropPoint);
             if (!container) continue; // silent drop
             out.push(
               plantAt(p, {
@@ -193,9 +175,9 @@ export function createInsertAdapter(): GardenInsertAdapter {
       return { dx: cell, dy: cell };
     },
     insertNode(obj) {
-      const { garden: g, applyGardenPatch } = useGardenStore.getState();
+      const { garden: g, applyGardenPatch, insertPlanting } = useGardenStore.getState();
       if ('cultivarId' in obj) {
-        applyGardenPatch({ plantings: [...g.plantings, obj] });
+        insertPlanting(obj);
         return;
       }
       const plantings = [...g.plantings, ...(arriving.get(obj.id) ?? [])];

@@ -9,6 +9,7 @@ import type {
 import { asNodeId, createScene, RECT_POSE_COMPOSITION } from '@weasel-js/core';
 import type { Layout } from '../model/layout';
 import type { FillType, Garden, LayerId, StructureShape } from '../model/types';
+import { isExclusionZone } from '../model/types';
 
 export type GardenLayer = LayerId;
 
@@ -117,7 +118,7 @@ export function gardenCanDropInto(scene: GardenScene): CanDropIntoDep {
     if (!node) return false;
     const kinds = new Set(ids.map((id) => scene.get(asNodeId(id))?.data.kind));
     if (kinds.has('zone')) return false;
-    if (node.data.kind === 'zone') return !kinds.has('structure');
+    if (node.data.kind === 'zone') return !kinds.has('structure') && !isExclusionZone(node.data);
     if (node.data.kind !== 'structure') return false;
     const holds = scene.childrenOf(node.id).length > 0;
     if (kinds.has('structure')) return !node.data.container && holds;

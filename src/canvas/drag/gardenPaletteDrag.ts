@@ -1,10 +1,12 @@
+import { roundToCell } from '@weasel-js/guides';
 import { placing } from '../../actions/view/noteHidden';
 import type { PaletteEntry } from '../../components/palette/paletteData';
+import { plantableAt } from '../../model/bedSpace';
 import { getCultivar } from '../../model/cultivars';
-import { plantsDuring, timeOfNew } from '../../store/gardenGround';
+import { createPlanting } from '../../model/types';
+import { placeFor } from '../../store/gardenGround';
 import { useGardenStore } from '../../store/gardenStore';
 import { linkFor } from '../../store/planTargets';
-import { getPlantingPosition } from '../../utils/planting';
 import { plantDrawCommands } from '../plantRenderers';
 import type { DrawCommand } from '../util/weaselLocal';
 import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
@@ -19,7 +21,8 @@ import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
  *
  * `TInput` is the cultivar id, plan entry, palette color, and the world-coord
  * cursor + shift state. `TPutative` is the resolved planting ghost pose: parent
- * container/zone id, world position (after `getPlantingPosition` snapping),
+ * container/zone id, world position (where `placeFor` puts it, as
+ * the store will),
  * and footprint radius for the ghost.
  *
  * Compute is pure: it picks a parent container or zone under the cursor and
@@ -46,7 +49,7 @@ export interface GardenPalettePutative {
   planEntryId?: string;
   color: string;
   parentId: string;
-  /** World position the planting will be added at (post-`getPlantingPosition`). */
+  /** World position the planting will be added at (after `placeFor`). */
   x: number;
   y: number;
   /** Footprint radius in world feet, for ghost preview rendering. */
@@ -79,34 +82,22 @@ export function createGardenPaletteDrag(opts: {
     compute(input: GardenPaletteInput): GardenPalettePutative | null {
       if (!input.cultivarId || !input.world) return null;
       const garden = useGardenStore.getState().garden;
-      const { x: worldX, y: worldY } = input.world;
-      const container = garden.structures.find(
-        (s) =>
-          s.container &&
-          worldX >= s.x &&
-          worldX <= s.x + s.width &&
-          worldY >= s.y &&
-          worldY <= s.y + s.length,
-      );
-      const zone = garden.zones.find(
-        (z) =>
-          worldX >= z.x && worldX <= z.x + z.width && worldY >= z.y && worldY <= z.y + z.length,
-      );
-      const parent = container ?? zone;
+      const parent = plantableAt(garden, input.world);
       if (!parent) return null;
-      const cellSize = garden.gridCellSizeFt;
       const { cultivarId, planEntryId } = input;
-      const plant = {
-        cultivarId,
-        planEntryId: linkFor(cultivarId, { inTray: false, planEntryId }),
-      };
-      const pos = getPlantingPosition(
-        parent,
-        plantsDuring(garden, timeOfNew(garden, plant)).filter((p) => p.parentId === parent.id),
-        worldX,
-        worldY,
-        cellSize,
-        input.cultivarId,
+      const at = { x: input.world.x - parent.x, y: input.world.y - parent.y };
+      // With no layout to line plants up, they go by the garden's grid, as beds do.
+      const on = (feet: number) =>
+        parent.layout ? feet : roundToCell(feet, garden.gridCellSizeFt);
+      const pos = placeFor(
+        garden,
+        createPlanting({
+          parentId: parent.id,
+          cultivarId,
+          planEntryId: linkFor(cultivarId, { inTray: false, planEntryId }),
+          x: on(at.x),
+          y: on(at.y),
+        }),
       );
       const cultivar = getCultivar(input.cultivarId);
       const footprintFt = cultivar?.footprintFt ?? 0.5;

@@ -1,5 +1,6 @@
 import { EMPTY_CLIMATE } from '@eric/planner';
 import { expect, it } from 'vitest';
+import { pairsInOnePlace } from '../../model/bedSpace';
 import { createPlanting, createStructure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
@@ -34,4 +35,21 @@ it('shows a plant dragged over a pot in its middle, if what stands there is fini
   };
   expect(over('2027-04-01')).toEqual([11, 11]);
   expect(over()).not.toEqual([11, 11]);
+});
+
+it.each([
+  ['clear of what stands under the pointer', { x: 12, y: 12 }],
+  ['inside the walls', { x: 10.1, y: 13.9 }],
+])('shows a plant where it will land, %s', (_, world) => {
+  const bed = createStructure({ type: 'raised-bed', x: 10, y: 10, width: 4, length: 4 });
+  const there = createPlanting({ parentId: bed.id, cultivarId: 'tomato', x: 2, y: 2 });
+  useGardenStore.getState().loadGarden({ ...blankGarden(), structures: [bed], plantings: [there] });
+  const drag = createGardenPaletteDrag({ getEntry: () => null });
+  const put = drag.compute({ cultivarId: 'tomato', world, shift: false })!;
+  drag.commit(put);
+  const { plantings } = useGardenStore.getState().garden;
+  expect(plantings).toHaveLength(2);
+  expect(plantings[1].x + bed.x).toBeCloseTo(put.x);
+  expect(plantings[1].y + bed.y).toBeCloseTo(put.y);
+  expect(pairsInOnePlace(plantings)).toEqual([]);
 });

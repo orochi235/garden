@@ -68,7 +68,8 @@ Running list of intended application behaviors.
 
 ## Collision
 
-- Structures in the same layer cannot overlap; moves and placements that would cause a collision are rejected
+- Structures can overlap, however they get there: dropped from the palette, drawn, pasted, duplicated, or moved. One being moved marks those it is over in red.
+- Cmd/Ctrl+D puts a copy of a structure or zone down and to the right, and further on if something of its kind is already in just that place. The copy has the original's size, shape, color, and pattern.
 
 ## Layer Selector
 
@@ -154,8 +155,8 @@ Running list of intended application behaviors.
 - Paste is a single undo step. Pasting N objects produces one history entry
   containing N inserts plus the selection change.
 - Plantings paste. Selecting a planting, copying, and pasting now creates a
-  sibling planting under the same parent at the same parent-relative
-  coordinates. (Pre-Phase-3, plantings were silently dropped from clipboard
+  sibling planting under the same parent, at the place for it nearest to one
+  grid cell down-right. (Pre-Phase-3, plantings were silently dropped from clipboard
   contents.)
 - Repeated pastes cascade by one grid cell down-right per paste.
 - A pasted or alt-dragged plant is planned, not planted or finished, whatever it was copied from, and belongs to the same sowing in the season plan.
@@ -187,8 +188,8 @@ Running list of intended application behaviors.
 - Clone is a single undo step: one history entry containing the new object's
   insert plus the selection change (was 2 steps for structures/zones in the
   legacy hook — it eagerly added then moved).
-- Plantings: the new planting attaches to whichever container the cursor is
-  over at drop time. If the cursor isn't over any container, the drop is
+- Plantings: the new planting attaches to whichever bed, pot, planter, or zone
+  the cursor is over at drop time, at the place for it nearest to the cursor. If the cursor isn't over any container, the drop is
   silent (no new planting created).
 - Snap-dwell (the 500 ms hover-into-container UX from legacy) is not yet
   ported. Container resolution is immediate based on cursor position.
@@ -361,6 +362,7 @@ Running list of intended application behaviors.
 - In a bed with cells, or with no layout, two plants fit when they are at least half of one's spacing plus half of the other's apart, counting a footprint wider than its crop's spacing as the spacing, and when the footprint is inside the walls. They go in straight rows, and in the gaps that other plants leave, if that holds the number asked for. If not, they are staggered where that holds more. The number said to fit is the most the bed holds either way. A plant whose cultivar the garden lacks takes half a foot. A "single", "grid", or "snap points" layout has one place for each slot that is left, whatever the crop's size, and placing there moves the plants already in the bed to its first slots, as dragging one in does.
 - The dialog follows the garden while it is open. If the chosen bed goes, it asks for another, and places nothing until there is one. Closing it returns the focus to the row's button.
 - In a bed with cells, two plants overlap when their centers are closer than half of one's footprint plus half of the other's, and the cells both reach into are marked red. Where one's spacing reaches the other's footprint but the footprints are clear of each other, the cells they share are marked yellow. Two plants that are never in the ground together get no marks, and neither do hidden ones. Plants that are clear of each other can reach into the same cell, which is not marked, so a bed that "Place…" fills has no marks.
+- A plant added by hand, by dragging it from the palette, pasting it, or Alt-dragging a copy, goes to the nearest place inside the walls where its footprint is clear of the other plants'. It may be closer to them than their spacing, which is then marked yellow. While it is dragged from the palette it is shown where it will land. With no clear place left, it goes over what is there, and is marked red. In a "single", "grid", or "snap points" layout it takes the first slot that is left. No plant can be dropped on an exclusion zone, whether it is new or moved there. Moving a plant within a bed puts it in the cell under the pointer, clear or not.
 - "Plant out…" moves seedlings from their trays into a bed. It is in the tray view's right-hand panel, for the selected seedlings, in whichever trays they are, or for the whole current tray when none is selected, and on a row of the plan in the garden view whose crop has seedlings. It isn't there when there is nothing to move. While the plants layer is locked it is disabled, and the panel says why.
 - It opens the same dialog, which starts with every seedling that fits: "8 of 12 fit. The other 4 stay in the tray." A smaller number can be typed, and a larger one is cut as in "Place…". Those that go are the first by tray, in the garden's order, and then by cell. The bed it starts on is the selected one if that has room, or else the one with the most places planned for them, or else the first with room.
 - Seedlings first take the places of the bed's planned plants of the same sowing, which count as room, and then free ones, one crop at a time. A plant of the same cultivar is of the same sowing when both belong to the same plan entry, or neither to any. Each is planted today, with the seedling's cultivar, label, and link. A seedling with no link gives the plant one to the entry it belonged to, so planting it out never moves it to another sowing. A planned plant whose place is taken becomes that plant, and keeps its own link if the seedling has none and is in no entry. It stays where it is, but in a bed with a "grid", "single", or "snap points" layout it may shift when other plants are added with it, as every plant there does. Another sowing's planned plants are left alone.
