@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Garden } from '../../model/types';
+import { createPlanting, type Garden } from '../../model/types';
 import { plantingLayoutFor } from './plantingLayout';
 
 function makeGarden(): Garden {
@@ -152,6 +152,33 @@ describe('plantingLayoutFor', () => {
       expect(t.pose.y).toBeGreaterThanOrEqual(20);
       expect(t.pose.y).toBeLessThanOrEqual(24);
     }
+  });
+
+  it('offers the slot of a plant that is finished by the time the dragged one goes in', () => {
+    const at = { x: 12, y: 12 };
+    const targets = (plantedOn: string) => {
+      const garden = makeGarden();
+      const inPot = (id: string, dates: { plantedOn: string; outOn?: string }) => ({
+        ...createPlanting({ parentId: 'pot-1', cultivarId: 'peas', x: 2, y: 2 }),
+        id,
+        ...dates,
+      });
+      garden.plantings = [
+        inPot('peas', { plantedOn: '2027-03-23', outOn: '2027-06-08' }),
+        inPot('next', { plantedOn }),
+      ];
+      return plantingLayoutFor(() => garden, 'pot-1')!.getDropTargets(
+        { id: 'pot-1', bounds: { x: 10, y: 10, width: 4, height: 4 } },
+        [{ id: 'peas', pose: at }],
+        {
+          members: [
+            { id: 'next', originPose: at, pose: at, sourceContainerId: 'bed-1', probe: at },
+          ],
+        },
+      );
+    };
+    expect(targets('2027-06-08').map((t) => t.pose)).toEqual([at]);
+    expect(targets('2027-06-07')).toEqual([]);
   });
 
   // commitDrop emits a pose (transform) op ONLY — the kit's move action owns the

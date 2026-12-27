@@ -437,7 +437,7 @@ test('shows a crop from its card, and reaches its plants, by keyboard alone', as
   const shown = await selected(page);
   expect(shown).toHaveLength(2);
 
-  await tabTo(page, page.getByRole('button', { name: 'Mark as planted' }), 10);
+  await tabTo(page, page.getByRole('button', { name: 'Mark as planted' }), 14);
   expect(await selected(page)).toEqual(shown);
   await page.keyboard.press('Enter');
   expect(await contents(page)).toMatchObject({ planned: 4, planted: 2 });

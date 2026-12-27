@@ -15,25 +15,18 @@ ask before the next one, since pushing deploys the site. Step 3 is being built.
 
 **Next:** he approved the design on 2026-12-26 ("approved"), having been told the build would follow the plan straight away.
 Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`. Plan: `docs/superpowers/plans/2026-12-26-garden-on-a-date.md`.
-Built in one session, task by task, with a fresh reviewer at the end and no agent per task. Tasks 1 to 5 are done. **Start at
-task 6**, the date bar. `git log --oneline 0fb9642..` shows what has landed. The ledger is
+Built task by task, with a fresh reviewer at the end and no agent per task. Tasks 1 to 7 are done. **Start at task 8**, clashes and
+whose turn it is. `git log --oneline 0fb9642..` shows what has landed, none of it pushed. The ledger is
 `.superpowers/sdd/2026-12-26-garden-on-a-date/progress.md` (git-ignored, on this machine), with every ruling so far.
 
-**Don't push before task 6 is done.** The garden view already hides plants that are out of the ground for the season, and nothing
-on the page says so or shows another day yet. `useUiStore.getState().setGardenDate(day)` is all there is.
+**What task 8 builds on:** `pairsInOnePlace` in `src/model/bedSpace.ts` gives every two plants in a bed whose footprints overlap, and
+the clashes are those whose times (`groundView().times`) overlap too. `formatGroundTime` in
+`src/components/schedule/scheduleViewModel.ts` writes "May 4 – about Jun 8". The list goes in
+`src/components/sidebar/BedNotes.tsx`, above "12 plants from other seasons". `revealPlants` and `showPlants` bring hidden plants
+into sight and select them. A change to the garden clears the message on screen, so set a message after the change.
 
-**What tasks 6 to 8 build on:** `src/store/groundView.ts` says which plants are shown (`groundView()`, `useGroundView()`,
-`isShown`, `isAlone`, `changeDays`), and drops hidden plants from the selection. Found while reading the code for them, and not
-in the plan:
-
-- A change to the garden clears the message on screen, so set a message after the change it is about.
-- Undo and redo are `travel` in `gardenStore.ts`. A drag on the canvas commits through `applyOps` in `GardenHistoryBridge`.
-- `placementsByEntry` and `unplanned` in `planLinks.ts` still count plants gone before the plan's season (task 6).
-- Every place that treats all of a bed's plants as neighbors: `freeSlotsFor` and `placeFollowers` in
-  `src/canvas/adapters/plantingLayout.ts`, `freePositions` and `planOut` in `src/model/bedSpace.ts`, `rearrangePlantings` and
-  `addPlanting` in `gardenStore.ts`, `src/canvas/drag/gardenPaletteDrag.ts`, and the conflict marks in
-  `src/canvas/layers/plantingLayersWorld.ts` (task 7).
-- The date bar goes in the canvas column of `src/components/App.tsx`, in the garden view only.
+**Task 9 still owes:** the rest of the browser tests, the whole browser suite again (53 passed after task 7), the build, the fresh
+review of `0fb9642..` with the ledger's rulings, `docs/TODO.md`, and then asking him about the push.
 
 **Task 2, the harvest numbers,** is entered. All 837 quotes in the `evidence-*.md` files beside the ledger were checked by script
 against the live pages: 766 match, none disagrees, and 71 couldn't be checked, because their pages refused or failed (Clemson,
@@ -65,8 +58,16 @@ Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
 - The message after marking several crops finished gives only a count.
 
 - "Mark all as planted" leaves out plants that are hidden, but a bed's "Next" and its full schedule still cover them.
+- The message for a plant the date hides reads "1 placed: Peas. It comes out about Jun 8, so it isn't shown on Jul 10."
+- Undoing a change to a bed leaves the date alone, though hidden plants come back with it.
+- "Plant out…" moves off a planned place where another crop stands, but stays where the gardener had planned the overlap with a crop
+  that isn't planted yet.
+- The red and yellow marks now follow a plant as it is moved, which they did only for one from the palette. A copy dragged with Alt
+  still has none.
+- A click where one crop follows another picks the later one, which is drawn on top.
 
-**Working on it:** `sh .superpowers/sdd/2026-12-26-garden-on-a-date/fleet.sh "<what it checks>"` runs the types, lint, and whole
+**Working on it:** `zsh .superpowers/sdd/2026-12-26-garden-on-a-date/look.sh "<what it checks>" [spec]` runs browser tests on the fleet and
+brings back `look/*.png`. `sh .superpowers/sdd/2026-12-26-garden-on-a-date/fleet.sh "<what it checks>"` runs the types, lint, and whole
 suite side by side on the fleet, and prints what failed. Its logs are in `logs/` beside it.
 
 **Decided on 2026-12-26 for step 2,** ticking off orders and hardening off, and told to him. The rules are in

@@ -1,5 +1,6 @@
 import type { Op } from '@weasel-js/core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createPlanting, createStructure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { createGardenSceneAdapter } from './gardenScene';
 
@@ -200,6 +201,28 @@ describe('gardenSceneAdapter', () => {
     const stack = a.hitAll(px, py).map((n) => n.id);
     expect(stack[0]).toBe(planting.id);
     expect(stack).toContain(bed.id);
+  });
+
+  it('hits the plant drawn on top first, where one takes the place of another', () => {
+    const year = new Date().getFullYear();
+    const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+    const plant = (plantedOn: string, outOn: string) => ({
+      ...createPlanting({ parentId: bed.id, cultivarId: 'tomato', x: 2, y: 2 }),
+      plantedOn: `${year}-${plantedOn}`,
+      outOn: `${year}-${outOn}`,
+    });
+    const [first, next, last] = [
+      plant('03-01', '05-01'),
+      plant('05-01', '07-01'),
+      plant('07-01', '09-01'),
+    ];
+    useGardenStore
+      .getState()
+      .loadGarden({ ...blankGarden(), structures: [bed], plantings: [next, first, last] });
+    const hits = createGardenSceneAdapter()
+      .hitAll(2, 2)
+      .map((n) => n.id);
+    expect(hits).toEqual([last.id, next.id, first.id, bed.id]);
   });
 
   it('getBounds returns world AABB for each kind', () => {

@@ -9,9 +9,11 @@
  * clear of each other can share a cell there. A separate overlay derives
  * footprint conflicts (cells shared by two plants whose footprints overlap) and
  * spacing conflicts (cells of a plant that another's spacing radius reaches).
- * Sharing a cell alone is neither.
+ * Sharing a cell alone is neither. Plants compete only while both are in the
+ * ground, so callers leave out the others or say when each one is there.
  */
 import { getCultivar } from './cultivars';
+import { ALWAYS, type GroundTime, overlaps } from './groundTime';
 import type { ParentBounds } from './layout';
 import type { Planting } from './types';
 
@@ -157,11 +159,14 @@ export function resolveFootprint(
   };
 }
 
+/** A plant with no time is always in the ground. */
+export type OccupancyPlant = PlantFootprint & { time?: GroundTime };
+
 export interface OccupancyInputs {
   bounds: ParentBounds;
   cellSizeFt: number;
   /** Plantings in WORLD coords (already offset by the parent's origin). */
-  plantings: PlantFootprint[];
+  plantings: OccupancyPlant[];
 }
 
 export interface OccupancyResult {
@@ -183,6 +188,7 @@ export interface OccupancyResult {
  *     and those footprints overlap.
  *   - A cell is `spacingConflict` if one plant's spacing and another's footprint
  *     both touch it, and those overlap, but it's not already in footprintConflict.
+ *   - Two plants that are never in the ground together conflict in neither way.
  */
 export function computeOccupancy(input: OccupancyInputs): OccupancyResult {
   const validCells = validCellsForContainer(input.bounds, input.cellSizeFt);
@@ -205,7 +211,7 @@ export function computeOccupancy(input: OccupancyInputs): OccupancyResult {
   // Plants clear of each other can still reach into the same cell, so the distance decides.
   for (const [i, a] of input.plantings.entries()) {
     for (const [j, b] of input.plantings.entries()) {
-      if (i === j) continue;
+      if (i === j || !overlaps(a.time ?? ALWAYS, b.time ?? ALWAYS)) continue;
       const apart = Math.hypot(a.x - b.x, a.y - b.y) + TOLERANCE_FT;
       const overlap = apart < a.rFootprint + b.rFootprint;
       if (!overlap && apart >= a.rSpacing + b.rFootprint) continue;

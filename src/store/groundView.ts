@@ -1,5 +1,8 @@
 import type { GroundTime } from '../model/groundTime';
 import { type GroundView, groundViewOf } from './gardenGround';
+
+export type { GroundView };
+
 import { useGardenStore } from './gardenStore';
 import { useCurrentPlan, usePlanStore } from './planStore';
 import { useUiStore } from './uiStore';

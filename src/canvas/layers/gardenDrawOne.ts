@@ -5,6 +5,7 @@ import type { Planting, Structure, Zone } from '../../model/types';
 import { FILL_COLORS } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { groundView } from '../../store/groundView';
+import { plantingWorldPose } from '../../utils/plantingPose';
 import type {
   PlantingNode,
   SceneNode,
@@ -14,6 +15,7 @@ import type {
 } from '../adapters/gardenScene';
 import { type PatternId, paintFor } from '../patterns';
 import { plantDrawCommands } from '../plantRenderers';
+import { plantStack } from '../plantStacking';
 import { circlePolygon, type DrawCommand, ellipsePolygon } from '../util/weaselLocal';
 import type { GetUi } from './worldLayerData';
 
@@ -324,20 +326,15 @@ function plantGlyphAt(
   return plantDrawCommands(cultivarId, wx, wy, radius, color, iconBgColor);
 }
 
-function drawPlanting(
-  node: PlantingNode,
-  pose: ScenePose,
+/** One plant with its middle at a world position. */
+function drawPlant(
+  p: Planting,
+  { x: wx, y: wy }: ScenePose,
   view: View,
-  getUi: GetUi,
+  ui: ReturnType<GetUi>,
+  isFaded: boolean,
 ): DrawCommand[] {
-  const p: Planting = node.data;
-  const ui = getUi();
-  const wx = pose.x;
-  const wy = pose.y;
-  if (!groundView().isShown(p.id)) return [];
   const { parent, isAlone } = resolvePlantingParent(p);
-
-  const out: DrawCommand[] = [];
 
   // ---- planting-icons (one glyph) ----
   // When the parent can't be resolved, fall back to the cultivar footprint so a
@@ -346,7 +343,8 @@ function drawPlanting(
     ? plantingRadius(p, parent, isAlone, ui.plantIconScale)
     : ((getCultivar(p.cultivarId)?.footprintFt ?? 0.5) / 2) * ui.plantIconScale;
   const radius = Math.max(px(view, 3), baseRadius);
-  out.push(...plantGlyphAt(p.cultivarId, wx, wy, radius, ui.showFootprintCircles));
+  const glyph = plantGlyphAt(p.cultivarId, wx, wy, radius, ui.showFootprintCircles);
+  const out: DrawCommand[] = isFaded ? [{ kind: 'group', alpha: 0.5, children: glyph }] : glyph;
 
   // ---- planting-highlights ----
   const opacity = ui.getHighlight(p.id);
@@ -365,6 +363,26 @@ function drawPlanting(
   }
 
   return out;
+}
+
+/**
+ * What is drawn in a plant's turn: itself, and any plant that takes its place later on, over it and half
+ * transparent, unless that is selected.
+ */
+function drawPlanting(
+  node: PlantingNode,
+  pose: ScenePose,
+  view: View,
+  getUi: GetUi,
+): DrawCommand[] {
+  if (!groundView().isShown(node.id)) return [];
+  const ui = getUi();
+  const { garden } = useGardenStore.getState();
+  const { depthOf, inTurnOf } = plantStack();
+  return inTurnOf(node.data).flatMap((p) => {
+    const at = p.id === node.id ? pose : plantingWorldPose(garden, p);
+    return drawPlant(p, at, view, ui, depthOf(p.id) > 0 && !ui.selectedIds.includes(p.id));
+  });
 }
 
 /**

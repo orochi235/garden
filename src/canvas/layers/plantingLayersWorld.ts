@@ -1,12 +1,15 @@
 import { type Dims, PathBuilder, type RenderLayer, rectPath, type View } from '@weasel-js/core';
 import { measureTextBounds } from '@weasel-js/text';
-import { computeOccupancy, resolveFootprint } from '../../model/cellOccupancy';
+import { computeOccupancy, type OccupancyPlant, resolveFootprint } from '../../model/cellOccupancy';
 import { computeContainerOverlay } from '../../model/containerOverlay';
 import { getCultivar } from '../../model/cultivars';
+import type { GroundTime } from '../../model/groundTime';
 import { getSpecies } from '../../model/species';
 import type { Planting, Structure, Zone } from '../../model/types';
 import { getPlantableBounds } from '../../model/types';
+import { groundView } from '../../store/groundView';
 import { plantingWorldPose } from '../../utils/plantingPose';
+import { plantDrawCommands } from '../plantRenderers';
 import { circlePolygon, type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';
 import type { GetUi, LayerDescriptor } from './worldLayerData';
 import { descriptorById } from './worldLayerData';
@@ -60,7 +63,6 @@ function rectsOverlap(a: RenderedRect, b: RenderedRect): boolean {
 
 interface ParentLookup {
   parentMap: Map<string, PlantingParent>;
-  childCount: Map<string, number>;
   plantingsByParent: Map<string, Planting[]>;
 }
 
@@ -75,26 +77,23 @@ function buildParentLookup(
     if (s.container) parentMap.set(s.id, s as PlantingParent);
   }
 
-  const childCount = new Map<string, number>();
   const plantingsByParent = new Map<string, Planting[]>();
   for (const p of plantings) {
-    childCount.set(p.parentId, (childCount.get(p.parentId) ?? 0) + 1);
     const group = plantingsByParent.get(p.parentId) ?? [];
     group.push(p);
     plantingsByParent.set(p.parentId, group);
   }
-  return { parentMap, childCount, plantingsByParent };
+  return { parentMap, plantingsByParent };
 }
 
-function plantingRadius(
-  p: Planting,
-  parent: PlantingParent,
-  childCount: Map<string, number>,
-  plantIconScale: number,
-): number {
+/** Whether a plant is drawn as large as its bed: one laid out for a single plant, that it has to itself. */
+const fillsItsBed = (p: Planting, parent: PlantingParent) =>
+  parent.layout?.type === 'single' && groundView().isAlone(p);
+
+function plantingRadius(p: Planting, parent: PlantingParent, plantIconScale: number): number {
   const cultivar = getCultivar(p.cultivarId);
   const footprint = cultivar?.footprintFt ?? 0.5;
-  const isSingleFill = parent.layout?.type === 'single' && childCount.get(p.parentId) === 1;
+  const isSingleFill = fillsItsBed(p, parent);
   return isSingleFill
     ? (Math.min(parent.width, parent.length) / 2) * plantIconScale
     : (footprint / 2) * plantIconScale;
@@ -190,41 +189,78 @@ export function createPlantingLayers(
         const structures = getStructures();
         const { parentMap, plantingsByParent } = buildParentLookup(plantings, zones, structures);
 
-        const ghost = ui.dragPlantingGhost ?? null;
+        const { times, hidden } = groundView();
+        const draggedPlants = ui.getDraggedPlants?.() ?? [];
+        const dragging = new Set(draggedPlants.map((p) => p.id));
 
         const children: DrawCommand[] = [];
-        // Include any container that hosts plantings, OR the parent of an
-        // in-flight palette-drop ghost (so its conflicts show up even when
-        // the container has no real plantings yet).
-        const parentIds = new Set<string>(plantingsByParent.keys());
-        if (ghost) parentIds.add(ghost.parentId);
+        // Include any container that hosts plantings, OR one that a plant is
+        // being dragged over (so its conflicts show up even when the container
+        // has no real plantings yet).
+        const parentIds = new Set([
+          ...plantingsByParent.keys(),
+          ...draggedPlants.map((p) => p.parentId),
+        ]);
 
         for (const parentId of parentIds) {
           const parent = parentMap.get(parentId);
           if (parent?.layout?.type !== 'cell-grid') continue;
           const bounds = getPlantableBounds(parent);
           const cellSize = parent.layout.cellSizeFt;
+          const footprintOf = (
+            p: Pick<Planting, 'cultivarId' | 'x' | 'y'>,
+            time?: GroundTime,
+          ): OccupancyPlant[] => {
+            const footprint = resolveFootprint(p, parent.x, parent.y);
+            return footprint ? [{ ...footprint, time }] : [];
+          };
+          const conflictsOf = (competing: OccupancyPlant[]) =>
+            computeOccupancy({ bounds, cellSizeFt: cellSize, plantings: competing });
+
           const group = plantingsByParent.get(parentId) ?? [];
-          const footprints = group
-            .map((p) =>
-              resolveFootprint({ cultivarId: p.cultivarId, x: p.x, y: p.y }, parent.x, parent.y),
-            )
-            .filter((f): f is NonNullable<typeof f> => f !== null);
-          if (ghost && ghost.parentId === parentId) {
-            const ghostFp = resolveFootprint(
-              { cultivarId: ghost.cultivarId, x: ghost.x, y: ghost.y },
-              parent.x,
-              parent.y,
-            );
-            if (ghostFp) footprints.push(ghostFp);
+          const dragged = draggedPlants
+            .filter((p) => p.parentId === parentId)
+            .flatMap((p) => footprintOf(p, p.time));
+          const { validCells, footprintConflict, spacingConflict } = conflictsOf([
+            ...group
+              .filter((p) => !dragging.has(p.id))
+              .flatMap((p) => footprintOf(p, times.get(p.id))),
+            ...dragged,
+          ]);
+          // Plants out of sight count only against what is dragged, and are shown where they do.
+          const faint: DrawCommand[] = [];
+          for (const p of dragged.length > 0 ? hidden : []) {
+            if (p.parentId !== parentId || dragging.has(p.id)) continue;
+            const [footprint] = footprintOf(p, times.get(p.id));
+            if (!footprint) continue;
+            let isInTheWay = false;
+            for (const d of dragged) {
+              const reach = d.rSpacing + footprint.rSpacing;
+              if (Math.hypot(d.x - footprint.x, d.y - footprint.y) > reach) continue;
+              const conflicts = conflictsOf([d, footprint]);
+              for (const k of conflicts.footprintConflict) footprintConflict.add(k);
+              for (const k of conflicts.spacingConflict) spacingConflict.add(k);
+              isInTheWay ||= conflicts.footprintConflict.size + conflicts.spacingConflict.size > 0;
+            }
+            if (isInTheWay) {
+              const radius = plantingRadius(p, parent, ui.plantIconScale);
+              const { color = '#4A7C59', iconBgColor } = getCultivar(p.cultivarId) ?? {};
+              faint.push({
+                kind: 'group',
+                alpha: 0.35,
+                children: plantDrawCommands(
+                  p.cultivarId,
+                  footprint.x,
+                  footprint.y,
+                  radius,
+                  color,
+                  ui.showFootprintCircles ? iconBgColor : 'transparent',
+                ),
+              });
+            }
           }
-          const { validCells, footprintConflict, spacingConflict } = computeOccupancy({
-            bounds,
-            cellSizeFt: cellSize,
-            plantings: footprints,
-          });
-          if (footprintConflict.size === 0 && spacingConflict.size === 0) continue;
           const cellByKey = new Map(validCells.map((c) => [`${c.col},${c.row}`, c]));
+          children.push(...faint);
           // Yellow first, red on top so overlapping cells appear red.
           for (const k of spacingConflict) {
             const c = cellByKey.get(k);
@@ -257,11 +293,7 @@ export function createPlantingLayers(
         const plantings = getPlantings();
         const zones = getZones();
         const structures = getStructures();
-        const { parentMap, childCount, plantingsByParent } = buildParentLookup(
-          plantings,
-          zones,
-          structures,
-        );
+        const { parentMap, plantingsByParent } = buildParentLookup(plantings, zones, structures);
 
         const children: DrawCommand[] = [];
         for (const [parentId, group] of plantingsByParent) {
@@ -271,9 +303,7 @@ export function createPlantingLayers(
           for (const p of group) {
             const cultivar = getCultivar(p.cultivarId);
             const spacing = cultivar?.spacingFt ?? 0.5;
-            const isSingleFill =
-              parent.layout?.type === 'single' && childCount.get(p.parentId) === 1;
-            if (isSingleFill) continue;
+            if (fillsItsBed(p, parent)) continue;
             const { x: wx, y: wy } = plantingWorldPose({ structures, zones }, p);
             const spacingHalf = (spacing / 2) * data.plantIconScale;
 
@@ -305,11 +335,7 @@ export function createPlantingLayers(
         const plantings = getPlantings();
         const zones = getZones();
         const structures = getStructures();
-        const { parentMap, childCount, plantingsByParent } = buildParentLookup(
-          plantings,
-          zones,
-          structures,
-        );
+        const { parentMap, plantingsByParent } = buildParentLookup(plantings, zones, structures);
 
         const fontPx = 9 / Math.max(0.0001, view.scale.x);
         const children: DrawCommand[] = [];
@@ -321,9 +347,7 @@ export function createPlantingLayers(
             if (!cultivar) continue;
             const footprint = cultivar.footprintFt ?? 0.5;
             const spacing = cultivar.spacingFt ?? 0.5;
-            const isSingleFill =
-              parent.layout?.type === 'single' && childCount.get(p.parentId) === 1;
-            if (isSingleFill) continue;
+            if (fillsItsBed(p, parent)) continue;
             const { x: wx, y: wy } = plantingWorldPose({ structures, zones }, p);
             const radius = Math.max(px(view, 3), (footprint / 2) * data.plantIconScale);
             const labelX = wx + radius + px(view, 3);
@@ -362,11 +386,7 @@ export function createPlantingLayers(
         const plantings = getPlantings();
         const zones = getZones();
         const structures = getStructures();
-        const { parentMap, childCount, plantingsByParent } = buildParentLookup(
-          plantings,
-          zones,
-          structures,
-        );
+        const { parentMap, plantingsByParent } = buildParentLookup(plantings, zones, structures);
 
         const fontPx = data.labelFontSize / Math.max(0.0001, view.scale.x);
 
@@ -380,10 +400,7 @@ export function createPlantingLayers(
             const cultivar = getCultivar(p.cultivarId);
             if (!cultivar) continue;
             const { x: wx, y: wy } = plantingWorldPose({ structures, zones }, p);
-            const radius = Math.max(
-              px(view, 3),
-              plantingRadius(p, parent, childCount, data.plantIconScale),
-            );
+            const radius = Math.max(px(view, 3), plantingRadius(p, parent, data.plantIconScale));
             const isSelected = data.selectedIds.includes(p.id);
             const showThis =
               data.labelMode === 'all' ||

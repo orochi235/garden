@@ -10,16 +10,26 @@ interface Plant {
   y: number;
 }
 
+interface Bed {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+}
+
 interface Stores {
   __gardenStore: {
     getState(): {
-      garden: { structures: { id: string; label: string }[]; plantings: Plant[] };
+      garden: { structures: Bed[]; plantings: Plant[] };
       loadGarden(garden: object): void;
       setCollection(collection: { id: string }[]): void;
     };
   };
   __uiStore: {
     getState(): {
+      gardenZoom: number;
+      gardenPanX: number;
+      gardenPanY: number;
       gardenDate: string | null;
       selectedIds: string[];
       setSelection(ids: string[]): void;
@@ -117,4 +127,51 @@ test('selects only what the date shows', async ({ page }) => {
   expect(await selected(page)).toEqual(['tomato']);
   await page.getByRole('button', { name: 'Whole season' }).click();
   expect(await date(page)).toBeNull();
+});
+
+/** Where a plant in the garden is on the page. */
+const placeOf = (page: Page, id: string) =>
+  page.evaluate((plantId) => {
+    const { __gardenStore, __uiStore } = window as unknown as Stores;
+    const { structures, plantings } = __gardenStore.getState().garden;
+    const plant = plantings.find((p) => p.id === plantId);
+    const bed = structures.find((s) => s.id === plant?.parentId);
+    const canvas = document.querySelector('[data-canvas-container] canvas');
+    if (!plant || !bed || !canvas) throw new Error(`No plant ${plantId} on the canvas.`);
+    const { gardenZoom: zoom, gardenPanX, gardenPanY } = __uiStore.getState();
+    const { left, top } = canvas.getBoundingClientRect();
+    return {
+      x: left + (bed.x + plant.x) * zoom + gardenPanX,
+      y: top + (bed.y + plant.y) * zoom + gardenPanY,
+    };
+  }, id);
+
+test('puts tomatoes where peas are done by then, and clicks what is drawn on top', async ({
+  page,
+}) => {
+  await open(page);
+  await page.getByRole('button', { name: 'On a date' }).click();
+  await page.getByLabel('Date shown').fill('2027-07-10');
+  await page.getByLabel('Date shown').press('Enter');
+  const [from, to] = [await placeOf(page, 'tomato'), await placeOf(page, 'peas')];
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const part of [0.25, 0.5, 0.75, 1]) {
+    await page.mouse.move(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part);
+  }
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.abs((await placeOf(page, 'tomato')).x - to.x))
+    .toBeLessThan(from.x - to.x > 40 ? 20 : 10);
+
+  // Both are in one place now, with the tomato on top.
+  await page.getByRole('button', { name: 'Whole season' }).click();
+  await page.keyboard.press('Escape');
+  await page.mouse.click(to.x, to.y);
+  await expect.poll(() => selected(page)).toEqual(['tomato']);
+  await page.keyboard.down('Alt');
+  await page.mouse.click(to.x, to.y);
+  await page.mouse.click(to.x, to.y);
+  await page.keyboard.up('Alt');
+  await expect.poll(() => selected(page)).toEqual(['peas']);
 });

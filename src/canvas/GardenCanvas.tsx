@@ -32,6 +32,7 @@ import { plantingLayoutFor } from './adapters/plantingLayout';
 import { isDebugEnabled } from './debug';
 import { createDragPreviewLayer } from './drag/dragPreviewLayer';
 import { createGardenPaletteDrag } from './drag/gardenPaletteDrag';
+import { draggedPlants } from './draggedPlants';
 import type { WorldRect } from './hitTest';
 import { createStructureClashLayer } from './layers/clashLayer';
 import { createDebugLayers } from './layers/debugLayers';
@@ -383,38 +384,6 @@ function GardenCanvasInner() {
     // highlight store already keys flashes/hovers by id; we just pass the
     // reader through so each layer can pulse independently.
     const getHighlight = (id: string) => useHighlightStore.getState().computeOpacity(id);
-    // Surface the palette-drop drag putative so the conflict overlay can
-    // include the ghost in its occupancy compute (red/yellow before commit).
-    let dragPlantingGhost: { parentId: string; cultivarId: string; x: number; y: number } | null =
-      null;
-    if (u.dragPreview && u.dragPreview.kind === 'garden-palette-plant') {
-      const put = u.dragPreview.putative as {
-        parentId?: string;
-        cultivarId?: string;
-        x?: number;
-        y?: number;
-      };
-      if (
-        put?.parentId &&
-        put.cultivarId &&
-        typeof put.x === 'number' &&
-        typeof put.y === 'number'
-      ) {
-        // putative.{x,y} are WORLD coords; the conflict overlay's resolveFootprint
-        // expects parent-LOCAL plus parent.x/y as origin, so convert back here.
-        const parent =
-          useGardenStore.getState().garden.structures.find((s) => s.id === put.parentId) ??
-          useGardenStore.getState().garden.zones.find((z) => z.id === put.parentId);
-        if (parent) {
-          dragPlantingGhost = {
-            parentId: put.parentId,
-            cultivarId: put.cultivarId,
-            x: put.x - parent.x,
-            y: put.y - parent.y,
-          };
-        }
-      }
-    }
     return {
       selectedIds: u.selectedIds,
       labelMode: u.labelMode,
@@ -424,7 +393,7 @@ function GardenCanvasInner() {
       getHighlight,
       debugOverlappingLabels: u.debugOverlappingLabels,
       dragClashIds: u.dragClashIds,
-      dragPlantingGhost,
+      getDraggedPlants: draggedPlants,
     };
   }, []);
 

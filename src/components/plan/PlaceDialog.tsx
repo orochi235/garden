@@ -3,6 +3,7 @@ import { type FormEvent, type RefObject, useEffect, useId, useMemo, useRef, useS
 import { notShown, placing, sentence } from '../../actions/view/noteHidden';
 import { freePositions, planOut, plantableParents } from '../../model/bedSpace';
 import { findCultivar } from '../../model/collection';
+import { groundTimes, timeFor } from '../../model/groundTime';
 import { emptyCellCount } from '../../model/nursery';
 import { placeLabels } from '../../model/placeLabels';
 import { placementsByEntry } from '../../model/placements';
@@ -14,6 +15,7 @@ import { useCurrentPlan } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { Modal, modalStyles } from '../modal/Modal';
 import { todayIso } from '../schedule/calendar/calendarLayout';
+import { formatGroundTime } from '../schedule/scheduleViewModel';
 import { usePlantsName } from '../sidebar/PlantPlan';
 import { sowingNames } from './jobText';
 import styles from './PlaceDialog.module.css';
@@ -74,14 +76,19 @@ function placesFor(request: PlaceRequest, garden: Garden, plan: Plan | null): Pl
       planned: 0,
     }));
   }
+  const today = todayIso();
+  const { plantings, collection } = garden;
+  const times = groundTimes(garden, plan, today);
   return plantableParents(garden).map((parent) => {
     const place = placeOf(parent);
     if (request.kind === 'plant-out') {
-      const moves = planOut(garden, request.seedlingIds, parent.id, plan);
+      const moves = planOut(garden, request.seedlingIds, parent.id, plan, today);
       return { ...place, room: moves.length, planned: moves.filter((m) => m.replaces).length };
     }
-    const { cultivarId } = request;
-    const free = freePositions(parent, garden.plantings, cultivarId, Number.POSITIVE_INFINITY);
+    const free = freePositions(parent, plantings, request.cultivarId, Number.POSITIVE_INFINITY, {
+      of: times,
+      own: timeFor(request, plan, today, collection),
+    });
     return { ...place, room: free.length, planned: 0 };
   });
 }
@@ -94,7 +101,7 @@ function carryOut(request: PlaceRequest, place: Place, count: number, plan: Plan
     return placing(() => placeOrSow(place.id, request.cultivarId, count, request.planEntryId));
   }
   // Those that have a place, which needn't be the first so many asked for.
-  const moving = planOut(garden, request.seedlingIds, place.id, plan)
+  const moving = planOut(garden, request.seedlingIds, place.id, plan, todayIso())
     .slice(0, count)
     .map((m) => m.seedlingId);
   const plantIds = plantOut(moving, place.id, plan, todayIso());
@@ -178,6 +185,9 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
   const seedlingsName = usePlantsName(seedlings);
   const crop = cropOf(request, seedlings, plan);
   const sowing = useSowingName(crop);
+  const inGround =
+    request.kind === 'place' &&
+    formatGroundTime(timeFor(request, plan, todayIso(), garden.collection), plan?.year);
   const usualCount = useUsualCount(request.kind, crop?.planEntryId);
   const isMove = request.kind === 'plant-out';
   const total = seedlings.length;
@@ -277,6 +287,7 @@ export function PlaceDialog({ request, onClose }: { request: PlaceRequest; onClo
     >
       <form id={formId} className={styles.form} noValidate onSubmit={submit}>
         {sowing && <p className={styles.sowing}>{sowing}</p>}
+        {inGround && <p className={styles.sowing}>In the ground {inGround}</p>}
         {hasPlaces ? (
           <>
             <label className={styles.field}>

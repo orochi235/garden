@@ -1,6 +1,7 @@
 import { placing } from '../../actions/view/noteHidden';
 import type { PaletteEntry } from '../../components/palette/paletteData';
 import { getCultivar } from '../../model/cultivars';
+import { plantsDuring, timeOfNew } from '../../store/gardenGround';
 import { useGardenStore } from '../../store/gardenStore';
 import { linkFor } from '../../store/planTargets';
 import { getPlantingPosition } from '../../utils/planting';
@@ -94,9 +95,14 @@ export function createGardenPaletteDrag(opts: {
       const parent = container ?? zone;
       if (!parent) return null;
       const cellSize = garden.gridCellSizeFt;
+      const { cultivarId, planEntryId } = input;
+      const plant = {
+        cultivarId,
+        planEntryId: linkFor(cultivarId, { inTray: false, planEntryId }),
+      };
       const pos = getPlantingPosition(
         parent,
-        garden.plantings.filter((p) => p.parentId === parent.id),
+        plantsDuring(garden, timeOfNew(garden, plant)).filter((p) => p.parentId === parent.id),
         worldX,
         worldY,
         cellSize,

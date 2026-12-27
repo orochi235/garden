@@ -159,6 +159,18 @@ describe('computeOccupancy', () => {
       expect(red).toBeLessThan(occupied);
     });
 
+    it('marks nothing between plants that are never in the ground together', () => {
+      const at = (from: string, to: string | null) => ({
+        ...plant(1, 1, 1, 2),
+        time: { from, to, estimated: false },
+      });
+      const peas = at('2027-03-23', '2027-06-08');
+      expect(marks(peas, at('2027-06-08', null))).toMatchObject({ red: 0, yellow: 0 });
+      expect(marks(peas, at('2027-06-07', null)).red).toBeGreaterThan(0);
+      // One with no time is always there.
+      expect(marks(peas, plant(1, 1, 1, 2)).red).toBeGreaterThan(0);
+    });
+
     it('marks it yellow when only the spacing reaches the other plant', () => {
       const { red, yellow } = marks(plant(0.95, 1.25, 0.6, 1), plant(1.55, 1.25, 0.6));
       expect(red).toBe(0);

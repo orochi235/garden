@@ -10,6 +10,7 @@ import {
   worldToLocalForParent,
 } from '../../utils/plantingPose';
 import { type HitResult, hitTestArea, hitTestStack, type WorldRect } from '../hitTest';
+import { plantStack } from '../plantStacking';
 import { plantingLayoutFor } from './plantingLayout';
 
 export interface ScenePose {
@@ -204,7 +205,9 @@ export function createGardenSceneAdapter(): Required<Omit<GardenSceneAdapter, Op
         isAlone,
       );
       const out: SceneNode[] = [];
-      for (const r of results) {
+      // A plant that takes another's place is drawn over it, so it is clicked first.
+      const { depthOf } = plantStack();
+      for (const r of results.sort((a, b) => depthOf(b.id) - depthOf(a.id))) {
         const node = findNode(r.id);
         if (node) out.push(node);
       }

@@ -18,9 +18,11 @@ import type {
 } from '@weasel-js/core';
 import * as ops from '@weasel-js/core/ops';
 import { getCultivar } from '../../model/cultivars';
+import { ALWAYS, overlaps } from '../../model/groundTime';
 import { getGridCells, getSlots, type Layout } from '../../model/layout';
 import type { Garden, Structure, Zone } from '../../model/types';
 import { getPlantableBounds } from '../../model/types';
+import { groundViewOf } from '../../store/gardenGround';
 import type { PlantingPose } from './plantingMove';
 
 type Container = (Structure | Zone) & { layout: Layout | null };
@@ -80,7 +82,8 @@ function toTarget(p: Point): DropTarget<PlantingPose> {
 
 /**
  * Every point in `c` where the planting `draggedId` could land, given the
- * `residents` already there (any entry for `draggedId` itself is ignored).
+ * `residents` already there (any entry for `draggedId` itself is ignored, and
+ * so is one that is never in the ground with it).
  */
 function freeSlotsFor(
   garden: Garden,
@@ -89,6 +92,11 @@ function freeSlotsFor(
   draggedId: string,
 ): Point[] {
   const bounds = getPlantableBounds(c);
+  const { times } = groundViewOf(garden);
+  const timeOf = (id: string) => times.get(id) ?? ALWAYS;
+  const others = residents.filter(
+    ({ id }) => id !== draggedId && overlaps(timeOf(id), timeOf(draggedId)),
+  );
 
   // cell-grid: every valid cell is a drop target; nearestSlotSnap picks
   // the one under the cursor. We don't filter out occupied cells — the
@@ -100,9 +108,7 @@ function freeSlotsFor(
 
   if (c.layout.type !== 'grid') {
     const pts = getSlots(c.layout, bounds);
-    const occupied = new Set(
-      residents.filter((ch) => ch.id !== draggedId).map((ch) => `${ch.pose.x},${ch.pose.y}`),
-    );
+    const occupied = new Set(others.map((ch) => `${ch.pose.x},${ch.pose.y}`));
     return pts.filter((p) => !occupied.has(`${p.x},${p.y}`));
   }
 
@@ -112,8 +118,7 @@ function freeSlotsFor(
   const halfCell = c.layout.cellSizeFt / 2;
 
   const occupiedKeys = new Set<string>();
-  for (const child of residents) {
-    if (child.id === draggedId) continue;
+  for (const child of others) {
     const planting = garden.plantings.find((p) => p.id === child.id);
     const cultivar = planting ? getCultivar(planting.cultivarId) : null;
     const r = cultivar ? cultivar.footprintFt / 2 : halfCell;

@@ -7,6 +7,7 @@ import { createPlanting, createStructure, createZone, type Structure } from '../
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
+import { withKnownEndings } from '../../testing/knownEndings';
 import { isModalOpen } from '../modal/Modal';
 import { PlaceDialog, type PlaceRequest } from './PlaceDialog';
 import { PlanSection } from './PlanSection';
@@ -266,6 +267,39 @@ describe('placing', () => {
   });
 });
 
+describe('when the crop is in the ground', () => {
+  withKnownEndings();
+  const PEAS: PlanEntry = { id: 'p', cultivarId: 'peas', cropId: 'peas' };
+  const inGround = () => screen.queryByText(/^In the ground/)?.textContent;
+
+  it('says so, and counts what fits then', () => {
+    setPlan([PEAS, TOMATO, LATE_TOMATO]);
+    const pot = makePot('Pot');
+    const peas = createPlanting({ parentId: pot.id, cultivarId: 'peas', x: 1, y: 1 });
+    load({ beds: [pot], taken: [peas] });
+    show({ planEntryId: 't' });
+    expect(inGround()).toBe('In the ground May 4 – about Oct 14');
+    expect(options()).toContain('Pot (no room), disabled');
+    cleanup();
+    // The peas come out about Jun 8.
+    show({ planEntryId: 't2' });
+    expect(inGround()).toBe('In the ground Jun 15 – about Oct 14');
+    expect(options()).toEqual(['Pot (1 fits)']);
+  });
+
+  it('says only when it goes in where nothing ends it, and nothing without a plan', () => {
+    load({ beds: [makePot('Pot')] });
+    show();
+    expect(inGround()).toBeUndefined();
+    cleanup();
+    setPlan([
+      { ...TOMATO, id: 'k', cultivarId: 'kale', cropId: 'kale', outdoorDate: '2027-04-01' },
+    ]);
+    showRequest({ kind: 'place', cultivarId: 'kale', planEntryId: 'k' });
+    expect(inGround()).toBe('In the ground from Apr 1');
+  });
+});
+
 describe('the number it starts with', () => {
   it('is four, or what fits', async () => {
     load({ beds: [makePot('Pot')], trays: [makeTray('Tray 1')] });
@@ -481,6 +515,22 @@ describe('planting out', () => {
     expect(chosen()).toBe('Pot (1 fits)');
     // Which of the two sowings these are.
     expect(screen.getByText(/^Transplant outdoors/).textContent).not.toContain('Jun 15');
+  });
+
+  it('counts a planned place only once what stands there is out', () => {
+    setPlan([TOMATO]);
+    const pots = [makePot('Clear'), makePot('Taken')];
+    const [clear, taken] = pots;
+    const { tray, sown, ids } = sownTray('Tray 1', tomatoes(2), 't');
+    const basil = createPlanting({ parentId: taken.id, cultivarId: 'basil', x: 1, y: 1 });
+    load({
+      beds: pots,
+      taken: [inside(clear, 't'), { ...basil, plantedOn: '2026-12-01' }, inside(taken, 't')],
+      trays: [tray],
+      sown,
+    });
+    showOut(ids);
+    expect(options()).toEqual(['Clear (1 of 2 fits)', 'Taken (no room), disabled']);
   });
 
   it('starts on the selected bed before one with places planned', () => {

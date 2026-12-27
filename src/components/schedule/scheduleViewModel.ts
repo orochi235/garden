@@ -1,4 +1,5 @@
 import type { ResolvedAction } from '@eric/planner';
+import type { GroundTime } from '../../model/groundTime';
 import type { Stage } from '../../model/planLinks';
 import { barSpan } from './calendar/calendarLayout';
 
@@ -91,6 +92,17 @@ export function formatDate(iso: string, planYear?: number): string {
 export function formatWindow(earliest: string, latest: string, planYear?: number): string {
   if (earliest === latest) return formatDate(earliest, planYear);
   return `${formatDate(earliest, planYear)} – ${formatDate(latest, planYear)}`;
+}
+
+/** When a plant is in the ground: "May 18 – about Oct 14", or "from May 18", or nothing if no one knows. */
+export function formatGroundTime(
+  { from, to, estimated }: GroundTime,
+  planYear?: number,
+): string | undefined {
+  if (!from) return undefined;
+  const start = formatDate(from, planYear);
+  if (!to) return `from ${start}`;
+  return `${start} – ${estimated ? 'about ' : ''}${formatDate(to, planYear)}`;
 }
 
 /** An action's date, with its window beside it, naming neither end of the window twice. */

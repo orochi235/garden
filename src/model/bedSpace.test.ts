@@ -1,7 +1,17 @@
+import { EMPTY_CLIMATE, type Plan, type PlanEntry } from '@eric/planner';
 import { describe, expect, it } from 'vitest';
-import { freePositions, layoutSlots, planOut, plantableParents } from './bedSpace';
+import { withKnownEndings } from '../testing/knownEndings';
+import {
+  assignSlots,
+  freePositions,
+  layoutSlots,
+  pairsInOnePlace,
+  planOut,
+  plantableParents,
+} from './bedSpace';
 import { computeOccupancy, resolveFootprint } from './cellOccupancy';
 import { getAllCultivars, getCultivar } from './cultivars';
+import { ALWAYS, type GroundTime } from './groundTime';
 import type { Layout } from './layout';
 import { createSeedling, createTray } from './nursery';
 import {
@@ -16,6 +26,8 @@ import {
 } from './types';
 
 type Point = { x: number; y: number };
+
+const TODAY = '2027-06-01';
 
 /** 4 ft × 4 ft outside its walls. */
 const bed = (layout?: Layout | null): Structure => {
@@ -218,6 +230,55 @@ describe('a bed with slots', () => {
   });
 });
 
+describe('crops that follow each other', () => {
+  const time = (from: string, to: string | null): GroundTime => ({ from, to, estimated: false });
+  const PEAS = time('2027-03-23', '2027-06-08');
+  const AFTER = time('2027-06-08', '2027-10-14');
+  const DURING = time('2027-05-04', '2027-10-14');
+  /** What is free for a tomato in the ground at this time, where peas are. */
+  const freeFor = (own: GroundTime, parent: Structure, peas: Planting[]) =>
+    freePositions(parent, peas, 'tomato', Number.POSITIVE_INFINITY, {
+      of: new Map(peas.map((p) => [p.id, PEAS])),
+      own,
+    });
+
+  it('leaves a bed full of peas free for what goes in the day they come out', () => {
+    for (const parent of [bed(), bed(null), pot(), bed({ type: 'grid', cellSizeFt: 1 })]) {
+      const peas = all(parent, 'peas').map((at) => plant(parent, 'peas', at));
+      expect(peas.length).toBeGreaterThan(0);
+      expect(freeFor(AFTER, parent, peas)).toEqual(all(parent, 'tomato'));
+      expect(freeFor(DURING, parent, peas)).toEqual([]);
+      expect(freeFor(ALWAYS, parent, peas)).toEqual([]);
+    }
+  });
+
+  it('shares slots between them', () => {
+    const slots = [1, 2, 3].map((x) => ({ x, y: x }));
+    const parent = bed({ type: 'snap-points', points: slots });
+    const times = [PEAS, PEAS, AFTER, DURING, AFTER];
+    const plants = times.map(() => plant(parent, 'peas', { x: 9, y: 9 }));
+    const xs = (of: GroundTime[]) =>
+      assignSlots(plants, slots, new Map(plants.map((p, i) => [p.id, of[i]]))).map((p) => p.x);
+    expect(xs(times)).toEqual([1, 2, 1, 3, 2]);
+    // One that finds none stays where it is.
+    expect(xs([PEAS, PEAS, DURING, DURING, AFTER])).toEqual([1, 2, 3, 9, 1]);
+    // With no two at different times, the first plant has the first slot, and so on.
+    expect(xs(plants.map(() => ALWAYS))).toEqual([1, 2, 3, 9, 9]);
+  });
+});
+
+it('finds the plants of one bed whose footprints overlap', () => {
+  const [parent, other] = [bed(), bed()];
+  const at = (x: number, cultivarId = 'tomato', where = parent) =>
+    plant(where, cultivarId, { x, y: 1 });
+  // A foot across each: these overlap, touch, and are in another bed.
+  const [a, b, c, d] = [at(1), at(1.9), at(2.9), at(1, 'tomato', other)];
+  expect(pairsInOnePlace([a, b, c, d])).toEqual([[a, b]]);
+  // In the order given, and across squares of very different sizes.
+  const [wide, small] = [at(1, 'zucchini'), at(2, 'basil')];
+  expect(pairsInOnePlace([small, wide])).toEqual([[small, wide]]);
+});
+
 it('leaves out paths, fences, and exclusion zones', () => {
   const [path, fence, patio, trellis] = ['path', 'fence', 'patio', 'trellis'].map((type) =>
     createStructure({ type, x: 0, y: 0, width: 2, length: 2 }),
@@ -260,7 +321,7 @@ describe('planOut', () => {
   it('gives no two seedlings one place, whatever they are', () => {
     const parent = sized(4, 8);
     const garden = gardenWith(parent, [], MIXED);
-    const moves = planOut(garden, idsIn(garden), parent.id, null);
+    const moves = planOut(garden, idsIn(garden), parent.id, null, TODAY);
     expect(moves.length).toBeGreaterThan(10);
     const crops = new Map(garden.nursery.seedlings.map((s) => [s.id, s.cultivarId]));
     const { footprintConflict, spacingConflict } = computeOccupancy({
@@ -281,11 +342,11 @@ describe('planOut', () => {
     ];
     for (const parent of [sized(4, 8), sized(3, 6), bed({ type: 'grid', cellSizeFt: 1 })]) {
       const garden = gardenWith(parent, there(parent), MIXED);
-      const moves = planOut(garden, idsIn(garden), parent.id, null);
+      const moves = planOut(garden, idsIn(garden), parent.id, null, TODAY);
       expect(moves.filter((m) => m.replaces)).toHaveLength(2);
       for (let count = 1; count <= moves.length; count++) {
         const ids = moves.slice(0, count).map((m) => m.seedlingId);
-        const alone = planOut(garden, ids, parent.id, null);
+        const alone = planOut(garden, ids, parent.id, null, TODAY);
         expect(alone.map((m) => m.seedlingId)).toEqual(ids);
       }
     }
@@ -295,15 +356,104 @@ describe('planOut', () => {
     const narrow = { ...bed(), width: 1.4 };
     const garden = gardenWith(narrow, [], ['zucchini', 'basil']);
     const [, basil] = idsIn(garden);
-    expect(planOut(garden, idsIn(garden), narrow.id, null).map((m) => m.seedlingId)).toEqual([
-      basil,
-    ]);
+    expect(planOut(garden, idsIn(garden), narrow.id, null, TODAY).map((m) => m.seedlingId)).toEqual(
+      [basil],
+    );
   });
 
   it('leaves out a seedling that is in no tray', () => {
     const parent = bed();
     const garden = gardenWith(parent, [], ['basil', 'basil']);
     garden.nursery.seedlings[0].trayId = null;
-    expect(planOut(garden, idsIn(garden), parent.id, null)).toHaveLength(1);
+    expect(planOut(garden, idsIn(garden), parent.id, null, TODAY)).toHaveLength(1);
+  });
+
+  describe('where another crop still stands', () => {
+    withKnownEndings();
+    const sowing = (cropId: string, outdoorDate?: string): PlanEntry => ({
+      id: cropId,
+      cultivarId: cropId,
+      cropId,
+      outdoorDate,
+    });
+    const planWith = (...entries: PlanEntry[]): Plan => ({
+      id: 'p',
+      version: 1,
+      name: '2027 plan',
+      year: 2027,
+      orderLeadWeeks: 3,
+      climate: { ...EMPTY_CLIMATE, lastFrost: '04-20', firstFrost: '10-14', zone: '6b' },
+      entries,
+    });
+    // Peas until Jun 8, and tomatoes after them.
+    const PLAN = planWith(sowing('peas'), sowing('tomato', '2027-06-10'));
+    const peasIn = (parent: Structure, at: Point): Planting => ({
+      ...plant(parent, 'peas', at),
+      plantedOn: '2027-03-23',
+    });
+    const [here, there] = [
+      { x: 1, y: 1 },
+      { x: 3, y: 3 },
+    ];
+
+    it('takes a free place, and still uses up the planned plant', () => {
+      const parent = bed();
+      const planned = plant(parent, 'tomato', here);
+      const garden = gardenWith(parent, [peasIn(parent, here), planned], ['tomato']);
+      const [seedlingId] = idsIn(garden);
+      const [move, ...rest] = planOut(garden, [seedlingId], parent.id, PLAN, TODAY);
+      expect(rest).toEqual([]);
+      expect(move).toMatchObject({ seedlingId, replaces: planned.id });
+      expect(between(move.at!, here)).toBeGreaterThan(1);
+      // Once the peas are out, the place is its own.
+      expect(planOut(garden, [seedlingId], parent.id, PLAN, '2027-06-08')).toEqual([
+        { seedlingId, replaces: planned.id },
+      ]);
+    });
+
+    it('takes a clear place of the sowing before one that is not', () => {
+      const parent = bed();
+      const planned = [here, there].map((at) => plant(parent, 'tomato', at));
+      const garden = gardenWith(parent, [peasIn(parent, here), ...planned], ['tomato']);
+      const [seedlingId] = idsIn(garden);
+      expect(planOut(garden, [seedlingId], parent.id, PLAN, TODAY)).toEqual([
+        { seedlingId, replaces: planned[1].id },
+      ]);
+    });
+
+    it('does not fit where nothing else is free', () => {
+      const parent = pot();
+      const middle = { x: 1, y: 1 };
+      const plants = [peasIn(parent, middle), plant(parent, 'tomato', middle)];
+      const garden = gardenWith(parent, plants, ['tomato']);
+      expect(planOut(garden, idsIn(garden), parent.id, PLAN, TODAY)).toEqual([]);
+    });
+
+    it('stays with a place that was planned to overlap another plan', () => {
+      const parent = bed();
+      const planned = [plant(parent, 'peas', here), plant(parent, 'tomato', here)];
+      const garden = gardenWith(parent, planned, ['tomato']);
+      const early = planWith(sowing('peas'), sowing('tomato', '2027-05-04'));
+      const move = planOut(garden, idsIn(garden), parent.id, early, TODAY)[0];
+      expect(move).toEqual({ seedlingId: idsIn(garden)[0], replaces: planned[1].id });
+    });
+
+    it('finds room for the first so many when asked for just those', () => {
+      const parent = sized(4, 8);
+      const places = all(parent, 'tomato').slice(0, 5);
+      const plants = [
+        ...places.slice(0, 3).map((at) => peasIn(parent, at)),
+        ...places.map((at) => plant(parent, 'tomato', at)),
+      ];
+      const garden = gardenWith(parent, plants, [...Array(12).fill('tomato'), 'basil', 'basil']);
+      const moves = planOut(garden, idsIn(garden), parent.id, PLAN, TODAY);
+      expect(moves.filter((m) => m.replaces && !m.at)).toHaveLength(2);
+      expect(moves.some((m) => m.replaces && m.at)).toBe(true);
+      for (let count = 1; count <= moves.length; count++) {
+        const ids = moves.slice(0, count).map((m) => m.seedlingId);
+        const alone = planOut(garden, ids, parent.id, PLAN, TODAY);
+        expect(alone.map((m) => m.seedlingId)).toEqual(ids);
+      }
+    });
   });
 });

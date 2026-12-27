@@ -1,11 +1,19 @@
 import type { Plan } from '@eric/planner';
 import { create } from 'zustand';
-import { freePositions, layoutSlots, planOut, plantableParents } from '../model/bedSpace';
+import { todayIso } from '../components/schedule/calendar/calendarLayout';
+import {
+  asPlantedOut,
+  assignSlots,
+  freePositions,
+  layoutSlots,
+  planOut,
+  plantableParents,
+} from '../model/bedSpace';
 import { computeOccupancy, nearestFreeCellCenter, resolveFootprint } from '../model/cellOccupancy';
 import { addToCollection, keepPlantedCustoms } from '../model/collection';
 import type { Cultivar } from '../model/cultivars';
 import { getCultivar, setCustomCultivars } from '../model/cultivars';
-import { outDateFor } from '../model/groundTime';
+import { groundTimes, outDateFor } from '../model/groundTime';
 import type { NurseryState, Seedling, Tray } from '../model/nursery';
 import {
   createSeedling,
@@ -14,7 +22,6 @@ import {
   setCell,
   withoutSeedlings,
 } from '../model/nursery';
-import { entryFor } from '../model/planLinks';
 import type { Blueprint, Garden, LayerId, Planting, Structure, Zone } from '../model/types';
 import {
   createGarden,
@@ -55,7 +62,7 @@ import { reconcileScene, sameFields } from '../scene/reconcileScene';
 import { structuresCollide } from '../utils/collision';
 import { loadAutosave, markStored, persistCollection, reportKeptGardens } from '../utils/file';
 import { openNurseryView } from '../utils/openNurseryView';
-import { groundViewOf, revealPlants } from './gardenGround';
+import { groundViewOf, plantsDuring, revealPlants, timeOfNew } from './gardenGround';
 import { createHistoryStack } from './history';
 import { currentPlan } from './planStore';
 import { type AppMode, useUiStore } from './uiStore';
@@ -743,7 +750,8 @@ export const useGardenStore = create<GardenStore>((set, get) => {
   }
 
   /**
-   * Rearrange all plantings in a parent by snapping them to computed slots.
+   * Rearrange all plantings in a parent by snapping them to computed slots,
+   * which plants that are never in the ground together can share.
    *
    * For `'cell-grid'` layouts this is a NO-OP — those plants keep their
    * explicit user-chosen positions. Row-major auto-snapping would destroy
@@ -753,14 +761,17 @@ export const useGardenStore = create<GardenStore>((set, get) => {
     plantings: Planting[],
     parentId: string,
     parent: Structure | Zone,
+    plan = currentPlan(),
+    today = todayIso(),
   ): Planting[] {
     const slots = layoutSlots(parent);
     if (!slots) return plantings;
 
     const children = plantings.filter((p) => p.parentId === parentId);
     const others = plantings.filter((p) => p.parentId !== parentId);
-    const rearranged = children.map((p, i) => (slots[i] ? { ...p, ...slots[i] } : p));
-    return [...others, ...rearranged];
+    const { collection } = get().garden;
+    const times = groundTimes({ plantings: children, collection }, plan, today);
+    return [...others, ...assignSlots(children, slots, times)];
   }
 
   /** Fill the module-scoped scenes and bases, which start out empty, from the first garden. */
@@ -901,18 +912,20 @@ export const useGardenStore = create<GardenStore>((set, get) => {
 
     addPlanting: (opts) => {
       if (isLocked('plantings')) return;
-      const { plantings, structures, zones } = get().garden;
+      const { garden } = get();
+      const { plantings, structures, zones } = garden;
       const parent =
         structures.find((s) => s.id === opts.parentId) ?? zones.find((z) => z.id === opts.parentId);
       // For cell-grid parents, snap the new planting to the nearest valid free
-      // cell — preserves the "no two plants overlap" invariant for programmatic
+      // cell, clear of the plants it is ever in the ground with — preserves the
+      // "no two plants overlap" invariant for programmatic
       // adds (the drag tool already snaps via getPlantingPosition, but tests
       // and other callers that pass raw coords need this safety net).
       let snappedOpts = opts;
       if (parent && parent.layout?.type === 'cell-grid') {
         const cellSize = parent.layout.cellSizeFt;
         const bounds = getPlantableBounds(parent);
-        const siblings = plantings
+        const siblings = plantsDuring(garden, timeOfNew(garden, opts))
           .filter((p) => p.parentId === opts.parentId)
           .map((p) =>
             resolveFootprint({ cultivarId: p.cultivarId, x: p.x, y: p.y }, parent.x, parent.y),
@@ -949,9 +962,11 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const { plantings } = garden;
       const parent = plantableParents(garden).find((p) => p.id === parentId);
       if (!parent) return 0;
-      const added = freePositions(parent, plantings, cultivarId, Math.max(0, count)).map((at) =>
-        createPlanting({ parentId, cultivarId, planEntryId, ...at }),
-      );
+      const spots = freePositions(parent, plantings, cultivarId, Math.max(0, count), {
+        of: groundViewOf(garden).times,
+        own: timeOfNew(garden, { cultivarId, planEntryId }),
+      });
+      const added = spots.map((at) => createPlanting({ parentId, cultivarId, planEntryId, ...at }));
       if (added.length === 0) return 0;
       commitGarden({ plantings: rearrangePlantings([...plantings, ...added], parentId, parent) });
       return added.length;
@@ -1080,7 +1095,7 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const { garden } = get();
       const { nursery } = garden;
       const parent = plantableParents(garden).find((p) => p.id === parentId);
-      const moves = planOut(garden, seedlingIds, parentId, plan);
+      const moves = planOut(garden, seedlingIds, parentId, plan, today);
       if (!parent || moves.length === 0) return [];
 
       const seedlings = new Map(nursery.seedlings.map((s) => [s.id, s]));
@@ -1088,40 +1103,43 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       const added: Planting[] = [];
       const ids = moves.map(({ seedlingId, replaces, at }) => {
         const seedling = seedlings.get(seedlingId)!;
-        const { cultivarId, labelOverride } = seedling;
-        // With no link, a planting can belong to another sowing than a seedling does.
-        const planEntryId =
-          seedling.planEntryId ??
-          (plan ? entryFor({ cultivarId, stage: 'seedling' }, plan)?.id : undefined);
+        const { labelOverride } = seedling;
         const planting = createPlanting({
+          ...asPlantedOut(seedling, plan, today),
           parentId,
-          cultivarId,
           x: at?.x ?? 0,
           y: at?.y ?? 0,
           label: labelOverride || undefined,
-          planEntryId,
-          plantedOn: today,
-          outOn: outDateFor({ cultivarId, planEntryId }, plan, today),
         });
         if (replaces === undefined) {
           added.push(planting);
           return planting.id;
         }
         const old = planned.get(replaces)!;
-        planned.set(replaces, {
+        const taken = {
           ...old,
+          ...at,
           label: planting.label,
           plantedOn: today,
           outOn: planting.outOn,
-          planEntryId: planEntryId ?? old.planEntryId,
-        });
+          planEntryId: planting.planEntryId ?? old.planEntryId,
+        };
+        if (at) {
+          planned.delete(replaces);
+          added.push(taken);
+        } else {
+          planned.set(replaces, taken);
+        }
         return replaces;
       });
       const plantings = [...planned.values(), ...added];
 
       commitBoth({
         // Plants that only take places leave the others where they are.
-        plantings: added.length > 0 ? rearrangePlantings(plantings, parentId, parent) : plantings,
+        plantings:
+          added.length > 0
+            ? rearrangePlantings(plantings, parentId, parent, plan, today)
+            : plantings,
         nursery: withoutSeedlings(nursery, new Set(moves.map((m) => m.seedlingId))),
       });
       const ui = useUiStore.getState();

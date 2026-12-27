@@ -7,8 +7,10 @@ import {
   overlaps,
   type Season,
   seasonOf,
+  timeFor,
 } from '../model/groundTime';
 import type { Garden, Planting } from '../model/types';
+import { remember } from '../utils/remember';
 import { currentPlan } from './planStore';
 import { useUiStore } from './uiStore';
 
@@ -18,21 +20,13 @@ export interface GroundView {
   season: Season;
   /** Those in the ground on the date chosen, or for the whole season, in it or today. */
   shown: Planting[];
+  hidden: Planting[];
   /** False only for a plant that is hidden. */
   isShown(id: string): boolean;
   /** Whether the whole season shows it, or for a plant that isn't in the garden, true. */
   isInSeason(id: string): boolean;
   /** Whether no other plant shown in its bed is ever in the ground with it. */
   isAlone(plant: Planting): boolean;
-}
-
-/** `make`, with its last result kept for as long as it is asked for the same. */
-function remember<A extends unknown[], R>(make: (...args: A) => R): (...args: A) => R {
-  let last: { args: A; result: R } | undefined;
-  return (...args) => {
-    if (!last?.args.every((arg, i) => arg === args[i])) last = { args, result: make(...args) };
-    return last.result;
-  };
 }
 
 const timesOf = remember(
@@ -60,7 +54,8 @@ const viewOf = remember(
     const timeOf = (p: Planting) => times.get(p.id)!;
     const shown = plantings.filter((p) => isIn(timeOf(p)) || isKept.has(p.id));
     const showing = new Set(shown.map((p) => p.id));
-    const hidden = new Set(plantings.filter((p) => !showing.has(p.id)).map((p) => p.id));
+    const hidden = plantings.filter((p) => !showing.has(p.id));
+    const hiding = new Set(hidden.map((p) => p.id));
     const inBed = new Map<string, Planting[]>();
     for (const p of shown) {
       const plants = inBed.get(p.parentId);
@@ -71,7 +66,8 @@ const viewOf = remember(
       times,
       season,
       shown,
-      isShown: (id) => !hidden.has(id),
+      hidden,
+      isShown: (id) => !hiding.has(id),
       isInSeason: (id) => {
         const time = times.get(id);
         return !time || inSeason(time);
@@ -97,6 +93,18 @@ export function groundViewOf(
   const times = timesOf(garden.plantings, garden.collection, plan, today);
   return viewOf(garden.plantings, times, plan, useUiStore.getState().gardenDate, kept, today);
 }
+
+/** When a plant that isn't in the garden yet would be in the ground. */
+export const timeOfNew = (
+  garden: Pick<Garden, 'collection'>,
+  plant: Parameters<typeof timeFor>[0],
+): GroundTime => timeFor(plant, currentPlan(), todayIso(), garden.collection);
+
+/** The plants of `garden` that are ever in the ground with one there at `time`. */
+export const plantsDuring = (garden: Garden, time: GroundTime): Planting[] => {
+  const { times } = groundViewOf(garden);
+  return garden.plantings.filter((p) => overlaps(times.get(p.id)!, time));
+};
 
 /**
  * Brings plants into sight when any is hidden: with the whole season, or if that shows none of them,

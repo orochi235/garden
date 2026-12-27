@@ -1,5 +1,6 @@
 import { fitZoom, type View as KitView } from '@weasel-js/core';
 import type { LabelMode } from '../../store/uiStore';
+import type { DraggedPlant } from '../draggedPlants';
 
 /** Camera-coords viewport. eric uses **uniform** zoom, so its viewport state
  *  keeps a scalar `scale` (mirrored to `uiStore`, consumed across the drag/
@@ -76,12 +77,11 @@ export interface EricSceneUi {
    */
   dragClashIds: string[];
   /**
-   * In-flight palette-drop drag putative, when the user is dragging a new
-   * planting from the palette over a container. Lets the conflict overlay
-   * include the ghost in occupancy compute so red/yellow shading appears
-   * before the user releases.
+   * The plants being dragged over a container, from the palette or from their
+   * places. Lets the conflict overlay include them in occupancy compute so
+   * red/yellow shading appears before the user releases.
    */
-  dragPlantingGhost?: { parentId: string; cultivarId: string; x: number; y: number } | null;
+  getDraggedPlants?: () => DraggedPlant[];
 }
 
 export type GetUi = () => EricSceneUi;

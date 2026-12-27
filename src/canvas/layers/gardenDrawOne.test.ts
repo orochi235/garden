@@ -278,3 +278,48 @@ describe('a plant that is hidden', () => {
     expect(draw()).toEqual([]);
   });
 });
+
+describe('a plant that takes the place of another', () => {
+  afterEach(() => useUiStore.getState().reset());
+
+  const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
+  const plant = (cultivarId: string, plantedOn: string, outOn: string) => ({
+    ...createPlanting({ parentId: bed.id, cultivarId, x: 2, y: 2 }),
+    plantedOn,
+    outOn,
+  });
+  const year = new Date().getFullYear();
+  const peas = plant('peas', `${year}-03-23`, `${year}-06-08`);
+  const tomato = plant('tomato', `${year}-06-08`, `${year}-10-14`);
+  /** What is drawn in each plant's turn, by how transparent it is. */
+  const draw = (plants: Planting[], selectedIds: string[] = []) => {
+    useGardenStore
+      .getState()
+      .loadGarden({ ...blankGarden(), structures: [bed], plantings: plants });
+    const drawOne = createGardenDrawOne(() => ({ ...baseUi, selectedIds }));
+    return useGardenStore
+      .getState()
+      .garden.plantings.map((p) =>
+        drawOne(
+          { kind: 'planting', id: p.id, data: p },
+          { x: 2, y: 2 },
+          { x: 0, y: 0, scale: { x: 64, y: 64 } },
+        ).map((c) => (c.kind === 'group' && c.alpha === 0.5 ? 'faded' : 'solid')),
+      );
+  };
+
+  it('is drawn over it and half transparent, in whatever order they were placed', () => {
+    const [first, second] = draw([peas, tomato]);
+    expect(first).not.toContain('faded');
+    expect(second).toEqual(['faded']);
+    expect(draw([tomato, peas])).toEqual([[], [...first, 'faded']]);
+  });
+
+  it('is solid while it is selected, and on a date', () => {
+    expect(draw([peas, tomato], [tomato.id]).flat()).not.toContain('faded');
+    useUiStore.getState().setGardenDate(`${year}-07-10`);
+    const [hidden, shown] = draw([peas, tomato]);
+    expect(hidden).toEqual([]);
+    expect(shown).not.toContain('faded');
+  });
+});
