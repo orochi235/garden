@@ -411,6 +411,17 @@ describe('planOut', () => {
       ]);
     });
 
+    it('leaves plants of one sowing as close together as they were planned', () => {
+      const parent = { ...bed(), width: 2, length: 2 };
+      const planned = [0.8, 1.2].map((x) => plant(parent, 'tomato', { x, y: 1 }));
+      const garden = gardenWith(parent, planned, ['tomato', 'tomato']);
+      for (const plan of [PLAN, null]) {
+        expect(planOut(garden, idsIn(garden), parent.id, plan, TODAY)).toEqual(
+          idsIn(garden).map((seedlingId, i) => ({ seedlingId, replaces: planned[i].id })),
+        );
+      }
+    });
+
     it('takes a clear place of the sowing before one that is not', () => {
       const parent = bed();
       const planned = [here, there].map((at) => plant(parent, 'tomato', at));

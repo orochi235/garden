@@ -18,7 +18,7 @@ import { useUiStore } from './uiStore';
 export interface GroundView {
   times: Map<string, GroundTime>;
   season: Season;
-  /** Those in the ground on the date chosen, or for the whole season, in it or today. */
+  /** Those in the ground on the date chosen, or for the whole season, in it, today, or still planned. */
   shown: Planting[];
   hidden: Planting[];
   /** False only for a plant that is hidden. */
@@ -48,11 +48,14 @@ const viewOf = remember(
     today: string,
   ): GroundView => {
     const season = seasonOf(plan, today);
-    const inSeason = (time: GroundTime) => overlaps(time, season) || isInGround(time, today);
-    const isIn = (time: GroundTime) => (date ? isInGround(time, date) : inSeason(time));
     const isKept = new Set(kept);
     const timeOf = (p: Planting) => times.get(p.id)!;
-    const shown = plantings.filter((p) => isIn(timeOf(p)) || isKept.has(p.id));
+    // One still planned is this season's, though its days can fall just outside it, as garlic's may.
+    const inSeason = (p: Planting) =>
+      !p.plantedOn || overlaps(timeOf(p), season) || isInGround(timeOf(p), today);
+    const isIn = (p: Planting) => (date ? isInGround(timeOf(p), date) : inSeason(p));
+    const outOfSeason = new Set(plantings.filter((p) => !inSeason(p)).map((p) => p.id));
+    const shown = plantings.filter((p) => isIn(p) || isKept.has(p.id));
     const showing = new Set(shown.map((p) => p.id));
     const hidden = plantings.filter((p) => !showing.has(p.id));
     const hiding = new Set(hidden.map((p) => p.id));
@@ -68,10 +71,7 @@ const viewOf = remember(
       shown,
       hidden,
       isShown: (id) => !hiding.has(id),
-      isInSeason: (id) => {
-        const time = times.get(id);
-        return !time || inSeason(time);
-      },
+      isInSeason: (id) => !outOfSeason.has(id),
       isAlone: (plant) =>
         !inBed
           .get(plant.parentId)

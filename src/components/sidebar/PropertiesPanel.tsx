@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef } from 'react';
+import { notePlanted } from '../../actions/view/noteHidden';
 import { readyToPlant } from '../../model/bedClashes';
 import { getCultivar } from '../../model/cultivars';
 import type { Layout, LayoutType } from '../../model/layout';
@@ -7,6 +8,7 @@ import type { FillType } from '../../model/types';
 import { FILL_COLORS, structureTypeLabel } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
 import { useGroundView } from '../../store/groundView';
+import { useCurrentPlan } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { displayToFeet, feetToDisplay, unitLabel } from '../../utils/units';
 import { todayIso } from '../schedule/calendar/calendarLayout';
@@ -37,6 +39,7 @@ export function PropertiesPanel() {
   const panel = useRef<HTMLDivElement>(null);
   const plantsLocked = useUiStore((s) => s.layerLocked.plantings);
   const { isShown, times } = useGroundView();
+  const plan = useCurrentPlan();
   const today = todayIso();
   const plants = useMemo(() => plantRefs(garden, today), [garden, today]);
   /** The selected plant, or the plants in the selected bed. */
@@ -179,7 +182,7 @@ export function PropertiesPanel() {
   }
 
   const name = obj.label || (structure ? structureTypeLabel(structure.type) : 'Zone');
-  const ready = readyToPlant(selectedId, garden, times, today).filter(isShown);
+  const ready = readyToPlant(selectedId, garden, times, plan, today).filter(isShown);
 
   return (
     <div ref={panel} className={f.panel} tabIndex={-1}>
@@ -197,6 +200,8 @@ export function PropertiesPanel() {
               // The button may be about to go.
               panel.current?.focus();
               useGardenStore.getState().markPlanted(ready, today);
+              // After the change, which clears the last message.
+              notePlanted(ready);
             }}
           >
             Mark {ready.length} as planted
@@ -209,6 +214,10 @@ export function PropertiesPanel() {
         plants={covered}
         explainLock={ready.length === 0}
         onDone={() => panel.current?.focus()}
+        // The panel itself goes, as other things are selected, and the sidebar stays.
+        onLeave={() =>
+          panel.current?.parentElement?.closest<HTMLElement>('[tabindex="-1"]')?.focus()
+        }
       />
       <div key={selectedId} className={f.grid}>
         <span className={f.label}>Label</span>

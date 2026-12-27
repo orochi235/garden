@@ -9,12 +9,15 @@ import { useUiStore } from '../../store/uiStore';
 /** A date as the garden view writes it, with the year where it isn't the season's. */
 const day = (iso: string) => formatDate(iso, Number(groundView().season.from.slice(0, 4)));
 
-/** That plants aren't in sight: "it isn't shown on Jul 10", or "they aren't in the season shown". */
-export function notShown(count: number): string {
+/** "isn't shown on Jul 10", or of several, "aren't in the season shown". */
+function areNotShown(count: number): string {
   const { gardenDate } = useUiStore.getState();
   const where = gardenDate ? `shown on ${day(gardenDate)}` : 'in the season shown';
-  return `${count === 1 ? "it isn't" : "they aren't"} ${where}`;
+  return `${count === 1 ? "isn't" : "aren't"} ${where}`;
 }
+
+/** That plants aren't in sight: "it isn't shown on Jul 10", or "they aren't in the season shown". */
+export const notShown = (count: number) => `${count === 1 ? 'it' : 'they'} ${areNotShown(count)}`;
 
 export const sentence = (text: string) => text[0].toUpperCase() + text.slice(1);
 
@@ -69,4 +72,15 @@ export function placing<T>(place: () => T): T {
     noteHidden(hidden.map((p) => p.id));
   }
   return result;
+}
+
+/** Says so when the date shown hides plants just marked as planted, as their days begin anew. */
+export function notePlanted(plantIds: string[]): void {
+  const { isShown } = groundView();
+  const hidden = plantIds.filter((id) => !isShown(id)).length;
+  if (hidden === 0) return;
+  const all = plantIds.length;
+  const where =
+    hidden === all ? sentence(notShown(all)) : `${hidden} of them ${areNotShown(hidden)}`;
+  useUiStore.getState().setNotice({ text: `${all} planted. ${where}.`, plantIds });
 }

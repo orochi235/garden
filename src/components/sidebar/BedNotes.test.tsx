@@ -122,6 +122,25 @@ describe('crops in one place at once', () => {
     expect(screen.getByRole('button', { name: 'Mark 1 as planted' })).toBeTruthy();
   });
 
+  it('gives the focus to the sidebar as its panel goes', () => {
+    setPlan({ ...PEAS, outDate: LAST }, TOMATO);
+    const plantings = [plant('a'), tomato(), plant('old', OLD)];
+    useGardenStore.getState().loadGarden({ ...blankGarden(), structures: [bed], plantings });
+    for (const name of [/^Peas and Tomato/, 'Show plants from other seasons']) {
+      useUiStore.getState().setSelection([bed.id]);
+      const { unmount } = render(
+        <div data-testid="sidebar" tabIndex={-1}>
+          <PropertiesPanel />
+        </div>,
+      );
+      const button = screen.getByRole('button', { name });
+      button.focus();
+      fireEvent.click(button);
+      expect(document.activeElement).toBe(screen.getByTestId('sidebar'));
+      unmount();
+    }
+  });
+
   it('finishes nothing on a locked layer, and says why once', () => {
     setPlan(PEAS, TOMATO);
     open(plant('a', { plantedOn: '2027-03-23', outOn: LAST }), tomato());

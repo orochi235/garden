@@ -1,11 +1,12 @@
 import type { Plan } from '@eric/planner';
 import { useRef } from 'react';
 import { findCultivar } from '../../model/collection';
-import { timeFor } from '../../model/groundTime';
+import { ALWAYS, groundTimes } from '../../model/groundTime';
 import { planPlant } from '../../model/placedPlantSchedule';
 import { entryFor, isToPlant, type PlantRef, plantName, plantRefs } from '../../model/planLinks';
 import type { Planting } from '../../model/types';
 import { useGardenStore } from '../../store/gardenStore';
+import { useGroundView } from '../../store/groundView';
 import { useCurrentPlan, usePlanStore } from '../../store/planStore';
 import { useUiStore } from '../../store/uiStore';
 import { EntryDateFields, outLabel } from '../plan/EntryDateFields';
@@ -14,7 +15,7 @@ import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
 import { NO_PLAN } from '../schedule/usePlacedSchedule';
 import { FinishedDateField } from './FinishedDateField';
-import { finishPlants } from './finishPlants';
+import { finishPlants, isIn } from './finishPlants';
 import { NextJobs } from './NextJobs';
 import styles from './PlantPlan.module.css';
 import f from './PropertiesPanel.module.css';
@@ -206,6 +207,7 @@ function Out({ plants }: { plants: PlantRef[] }) {
   const garden = useGardenStore((s) => s.garden);
   const markOut = useGardenStore((s) => s.markOut);
   const plan = useCurrentPlan();
+  const { times } = useGroundView();
   const locked = usePlantsLocked(plants);
   const button = useRef<HTMLButtonElement>(null);
   const today = todayIso();
@@ -215,18 +217,19 @@ function Out({ plants }: { plants: PlantRef[] }) {
 
   const ids = planted.map((p) => p.id);
   const outs = planted.map((p) => {
-    const { to, estimated, basis } = timeFor(p, plan, today, garden.collection);
+    const { to, estimated, basis } = times.get(p.id) ?? ALWAYS;
     return { date: p.outOn ?? to ?? '', estimated, basis };
   });
   const [first] = outs;
   const isSame = outs.every((o) => o.date === first.date && o.estimated === first.estimated);
   const isFinished = (p: Planting) => p.outOn !== undefined && p.outOn <= today;
   const growing = planted.filter((p) => !isFinished(p)).map((p) => p.id);
+  const canFinish = planted.some((p) => !isFinished(p) && isIn(p, today));
   const finished = planted.filter(isFinished).map((p) => p.id);
   const canReset = planted.some((p) => p.outOn);
-  const hasEstimate = planted.every(
-    (p) => timeFor({ ...p, outOn: undefined }, plan, today, garden.collection).to,
-  );
+  const undated = planted.map((p) => ({ ...p, outOn: undefined }));
+  const estimates = groundTimes({ ...garden, plantings: undated }, plan, today);
+  const hasEstimate = [...estimates.values()].every((time) => time.to);
   const some = growing.length > 0 && finished.length > 0;
 
   return (
@@ -254,7 +257,7 @@ function Out({ plants }: { plants: PlantRef[] }) {
           ref={button}
           type="button"
           className={f.actionButton}
-          disabled={locked}
+          disabled={locked || (growing.length > 0 && !canFinish)}
           onClick={() => {
             if (growing.length === 0) markOut(ids, null);
             else finishPlants(growing, ofOneCultivar(plants) ? name : undefined);

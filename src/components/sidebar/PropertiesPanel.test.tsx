@@ -182,6 +182,30 @@ describe('what is due', () => {
     expect(screen.queryByRole('button', MARK_ALL)).toBeNull();
   });
 
+  it('says where the plants went when the day shown hides them once planted', async () => {
+    const notice = () => useUiStore.getState().notice;
+    const plans = usePlanStore.getState();
+    const { id } = plans.plans[0];
+    plans.addEntries(id, [{ cultivarId: 'tomato', cropId: 'tomato' }]);
+    const [entry] = usePlanStore.getState().plans[0].entries;
+    plans.updateEntry(id, entry.id, { outdoorDate: '2027-05-04' });
+    vi.setSystemTime(new Date(2027, 5, 20));
+    act(() => useUiStore.getState().setGardenDate('2027-05-10'));
+    render(<PropertiesPanel />);
+    select(bed.id);
+    await userEvent.setup().click(screen.getByRole('button', MARK_ALL));
+    const [a, b] = store().garden.plantings;
+    expect(notice()).toMatchObject({
+      text: "2 planted. They aren't shown on May 10.",
+      plantIds: [a.id, b.id],
+    });
+    // Nothing is said of plants still in sight.
+    act(() => store().undo());
+    act(() => useUiStore.getState().setGardenDate(null));
+    await userEvent.setup().click(screen.getByRole('button', MARK_ALL));
+    expect(notice()).toBeNull();
+  });
+
   it('does not mark a locked layer, and says why', () => {
     render(<PropertiesPanel />);
     select(bed.id);

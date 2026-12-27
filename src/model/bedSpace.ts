@@ -268,9 +268,11 @@ export function planOut(
   const plantings = garden.plantings.filter((p) => p.parentId === parentId);
   const times = groundTimes({ plantings, collection }, plan, today);
   const planned = new Map<string, Planting[]>();
+  const sowingOf = new Map<string, string>();
   for (const p of plantings) {
+    const key = sowing({ ...p, stage: p.plantedOn ? 'planted' : 'planned' });
+    sowingOf.set(p.id, key);
     if (p.plantedOn) continue;
-    const key = sowing({ ...p, stage: 'planned' });
     planned.set(key, [...(planned.get(key) ?? []), p]);
   }
   const placesFor = (s: Seedling) => planned.get(sowing({ ...s, stage: 'seedling' })) ?? [];
@@ -282,7 +284,7 @@ export function planOut(
   const isHeld = (place: Planting, own: GroundTime) =>
     there.some(
       (p) =>
-        p.id !== place.id &&
+        sowingOf.get(p.id) !== sowingOf.get(place.id) &&
         overlaps(times.get(p.id)!, own) &&
         (p.plantedOn || !overlaps(times.get(p.id)!, times.get(place.id)!)) &&
         footprintsOverlap(p, place),

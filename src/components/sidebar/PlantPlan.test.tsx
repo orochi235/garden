@@ -451,6 +451,19 @@ describe('out of the ground', () => {
     expect(useUiStore.getState().notice?.text).toBe('2 finished');
   });
 
+  it('counts only plants that are in the ground, and waits for the day of the others', async () => {
+    const IN = { cultivarId: 'peas', plantedOn: '2027-01-01' };
+    const AHEAD = { cultivarId: 'peas', plantedOn: '2099-05-20' };
+    setGarden(IN, AHEAD);
+    const refs = () => plantRefs(garden(), todayIso());
+    const { unmount } = render(<SelectedPlants plants={refs().slice(0, 2)} />);
+    await userEvent.click(button('Mark as finished'));
+    expect(useUiStore.getState().notice?.text).toBe('1 finished: Peas');
+    unmount();
+    render(<SelectedPlants plants={refs().slice(1, 2)} />);
+    expect(button('Mark as finished')).toHaveProperty('disabled', true);
+  });
+
   it('takes a day ahead, and goes back to the estimate', async () => {
     setPlan([PEAS]);
     setGarden({ cultivarId: 'peas', plantedOn: '2027-04-01' });

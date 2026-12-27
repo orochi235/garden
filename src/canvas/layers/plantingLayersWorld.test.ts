@@ -126,6 +126,19 @@ describe('spacing conflicts', () => {
     overrides.clear(id);
   });
 
+  it('are not marked with hidden plants while their whole bed is moved', () => {
+    const kale = plant('kale', 1.5, '2027-04-01');
+    load(peas, kale);
+    useUiStore.getState().setGardenDate('2027-07-10');
+    const { overrides, get } = useGardenStore.getState().getScene();
+    for (const id of [bed.id, kale.id].map(asNodeId)) {
+      overrides.set(id, { pose: { ...get(id)!.pose } });
+    }
+    overrides.commit();
+    expect(marks()).toEqual(NONE);
+    overrides.clearAll();
+  });
+
   it('are marked where a crop from the palette is dragged', () => {
     load(peas);
     useUiStore.getState().setGardenDate('2027-07-10');

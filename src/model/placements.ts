@@ -2,7 +2,7 @@ import type { Plan } from '@eric/planner';
 import { findCultivar } from './collection';
 import { groundTimes, seasonOf } from './groundTime';
 import { placeLabels } from './placeLabels';
-import { entryFor, type PlantRef, plantRefs, type Stage } from './planLinks';
+import { entryFor, isToPlant, type PlantRef, plantRefs, type Stage } from './planLinks';
 import type { Garden } from './types';
 
 const STAGES: Stage[] = ['planned', 'planted', 'finished', 'seedling'];
@@ -11,9 +11,9 @@ const STAGES: Stage[] = ['planned', 'planted', 'finished', 'seedling'];
 export function plantsFor(garden: Garden, plan: Plan, today: string): PlantRef[] {
   const times = groundTimes(garden, plan, today);
   const { from } = seasonOf(plan, today);
-  return plantRefs(garden, today).filter(({ id }) => {
-    const out = times.get(id)?.to;
-    return !out || out > from;
+  return plantRefs(garden, today).filter((plant) => {
+    const out = times.get(plant.id)?.to;
+    return isToPlant(plant) || !out || out > from;
   });
 }
 

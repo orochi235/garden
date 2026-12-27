@@ -160,7 +160,11 @@ export function resolveFootprint(
 }
 
 /** A plant with no time is always in the ground. */
-export type OccupancyPlant = PlantFootprint & { time?: GroundTime };
+export type OccupancyPlant = PlantFootprint & {
+  time?: GroundTime;
+  /** One that is hidden conflicts only with those dragged. */
+  is?: 'hidden' | 'dragged';
+};
 
 export interface OccupancyInputs {
   bounds: ParentBounds;
@@ -178,6 +182,8 @@ export interface OccupancyResult {
   footprintConflict: Set<CellKey>;
   /** Cells of a plant that another's spacing zone reaches (excludes footprintConflict). */
   spacingConflict: Set<CellKey>;
+  /** The plants that conflict with another in any cell. */
+  conflicting: Set<OccupancyPlant>;
 }
 
 /**
@@ -208,22 +214,28 @@ export function computeOccupancy(input: OccupancyInputs): OccupancyResult {
     for (const k of set) occupied.add(k);
   }
 
+  const conflicting = new Set<OccupancyPlant>();
+  const canConflict = (a: OccupancyPlant, b: OccupancyPlant) =>
+    a.is === 'hidden' ? b.is === 'dragged' : b.is !== 'hidden' || a.is === 'dragged';
+
   // Plants clear of each other can still reach into the same cell, so the distance decides.
   for (const [i, a] of input.plantings.entries()) {
     for (const [j, b] of input.plantings.entries()) {
-      if (i === j || !overlaps(a.time ?? ALWAYS, b.time ?? ALWAYS)) continue;
+      if (i === j || !canConflict(a, b) || !overlaps(a.time ?? ALWAYS, b.time ?? ALWAYS)) continue;
       const apart = Math.hypot(a.x - b.x, a.y - b.y) + TOLERANCE_FT;
       const overlap = apart < a.rFootprint + b.rFootprint;
       if (!overlap && apart >= a.rSpacing + b.rFootprint) continue;
       for (const k of footprintSets[j]) {
         if (overlap && footprintSets[i].has(k)) footprintConflict.add(k);
         else if (spacingSets[i].has(k)) spacingConflict.add(k);
+        else continue;
+        conflicting.add(a).add(b);
       }
     }
   }
   for (const k of footprintConflict) spacingConflict.delete(k);
 
-  return { validCells, occupied, footprintConflict, spacingConflict };
+  return { validCells, occupied, footprintConflict, spacingConflict, conflicting };
 }
 
 /**

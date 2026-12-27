@@ -62,6 +62,15 @@ afterEach(() => {
 const BOTH = [plant('peas', 'peas'), plant('tomato', 'tomato')];
 
 describe('what is shown', () => {
+  it('has every planned plant in the whole season, though its days are outside it', () => {
+    const early = { ...PEAS, outdoorDate: '2026-10-05', outDate: '2026-12-01' };
+    const late = { ...TOMATO, outdoorDate: '2028-01-17' };
+    open(BOTH, undefined, [{ ...plan(2027), entries: [early, late] }]);
+    expect(shown()).toEqual(['peas', 'tomato']);
+    ui().setGardenDate('2027-04-01');
+    expect(shown()).toEqual([]);
+  });
+
   it('is only the plants in the ground on the date', () => {
     open(BOTH);
     expect(shown()).toEqual(['peas', 'tomato']);

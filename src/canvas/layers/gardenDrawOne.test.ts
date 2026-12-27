@@ -315,6 +315,17 @@ describe('a plant that takes the place of another', () => {
     expect(draw([tomato, peas])).toEqual([[], [...first, 'faded']]);
   });
 
+  it('moves with the plant under it, whose turn it is drawn in, as their bed is dragged', () => {
+    const drawn = (bedX: number, x: number) => {
+      const plantings = [tomato, peas];
+      const structures = [{ ...bed, x: bedX }];
+      useGardenStore.getState().loadGarden({ ...blankGarden(), structures, plantings });
+      const node = { kind: 'planting' as const, id: peas.id, data: peas };
+      return createGardenDrawOne(() => baseUi)(node, { x, y: 2 }, view);
+    };
+    expect(JSON.stringify(drawn(0, 12))).toBe(JSON.stringify(drawn(10, 12)));
+  });
+
   it('is solid while it is selected, and on a date', () => {
     expect(draw([peas, tomato], [tomato.id]).flat()).not.toContain('faded');
     useUiStore.getState().setGardenDate(`${year}-07-10`);

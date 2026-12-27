@@ -20,8 +20,11 @@ const stackOf = remember(
   },
 );
 
+// The same plants move from one step of a drag to the next, though the list is new.
+const joined = remember((ids: string[]) => ids.join(' '));
+
 /** How the plants shown lie on each other, but for those being moved, which are drawn where they are. */
 export function plantStack(): PlantStack {
   const { shown, times } = groundView();
-  return stackOf(shown, times, movingPlantIds().join(' '));
+  return stackOf(shown, times, joined(movingPlantIds()));
 }

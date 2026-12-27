@@ -210,39 +210,40 @@ export function createPlantingLayers(
           const footprintOf = (
             p: Pick<Planting, 'cultivarId' | 'x' | 'y'>,
             time?: GroundTime,
+            is?: OccupancyPlant['is'],
           ): OccupancyPlant[] => {
             const footprint = resolveFootprint(p, parent.x, parent.y);
-            return footprint ? [{ ...footprint, time }] : [];
+            return footprint ? [{ ...footprint, time, is }] : [];
           };
-          const conflictsOf = (competing: OccupancyPlant[]) =>
-            computeOccupancy({ bounds, cellSizeFt: cellSize, plantings: competing });
 
           const group = plantingsByParent.get(parentId) ?? [];
           const dragged = draggedPlants
             .filter((p) => p.parentId === parentId)
-            .flatMap((p) => footprintOf(p, p.time));
-          const { validCells, footprintConflict, spacingConflict } = conflictsOf([
-            ...group
-              .filter((p) => !dragging.has(p.id))
-              .flatMap((p) => footprintOf(p, times.get(p.id))),
-            ...dragged,
-          ]);
+            .flatMap((p) => footprintOf(p, p.time, 'dragged'));
           // Plants out of sight count only against what is dragged, and are shown where they do.
-          const faint: DrawCommand[] = [];
+          const nearby = new Map<OccupancyPlant, Planting>();
           for (const p of dragged.length > 0 ? hidden : []) {
             if (p.parentId !== parentId || dragging.has(p.id)) continue;
-            const [footprint] = footprintOf(p, times.get(p.id));
-            if (!footprint) continue;
-            let isInTheWay = false;
-            for (const d of dragged) {
-              const reach = d.rSpacing + footprint.rSpacing;
-              if (Math.hypot(d.x - footprint.x, d.y - footprint.y) > reach) continue;
-              const conflicts = conflictsOf([d, footprint]);
-              for (const k of conflicts.footprintConflict) footprintConflict.add(k);
-              for (const k of conflicts.spacingConflict) spacingConflict.add(k);
-              isInTheWay ||= conflicts.footprintConflict.size + conflicts.spacingConflict.size > 0;
+            for (const footprint of footprintOf(p, times.get(p.id), 'hidden')) {
+              const isNear = (d: OccupancyPlant) =>
+                Math.hypot(d.x - footprint.x, d.y - footprint.y) <= d.rSpacing + footprint.rSpacing;
+              if (dragged.some(isNear)) nearby.set(footprint, p);
             }
-            if (isInTheWay) {
+          }
+          const { validCells, footprintConflict, spacingConflict, conflicting } = computeOccupancy({
+            bounds,
+            cellSizeFt: cellSize,
+            plantings: [
+              ...group
+                .filter((p) => !dragging.has(p.id))
+                .flatMap((p) => footprintOf(p, times.get(p.id))),
+              ...dragged,
+              ...nearby.keys(),
+            ],
+          });
+          const faint: DrawCommand[] = [];
+          for (const [footprint, p] of nearby) {
+            if (conflicting.has(footprint)) {
               const radius = plantingRadius(p, parent, ui.plantIconScale);
               const { color = '#4A7C59', iconBgColor } = getCultivar(p.cultivarId) ?? {};
               faint.push({

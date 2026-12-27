@@ -379,8 +379,12 @@ function drawPlanting(
   const ui = getUi();
   const { garden } = useGardenStore.getState();
   const { depthOf, inTurnOf } = plantStack();
+  const saved = plantingWorldPose(garden, node.data);
   return inTurnOf(node.data).flatMap((p) => {
-    const at = p.id === node.id ? pose : plantingWorldPose(garden, p);
+    // One drawn in another's turn is in the same bed, which may be moving.
+    const own = plantingWorldPose(garden, p);
+    const at =
+      p.id === node.id ? pose : { x: own.x + pose.x - saved.x, y: own.y + pose.y - saved.y };
     return drawPlant(p, at, view, ui, depthOf(p.id) > 0 && !ui.selectedIds.includes(p.id));
   });
 }

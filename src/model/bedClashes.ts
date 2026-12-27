@@ -37,6 +37,10 @@ function spanning(a: Shared, b: Shared): Shared {
   return { from: !a.from || (b.from && a.from <= b.from) ? a.from : b.from, to, estimated };
 }
 
+/** Which sowing a planting is of: its plan entry, or its variety where it has none. */
+const sowingIn = (plan: Plan | null, today: string) => (p: Planting) =>
+  (plan && entryFor({ ...p, stage: plantingStage(p, today) }, plan)?.id) ?? `of ${p.cultivarId}`;
+
 /**
  * The sowings in a bed whose plants' footprints overlap while both are in the ground, soonest first,
  * without those already past.
@@ -50,11 +54,10 @@ export function clashesIn(
 ): Clash[] {
   const { collection } = garden;
   const timeOf = (p: Planting) => times.get(p.id) ?? ALWAYS;
-  const ref = (p: Planting) => ({ ...p, stage: plantingStage(p, today) });
-  const sowing = (p: Planting) => (plan && entryFor(ref(p), plan)?.id) ?? `of ${p.cultivarId}`;
+  const sowing = sowingIn(plan, today);
   const nameOf = (p: Planting) =>
     plan
-      ? plantName(ref(p), plan, collection)
+      ? plantName({ ...p, stage: plantingStage(p, today) }, plan, collection)
       : (findCultivar(collection, p.cultivarId)?.name ?? p.cultivarId);
 
   const plants = garden.plantings.filter((p) => p.parentId === parentId);
@@ -104,6 +107,7 @@ export function readyToPlant(
   parentId: string,
   garden: Garden,
   times: Map<string, GroundTime>,
+  plan: Plan | null,
   today: string,
 ): string[] {
   const timeOf = (p: Planting) => times.get(p.id) ?? ALWAYS;
@@ -119,8 +123,7 @@ export function readyToPlant(
     if (isOver(a) !== isOver(b)) return isOver(b);
     return isBefore(timeOf(a), timeOf(b)) !== isOver(a);
   };
-  const isOneSowing = (a: Planting, b: Planting) =>
-    a.cultivarId === b.cultivarId && a.planEntryId === b.planEntryId;
+  const sowing = sowingIn(plan, today);
 
   const plants = garden.plantings.filter((p) => p.parentId === parentId);
   const waiting = new Set<Planting>();
@@ -128,7 +131,7 @@ export function readyToPlant(
     if (a.plantedOn && b.plantedOn) continue;
     if (a.plantedOn || b.plantedOn) {
       const [standing, planned] = a.plantedOn ? [a, b] : [b, a];
-      if (!isOver(standing) && !isOneSowing(standing, planned)) waiting.add(planned);
+      if (!isOver(standing) && sowing(standing) !== sowing(planned)) waiting.add(planned);
     } else if (!overlaps(timeOf(a), timeOf(b))) {
       waiting.add(goesFirst(a, b) ? b : a);
     }

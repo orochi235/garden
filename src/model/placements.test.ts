@@ -150,6 +150,14 @@ describe('a plant gone before the season', () => {
     ]);
   });
 
+  it('is counted while it is only planned', () => {
+    const early = { ...TOMATO, outdoorDate: '2026-09-01', outDate: '2026-12-01' };
+    const garden = gardenOf({ structures: [bed], plantings: [planned] });
+    expect(placementsByEntry(garden, planOf(early), TODAY).get('t')).toMatchObject([
+      { stage: 'planned', plantIds: [planned.id] },
+    ]);
+  });
+
   it("isn't missing from the plan", () => {
     const garden = gardenOf({ structures: [bed], plantings: [lastYears] });
     expect(unplanned(garden, planOf(A), TODAY)).toEqual([]);

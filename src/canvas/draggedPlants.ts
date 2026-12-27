@@ -6,6 +6,7 @@ import { groundView } from '../store/groundView';
 import { linkFor } from '../store/planTargets';
 import { useUiStore } from '../store/uiStore';
 import { plantingWorldPose } from '../utils/plantingPose';
+import { remember } from '../utils/remember';
 import { GARDEN_PALETTE_DRAG_KIND, type GardenPalettePutative } from './drag/gardenPaletteDrag';
 
 /** A plant being dragged, where it is over a bed, in the bed's own coordinates. */
@@ -26,10 +27,22 @@ const poseOf = (id: string) =>
     .getScene()
     .overrides.read(id as NodeId)?.pose;
 
-/** The plants in the garden that are being moved. */
+type GardenScene = ReturnType<ReturnType<typeof useGardenStore.getState>['getScene']>;
+
+const movingIn = remember((scene: GardenScene, _generation: number): string[] =>
+  scene.overrides.ids().filter((id) => {
+    const node = poseOf(id) && scene.get(id);
+    return node?.data.kind === 'planting' && !(node.parent && poseOf(node.parent));
+  }),
+);
+
+/**
+ * The plants in the garden that are being moved, and not with their bed. Each plant drawn asks, so
+ * this looks once for each step of the drag.
+ */
 export function movingPlantIds(): string[] {
-  const { overrides, get } = useGardenStore.getState().getScene();
-  return overrides.ids().filter((id) => poseOf(id) && get(id)?.data.kind === 'planting');
+  const scene = useGardenStore.getState().getScene();
+  return movingIn(scene, scene.overrides.getGeneration());
 }
 
 function fromPalette(): DraggedPlant | undefined {

@@ -19,6 +19,7 @@ export function BedNotes({
   plants,
   explainLock,
   onDone,
+  onLeave,
 }: {
   parentId: string;
   plants: PlantRef[];
@@ -26,12 +27,14 @@ export function BedNotes({
   explainLock: boolean;
   /** Called as a click takes its own button off the screen. */
   onDone: () => void;
+  /** Called as a click takes the whole panel off the screen. */
+  onLeave: () => void;
 }) {
   const { isInSeason } = useGroundView();
   const others = plants.filter((p) => !isInSeason(p.id)).map((p) => p.id);
   return (
     <>
-      <Clashes parentId={parentId} explainLock={explainLock} onDone={onDone} />
+      <Clashes parentId={parentId} explainLock={explainLock} onDone={onDone} onLeave={onLeave} />
       {others.length > 0 && (
         <div className={styles.note}>
           <span>
@@ -43,7 +46,10 @@ export function BedNotes({
             type="button"
             className={f.actionButton}
             aria-label="Show plants from other seasons"
-            onClick={() => showPlants(others)}
+            onClick={() => {
+              onLeave();
+              showPlants(others);
+            }}
           >
             Show
           </button>
@@ -57,7 +63,8 @@ function Clashes({
   parentId,
   explainLock,
   onDone,
-}: Pick<ComponentProps<typeof BedNotes>, 'parentId' | 'explainLock' | 'onDone'>) {
+  onLeave,
+}: Omit<ComponentProps<typeof BedNotes>, 'plants'>) {
   const garden = useGardenStore((s) => s.garden);
   const locked = useUiStore((s) => s.layerLocked.plantings);
   const plan = useCurrentPlan();
@@ -85,7 +92,10 @@ function Clashes({
               type="button"
               className={styles.line}
               title="Select these plants"
-              onClick={() => showPlants(clash.plantIds, { refit: false })}
+              onClick={() => {
+                onLeave();
+                showPlants(clash.plantIds, { refit: false });
+              }}
             >
               {describe(clash)}
             </button>

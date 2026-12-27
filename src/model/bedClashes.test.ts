@@ -51,7 +51,7 @@ const garden = (plantings: Planting[], parent: Structure = bed): Garden => ({
 const clashes = (g: Garden, p: Plan | null, today: string) =>
   clashesIn(bed.id, g, groundTimes(g, p, today), p, today);
 const ready = (g: Garden, p: Plan | null, today: string) =>
-  readyToPlant(bed.id, g, groundTimes(g, p, today), today);
+  readyToPlant(bed.id, g, groundTimes(g, p, today), p, today);
 
 const JAN = '2027-01-01';
 
@@ -170,4 +170,10 @@ it('marks all where nothing takes turns, as with no dates, and plants of one sow
   expect(ready(g, null, JAN)).toEqual(['t', 'p']);
   const crowded = garden([at('1', 'peas', 2, { plantedOn: '2027-03-23' }), at('2', 'peas', 2)]);
   expect(ready(crowded, IN_TURN, '2027-04-01')).toEqual(['2']);
+  // One that is linked to the sowing and one that only shares its variety are of one sowing.
+  const linked = garden([
+    at('1', 'peas', 2, { plantedOn: '2027-03-23', planEntryId: PEAS.id }),
+    at('2', 'peas', 2),
+  ]);
+  expect(ready(linked, IN_TURN, '2027-04-01')).toEqual(['2']);
 });
