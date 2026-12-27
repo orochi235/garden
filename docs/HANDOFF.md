@@ -15,15 +15,30 @@ ask before the next one, since pushing deploys the site. Step 3 is being built.
 
 **Next:** he approved the design on 2026-12-26 ("approved"), having been told the build would follow the plan straight away.
 Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`. Plan: `docs/superpowers/plans/2026-12-26-garden-on-a-date.md`.
-Built in one session, task by task, with a fresh reviewer at the end and no agent per task. Tasks 1, 3, and 4 are done; task 2
-is part done; 5 to 9 are not begun. `git log --oneline 0fb9642..` shows what has landed.
+Built in one session, task by task, with a fresh reviewer at the end and no agent per task. Tasks 1 to 5 are done. **Start at
+task 6**, the date bar. `git log --oneline 0fb9642..` shows what has landed. The ledger is
+`.superpowers/sdd/2026-12-26-garden-on-a-date/progress.md` (git-ignored, on this machine), with every ruling so far.
 
-**Task 2, the harvest numbers,** is sourced by four agents, whose tables and quotes are in
-`.superpowers/sdd/2026-12-26-garden-on-a-date/evidence-*.md` (git-ignored, on this machine), with the brief beside them. All four
-are finished, and none is checked or entered yet. Two or three of the agents shared `/tmp/harv` and overwrote some of each other's
-files for a while, so check quotes against the live pages and not against saved copies. The plan says to check three records from each against their pages first, and the whole table if one is wrong. Until then
-every crop with no `ends` reads as staying. Tests don't depend on the real numbers: `src/testing/knownEndings.ts` gives four crops
-fixed ones.
+**Don't push before task 6 is done.** The garden view already hides plants that are out of the ground for the season, and nothing
+on the page says so or shows another day yet. `useUiStore.getState().setGardenDate(day)` is all there is.
+
+**What tasks 6 to 8 build on:** `src/store/groundView.ts` says which plants are shown (`groundView()`, `useGroundView()`,
+`isShown`, `isAlone`, `changeDays`), and drops hidden plants from the selection. Found while reading the code for them, and not
+in the plan:
+
+- A change to the garden clears the message on screen, so set a message after the change it is about.
+- Undo and redo are `travel` in `gardenStore.ts`. A drag on the canvas commits through `applyOps` in `GardenHistoryBridge`.
+- `placementsByEntry` and `unplanned` in `planLinks.ts` still count plants gone before the plan's season (task 6).
+- Every place that treats all of a bed's plants as neighbors: `freeSlotsFor` and `placeFollowers` in
+  `src/canvas/adapters/plantingLayout.ts`, `freePositions` and `planOut` in `src/model/bedSpace.ts`, `rearrangePlantings` and
+  `addPlanting` in `gardenStore.ts`, `src/canvas/drag/gardenPaletteDrag.ts`, and the conflict marks in
+  `src/canvas/layers/plantingLayersWorld.ts` (task 7).
+- The date bar goes in the canvas column of `src/components/App.tsx`, in the garden view only.
+
+**Task 2, the harvest numbers,** is entered. All 837 quotes in the `evidence-*.md` files beside the ledger were checked by script
+against the live pages: 766 match, none disagrees, and 71 couldn't be checked, because their pages refused or failed (Clemson,
+Florida, West Virginia, SARE, one California PDF, and Burpee). Tell him that at the end. Tests don't depend on the real numbers:
+`src/testing/knownEndings.ts` gives four crops fixed ones.
 
 Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
 
@@ -39,6 +54,8 @@ Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
 - Artichoke and Brussels sprouts keep the agents' endings, `stays` and `picked`. Sunflower is `picked`, which fits single-stem kinds.
 - Sweet corn started indoors uses the one farm's days, less the time in trays. Its comment should say so.
 - Watermelon's length of harvest comes from variety trials, the weakest number in the tables. Say so in its comment.
+- `HARVEST_GAPS` lists a crop with any number missing, though the plan's test said a listed crop has none. What is known is still
+  used, so arugula, celeriac, shallot, and bulb fennel may show as out a little early.
 
 **Decided while building it, and not yet told to him:**
 
@@ -47,8 +64,10 @@ Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
 - A date that isn't used, because it is no later than the day the crop goes in, stays in the plan and says so.
 - The message after marking several crops finished gives only a count.
 
-**Working on it:** a script that runs the types and the named tests side by side on the fleet saved a lot of waiting: two
-`onto do` calls in the background, each logged to a file, then the failures printed from the logs.
+- "Mark all as planted" leaves out plants that are hidden, but a bed's "Next" and its full schedule still cover them.
+
+**Working on it:** `sh .superpowers/sdd/2026-12-26-garden-on-a-date/fleet.sh "<what it checks>"` runs the types, lint, and whole
+suite side by side on the fleet, and prints what failed. Its logs are in `logs/` beside it.
 
 **Decided on 2026-12-26 for step 2,** ticking off orders and hardening off, and told to him. The rules are in
 `docs/behavior.md`, "Season plan":
