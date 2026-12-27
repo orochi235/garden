@@ -10,7 +10,8 @@ import { getPlantableBounds } from '../../model/types';
 import { groundView } from '../../store/groundView';
 import { plantingWorldPose } from '../../utils/plantingPose';
 import { plantDrawCommands } from '../plantRenderers';
-import { circlePolygon, type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';
+import { clippedToBed } from '../util/bedClip';
+import { circlePolygon, type DrawCommand, labelCommand } from '../util/weaselLocal';
 import type { GetUi, LayerDescriptor } from './worldLayerData';
 import { descriptorById } from './worldLayerData';
 
@@ -109,7 +110,7 @@ export function createPlantingLayers(
   return [
     {
       ...meta['container-overlays'],
-      space: 'screen' as const,
+      space: 'world' as const,
       draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
         const plantings = getPlantings();
         const zones = getZones();
@@ -175,14 +176,14 @@ export function createPlantingLayers(
             }
           }
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
 
     {
       ...meta['planting-conflicts'],
-      space: 'screen' as const,
-      draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
+      space: 'world' as const,
+      draw(_data: unknown, _view: View, _dims: Dims): DrawCommand[] {
         const ui = getUi();
         const plantings = getPlantings();
         const zones = getZones();
@@ -261,7 +262,7 @@ export function createPlantingLayers(
             }
           }
           const cellByKey = new Map(validCells.map((c) => [`${c.col},${c.row}`, c]));
-          children.push(...faint);
+          children.push(...clippedToBed(parentId, faint));
           // Yellow first, red on top so overlapping cells appear red.
           for (const k of spacingConflict) {
             const c = cellByKey.get(k);
@@ -282,13 +283,13 @@ export function createPlantingLayers(
             });
           }
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
 
     {
       ...meta['planting-spacing'],
-      space: 'screen' as const,
+      space: 'world' as const,
       draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
         const data = getUi();
         const plantings = getPlantings();
@@ -301,6 +302,7 @@ export function createPlantingLayers(
           const parent = parentMap.get(parentId);
           if (!parent) continue;
 
+          const borders: DrawCommand[] = [];
           for (const p of group) {
             const cultivar = getCultivar(p.cultivarId);
             const spacing = cultivar?.spacingFt ?? 0.5;
@@ -312,7 +314,7 @@ export function createPlantingLayers(
               parent.shape === 'circle'
                 ? circlePolygon(wx, wy, spacingHalf)
                 : rectPath(wx - spacingHalf, wy - spacingHalf, spacingHalf * 2, spacingHalf * 2);
-            children.push({
+            borders.push({
               kind: 'path',
               path,
               stroke: {
@@ -322,14 +324,15 @@ export function createPlantingLayers(
               },
             });
           }
+          children.push(...clippedToBed(parentId, borders));
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
 
     {
       ...meta['planting-measurements'],
-      space: 'screen' as const,
+      space: 'world' as const,
       // Flagged: text commands require registerFont() wired at app boot.
       draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
         const data = getUi();
@@ -368,13 +371,13 @@ export function createPlantingLayers(
             );
           }
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
 
     {
       ...meta['planting-labels'],
-      space: 'screen' as const,
+      space: 'world' as const,
       // Flagged: text commands require registerFont() wired at app boot.
       // NOTE(concern): Markdown label rendering (bold species name + italic variety)
       // previously used createMarkdownRenderer(ctx,...) which requires a canvas
@@ -454,13 +457,13 @@ export function createPlantingLayers(
           );
           labelOccluders.push(label.rect);
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
 
     {
       ...meta['container-walls'],
-      space: 'screen' as const,
+      space: 'world' as const,
       // Inner-rim stroke marking the soil/wall boundary.
       draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
         const structures = getStructures();
@@ -494,7 +497,7 @@ export function createPlantingLayers(
             }
           }
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
   ];

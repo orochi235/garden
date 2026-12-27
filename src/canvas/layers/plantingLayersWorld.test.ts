@@ -1,6 +1,6 @@
-import { asNodeId } from '@weasel-js/core';
+import { asNodeId, boundsOfPath, rectPath } from '@weasel-js/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createPlanting, createStructure, type Planting } from '../../model/types';
+import { createPlanting, createStructure, type Planting, type Structure } from '../../model/types';
 import { blankGarden, useGardenStore } from '../../store/gardenStore';
 import { groundView } from '../../store/groundView';
 import { usePlanStore } from '../../store/planStore';
@@ -65,6 +65,56 @@ describe('createPlantingLayers (world)', () => {
   });
 });
 
+type Clip = NonNullable<Extract<DrawCommand, { kind: 'group' }>['clip']>;
+
+/** What a layer draws, each with the bounds of what it is clipped to, from the outside in. */
+function withClips(
+  commands: DrawCommand[],
+  within: Clip[] = [],
+): { kind: string; clips: Clip[] }[] {
+  return commands.flatMap((c) =>
+    c.kind === 'group'
+      ? withClips(c.children, c.clip ? [...within, c.clip] : within)
+      : [{ kind: c.kind, clips: within }],
+  );
+}
+
+describe('the spacing border', () => {
+  const bed = createStructure({ type: 'raised-bed', x: 10, y: 10, width: 4, length: 4 });
+  const plant = createPlanting({ parentId: bed.id, cultivarId: 'tomato', x: 3.9, y: 2 });
+
+  function clipsOf(structures: Structure[], parentId = bed.id) {
+    const plantings = [{ ...plant, parentId }];
+    useGardenStore.getState().loadGarden({ ...blankGarden(), structures, plantings });
+    const { garden } = useGardenStore.getState();
+    const layer = createPlantingLayers(
+      () => garden.plantings,
+      () => garden.zones,
+      () => garden.structures,
+      () => baseUi,
+    ).find((l) => l.id === 'planting-spacing');
+    const drawn = withClips(layer!.draw({}, view, dims));
+    expect(drawn).toHaveLength(1);
+    return drawn[0].clips.map((clip) => boundsOfPath(clip));
+  }
+
+  it('is clipped to the bed, as the plant is', () => {
+    expect(clipsOf([bed])).toEqual([rectPath(10, 10, 4, 4)]);
+  });
+
+  it('is not clipped in a bed that lets its plants out', () => {
+    expect(clipsOf([{ ...bed, clipChildren: false }])).toEqual([]);
+  });
+
+  it('is clipped to what its bed stands on too', () => {
+    const patio = createStructure({ type: 'patio', x: 8, y: 8, width: 5, length: 8 });
+    expect(clipsOf([patio, { ...bed, parentId: patio.id }])).toEqual([
+      rectPath(8, 8, 5, 8),
+      rectPath(10, 10, 4, 4),
+    ]);
+  });
+});
+
 describe('spacing conflicts', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -92,10 +142,12 @@ describe('spacing conflicts', () => {
       () => garden.structures,
       () => ({ ...baseUi, getDraggedPlants: draggedPlants }),
     ).find((l) => l.id === 'planting-conflicts');
-    const [root] = layer!.draw({}, view, dims) as Extract<DrawCommand, { kind: 'group' }>[];
+    const drawn = layer!.draw({}, view, dims);
+    // The plants themselves stop at the edge of the bed, so a hidden one drawn faintly does too.
+    const inBed = drawn.flatMap((c) => (c.kind === 'group' && c.clip ? c.children : []));
     return {
-      cells: root.children.filter((c) => c.kind === 'path').length > 0,
-      faint: root.children.filter((c) => c.kind === 'group' && (c.alpha ?? 1) < 0.5).length,
+      cells: drawn.some((c) => c.kind === 'path'),
+      faint: inBed.filter((c) => c.kind === 'group' && (c.alpha ?? 1) < 0.5).length,
     };
   }
   const NONE = { cells: false, faint: 0 };

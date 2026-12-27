@@ -1,7 +1,7 @@
 import type { RenderLayer } from '@weasel-js/core';
 import { useUiStore } from '../../store/uiStore';
 import { fromKitView } from '../layers/worldLayerData';
-import { type DrawCommand, viewToMat3 } from '../util/weaselLocal';
+import type { DrawCommand } from '../util/weaselLocal';
 import type { Drag } from './putativeDrag';
 
 /**
@@ -16,7 +16,7 @@ export function createDragPreviewLayer(
 ): RenderLayer<unknown> {
   return {
     id: 'drag-preview',
-    space: 'screen' as const,
+    space: 'world' as const,
     label: 'Drag preview',
     alwaysOn: true,
     draw(_data, view, _dims): DrawCommand[] {
@@ -24,8 +24,7 @@ export function createDragPreviewLayer(
       if (!slot) return [];
       const drag = registry[slot.kind];
       if (!drag) return [];
-      const children = drag.renderPreview(slot.putative, fromKitView(view));
-      return [{ kind: 'group', transform: viewToMat3(view), children }];
+      return drag.renderPreview(slot.putative, fromKitView(view));
     },
   };
 }

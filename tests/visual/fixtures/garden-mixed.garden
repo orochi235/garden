@@ -96,8 +96,8 @@
       "id": "planting-3",
       "parentId": "zone-2",
       "cultivarId": "basil",
-      "x": 13,
-      "y": 3,
+      "x": 1,
+      "y": 1,
       "label": "Basil",
       "icon": null
     },
@@ -105,8 +105,8 @@
       "id": "planting-4",
       "parentId": "zone-2",
       "cultivarId": "basil",
-      "x": 14,
-      "y": 3,
+      "x": 2,
+      "y": 1,
       "label": "Basil",
       "icon": null
     },
@@ -114,8 +114,8 @@
       "id": "planting-5",
       "parentId": "struct-1",
       "cultivarId": "lettuce",
-      "x": 3,
-      "y": 11,
+      "x": 1,
+      "y": 1,
       "label": "Lettuce",
       "icon": null
     },
@@ -123,8 +123,8 @@
       "id": "planting-6",
       "parentId": "struct-1",
       "cultivarId": "lettuce",
-      "x": 4,
-      "y": 13,
+      "x": 2,
+      "y": 3,
       "label": "Lettuce",
       "icon": null
     }

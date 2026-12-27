@@ -1,23 +1,6 @@
-import type { DrawCommand, Fill, View } from '@weasel-js/core';
+import type { DrawCommand, Fill } from '@weasel-js/core';
 import { polygonFromPoints, textCommand } from '@weasel-js/core';
 import type { TextStyle } from '@weasel-js/text';
-
-/**
- * Local reimplementation of weasel's `viewToMat3`, kept for behavioral parity
- * (we deliberately do NOT swap to the kit's exported `viewToMat3`).
- * Column-major 3×3: maps world coords → screen pixels using the camera-position
- * View semantics (view.x/y is the world point at canvas origin).
- *
- * HEAD's `View.scale` is a per-axis `{ x, y }` vector. eric uses uniform zoom
- * (`scale.x === scale.y`), so the two axes are read independently here while
- * staying runtime-identical to the old scalar form.
- */
-export function viewToMat3(view: View): Float32Array {
-  const sx = view.scale.x;
-  const sy = view.scale.y;
-  // biome-ignore format: matrix layout
-  return new Float32Array([sx, 0, 0, 0, sy, 0, -view.x * sx, -view.y * sy, 1]);
-}
 
 /**
  * `DrawCommand` and `TextureHandle` are now public exports of

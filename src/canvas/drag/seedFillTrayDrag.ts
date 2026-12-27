@@ -19,8 +19,8 @@ import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
  * Palette → nursery tray drag (sow cell / fill row / fill column / fill tray).
  *
  * Owns its own preview rendering via `renderPreview` — the framework's
- * `dragPreviewLayer` calls into it inside a `viewToMat3(view)` group, so the
- * commands returned here are in world coords.
+ * `dragPreviewLayer` draws in world space, so the commands returned here are
+ * in world coords.
  */
 export type SeedFillInput = {
   cultivarId: string;

@@ -6,13 +6,7 @@ import { trayInteriorOffsetIn } from '../../model/nursery';
 import type { Planting, Structure, Zone } from '../../model/types';
 import { expandToGroups } from '../../utils/groups';
 import { plantingWorldPose } from '../../utils/plantingPose';
-import {
-  circlePolygon,
-  type DrawCommand,
-  ellipsePolygon,
-  labelCommand,
-  viewToMat3,
-} from '../util/weaselLocal';
+import { circlePolygon, type DrawCommand, ellipsePolygon, labelCommand } from '../util/weaselLocal';
 import type { GetUi, LayerDescriptor } from './worldLayerData';
 import { descriptorById } from './worldLayerData';
 
@@ -49,7 +43,7 @@ export function createSelectionOutlineLayer(
 ): RenderLayer<unknown> {
   return {
     ...SELECTION_META['selection-outlines'],
-    space: 'screen' as const,
+    space: 'world' as const,
     draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
       const { selectedIds, labelFontSize } = getUi();
       if (selectedIds.length === 0) return [];
@@ -158,7 +152,7 @@ export function createSelectionOutlineLayer(
         }
       }
 
-      return [{ kind: 'group', transform: viewToMat3(view), children }];
+      return children;
     },
   };
 }
@@ -173,7 +167,7 @@ export function createGroupOutlineLayer(
 ): RenderLayer<unknown> {
   return {
     ...SELECTION_META['group-outlines'],
-    space: 'screen' as const,
+    space: 'world' as const,
     draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
       const { selectedIds } = getUi();
       if (selectedIds.length === 0) return [];
@@ -216,7 +210,7 @@ export function createGroupOutlineLayer(
         });
       }
 
-      return [{ kind: 'group', transform: viewToMat3(view), children }];
+      return children;
     },
   };
 }

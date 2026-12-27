@@ -24,10 +24,8 @@ import type { GetUi } from './worldLayerData';
  *
  * This is a faithful, per-entity extraction of the *body* drawing in
  * `zoneLayersWorld.ts` / `structureLayersWorld.ts` / `plantingLayersWorld.ts`.
- * Those layers are `space: 'screen'` and each wraps their flattened children in
- * `viewToMat3(view)`; the kit scene slot is WORLD-SPACE (the kit wraps the
- * returned commands in the view transform itself), so here we strip that outer
- * group/transform and return the per-entity body commands directly.
+ * The scene slot is world-space like those layers: the kit applies the view
+ * transform to what is returned.
  *
  * Excluded (handled elsewhere — labels, de-occlusion, conflict/occupancy
  * overlays, selection rings, container overlays, plantable-area, spacing,
@@ -391,8 +389,8 @@ function drawPlanting(
 
 /**
  * Build the garden scene-slot painter. Dispatches on `node.kind` and returns
- * WORLD-SPACE `DrawCommand[]` for that single entity's body (no `viewToMat3`
- * wrap — the kit applies the view transform around these commands itself).
+ * WORLD-SPACE `DrawCommand[]` for that single entity's body; the kit applies
+ * the view transform.
  */
 export function createGardenDrawOne(
   getUi: GetUi,

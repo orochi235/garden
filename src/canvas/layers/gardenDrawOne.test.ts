@@ -141,13 +141,11 @@ function hasPatternFill(cmds: DrawCommand[]): boolean {
 const poseOf = (x: number, y: number): ScenePose => ({ x, y });
 
 describe('createGardenDrawOne', () => {
-  it('returns world-space commands (no viewToMat3 transform at top level)', () => {
+  it('returns world-space commands (no transform at top level)', () => {
     const drawOne = createGardenDrawOne(() => baseUi);
     const node: ZoneNode = { kind: 'zone', id: 'z1', data: makeZone() };
     const cmds = drawOne(node, poseOf(0, 0), view);
-    // Scene slot is world-space: the kit wraps the view transform, so no
-    // top-level command may carry a `transform` (that's the screen-space wrap
-    // the source layers applied and we deliberately strip).
+    // The kit applies the view transform, so none may carry its own.
     for (const c of cmds) {
       expect((c as { transform?: unknown }).transform).toBeUndefined();
     }

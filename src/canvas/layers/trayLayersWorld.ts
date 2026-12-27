@@ -8,7 +8,6 @@ import {
   type DrawCommand,
   labelCommand,
   roundRectPolygon,
-  viewToMat3,
 } from '../util/weaselLocal';
 
 export type GetTrays = () => Tray[];
@@ -132,47 +131,37 @@ export function createTrayLayers(getTrays: GetTrays): RenderLayer<unknown>[] {
   return [
     {
       id: 'tray-body',
-      space: 'screen' as const,
+      space: 'world' as const,
       label: 'Tray body',
       alwaysOn: true,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
-        const children = getTrays().map((tray) =>
-          trayGroupCommand(tray, trayBodyCommands(tray, view)),
-        );
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return getTrays().map((tray) => trayGroupCommand(tray, trayBodyCommands(tray, view)));
       },
     },
     {
       id: 'tray-wells',
-      space: 'screen' as const,
+      space: 'world' as const,
       label: 'Tray wells',
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
-        const children = getTrays().map((tray) =>
-          trayGroupCommand(tray, trayWellsCommands(tray, view)),
-        );
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return getTrays().map((tray) => trayGroupCommand(tray, trayWellsCommands(tray, view)));
       },
     },
     {
       id: 'tray-grid',
-      space: 'screen' as const,
+      space: 'world' as const,
       label: 'Tray grid',
       defaultVisible: true,
-      draw(_data, view: View, _dims: Dims): DrawCommand[] {
-        const children = getTrays().map((tray) => trayGroupCommand(tray, trayGridCommands(tray)));
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+      draw(): DrawCommand[] {
+        return getTrays().map((tray) => trayGroupCommand(tray, trayGridCommands(tray)));
       },
     },
     {
       id: 'tray-labels',
-      space: 'screen' as const,
+      space: 'world' as const,
       label: 'Tray labels',
       alwaysOn: true,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
-        const children = getTrays().map((tray) =>
-          trayGroupCommand(tray, trayLabelCommands(tray, view)),
-        );
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return getTrays().map((tray) => trayGroupCommand(tray, trayLabelCommands(tray, view)));
       },
     },
   ];

@@ -1,7 +1,7 @@
 import type { Dims, RenderLayer, View } from '@weasel-js/core';
 import { rectPath } from '@weasel-js/core';
 import type { Structure } from '../../model/types';
-import { type DrawCommand, ellipsePolygon, viewToMat3 } from '../util/weaselLocal';
+import { type DrawCommand, ellipsePolygon } from '../util/weaselLocal';
 import type { GetUi } from './worldLayerData';
 
 /**
@@ -11,9 +11,7 @@ import type { GetUi } from './worldLayerData';
  * user sees the collision warning during a drag.
  *
  * Re-homed (Phase 7 step 3) from the deleted `structure-highlights` layer when
- * eric's body rendering moved to the kit scene slot. World-coordinate paths
- * wrapped in `viewToMat3(view)` under a `space: 'screen'` layer (matching the
- * other eric decoration layers — see `createGroupOutlineLayer`).
+ * eric's body rendering moved to the kit scene slot.
  */
 export function createStructureClashLayer(
   getStructures: () => Structure[],
@@ -23,7 +21,7 @@ export function createStructureClashLayer(
     id: 'structure-clash',
     label: 'Structure clash',
     alwaysOn: true,
-    space: 'screen' as const,
+    space: 'world' as const,
     draw(_data: unknown, view: View, _dims: Dims): DrawCommand[] {
       const clashIds = getUi().dragClashIds ?? [];
       if (clashIds.length === 0) return [];
@@ -46,13 +44,7 @@ export function createStructureClashLayer(
         });
       }
       if (clashChildren.length === 0) return [];
-      return [
-        {
-          kind: 'group',
-          transform: viewToMat3(view),
-          children: [{ kind: 'group', alpha: 0.85, children: clashChildren }],
-        },
-      ];
+      return [{ kind: 'group', alpha: 0.85, children: clashChildren }];
     },
   };
 }

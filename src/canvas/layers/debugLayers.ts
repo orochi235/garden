@@ -3,7 +3,7 @@ import { PathBuilder, type RenderLayer, rectPath } from '@weasel-js/core';
 import { trayInteriorOffsetIn } from '../../model/nursery';
 import type { Garden } from '../../model/types';
 import { isDebugEnabled } from '../debug';
-import { circlePolygon, type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';
+import { circlePolygon, type DrawCommand, labelCommand } from '../util/weaselLocal';
 
 type Mode = 'garden' | 'nursery';
 
@@ -50,7 +50,7 @@ function bboxesNursery(g: Garden): Bbox[] {
 function makeHitboxLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unknown> {
   return {
     id: 'debug-hitboxes',
-    space: 'screen' as const,
+    space: 'world' as const,
     label: 'Debug: hitboxes',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
@@ -63,7 +63,7 @@ function makeHitboxLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unkno
         path: rectPath(b.x, b.y, b.w, b.h),
         stroke,
       }));
-      return [{ kind: 'group', transform: viewToMat3(view), alpha: 0.3, children }];
+      return [{ kind: 'group', alpha: 0.3, children }];
     },
   };
 }
@@ -71,7 +71,7 @@ function makeHitboxLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unkno
 function makeBoundsLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unknown> {
   return {
     id: 'debug-bounds',
-    space: 'screen' as const,
+    space: 'world' as const,
     label: 'Debug: bounds',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
@@ -103,7 +103,7 @@ function makeBoundsLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unkno
           },
         },
       ];
-      return [{ kind: 'group', transform: viewToMat3(view), children }];
+      return children;
     },
   };
 }
@@ -111,7 +111,7 @@ function makeBoundsLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unkno
 function makeAxesLayer(): RenderLayer<unknown> {
   return {
     id: 'debug-axes',
-    space: 'screen' as const,
+    space: 'world' as const,
     label: 'Debug: axes',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
@@ -150,7 +150,7 @@ function makeAxesLayer(): RenderLayer<unknown> {
           fill: { paint: { color: '#ffffff' } },
         }),
       ];
-      return [{ kind: 'group', transform: viewToMat3(view), children }];
+      return children;
     },
   };
 }
@@ -158,7 +158,7 @@ function makeAxesLayer(): RenderLayer<unknown> {
 function makeGridLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unknown> {
   return {
     id: 'debug-grid',
-    space: 'screen' as const,
+    space: 'world' as const,
     label: 'Debug: grid',
     alwaysOn: true,
     draw(_data, view: View, _dims: Dims): DrawCommand[] {
@@ -192,7 +192,7 @@ function makeGridLayer(mode: Mode, getGarden: () => Garden): RenderLayer<unknown
           stroke,
         });
       }
-      return [{ kind: 'group', transform: viewToMat3(view), children }];
+      return children;
     },
   };
 }

@@ -3,7 +3,7 @@ import { type RenderLayer, rectPath } from '@weasel-js/core';
 import { measureTextBounds } from '@weasel-js/text';
 import type { Structure } from '../../model/types';
 import { paintFor } from '../patterns';
-import { circlePolygon, type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';
+import { circlePolygon, type DrawCommand, labelCommand } from '../util/weaselLocal';
 import type { GetUi, LayerDescriptor } from './worldLayerData';
 import { descriptorById } from './worldLayerData';
 
@@ -50,7 +50,7 @@ export function createStructureLayers(
   return [
     {
       ...meta['structure-plantable-area'],
-      space: 'screen' as const,
+      space: 'world' as const,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const children: DrawCommand[] = [];
         for (const s of sortedStructures(getStructures)) {
@@ -85,12 +85,12 @@ export function createStructureLayers(
             }
           }
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
     {
       ...meta['structure-labels'],
-      space: 'screen' as const,
+      space: 'world' as const,
       // Flagged: text commands require registerFont() wired at app boot.
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const { labelMode, labelFontSize, debugOverlappingLabels } = getUi();
@@ -151,7 +151,7 @@ export function createStructureLayers(
             children.push(cmd);
           }
         }
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
   ];

@@ -6,7 +6,7 @@ import { hasSeedlingWarnings, SEEDLING_WARNING_COLOR } from '../../model/seedlin
 import { useGardenStore } from '../../store/gardenStore';
 import { trayWorldOrigin } from '../adapters/nurseryScene';
 import { plantDrawCommands } from '../plantRenderers';
-import { circlePolygon, type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';
+import { circlePolygon, type DrawCommand, labelCommand } from '../util/weaselLocal';
 
 export interface SeedlingLayerUi {
   showWarnings: boolean;
@@ -174,34 +174,32 @@ export function createSeedlingLayers(
   return [
     {
       id: 'seedlings',
-      space: 'screen' as const,
+      space: 'world' as const,
       label: 'Seedlings',
       alwaysOn: true,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const ui = getUi();
         const seedlings = getSeedlings();
-        const trayChildren: DrawCommand[] = getTrays().map((tray) => ({
+        return getTrays().map((tray) => ({
           kind: 'group' as const,
           transform: trayWorldTranslate(tray),
           children: seedlingCommandsForTray(tray, seedlings, ui, view, getHighlight),
         }));
-        return [{ kind: 'group', transform: viewToMat3(view), children: trayChildren }];
       },
     },
     {
       id: 'seedling-labels',
-      space: 'screen' as const,
+      space: 'world' as const,
       label: 'Seedling labels',
       defaultVisible: false,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const ui = getUi();
         const seedlings = getSeedlings();
-        const trayChildren: DrawCommand[] = getTrays().map((tray) => ({
+        return getTrays().map((tray) => ({
           kind: 'group' as const,
           transform: trayWorldTranslate(tray),
           children: seedlingLabelCommandsForTray(tray, seedlings, ui, view),
         }));
-        return [{ kind: 'group', transform: viewToMat3(view), children: trayChildren }];
       },
     },
   ];

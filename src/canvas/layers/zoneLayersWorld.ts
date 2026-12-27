@@ -1,6 +1,6 @@
 import type { Dims, RenderLayer, View } from '@weasel-js/core';
 import type { Zone } from '../../model/types';
-import { type DrawCommand, labelCommand, viewToMat3 } from '../util/weaselLocal';
+import { type DrawCommand, labelCommand } from '../util/weaselLocal';
 import type { GetUi, LayerDescriptor } from './worldLayerData';
 import { descriptorById } from './worldLayerData';
 
@@ -28,7 +28,7 @@ export function createZoneLayers(getZones: () => Zone[], getUi: GetUi): RenderLa
   return [
     {
       ...meta['zone-labels'],
-      space: 'screen' as const,
+      space: 'world' as const,
       draw(_data, view: View, _dims: Dims): DrawCommand[] {
         const ui = getUi();
         if (ui.labelMode === 'none' || ui.labelMode === 'selection') return [];
@@ -44,7 +44,7 @@ export function createZoneLayers(getZones: () => Zone[], getUi: GetUi): RenderLa
               fill: { paint: { color: '#ffffff' } },
             }),
           );
-        return [{ kind: 'group', transform: viewToMat3(view), children }];
+        return children;
       },
     },
   ];
