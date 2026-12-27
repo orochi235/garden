@@ -1,4 +1,5 @@
 import { useId, useMemo, useRef } from 'react';
+import { readyToPlant } from '../../model/bedClashes';
 import { getCultivar } from '../../model/cultivars';
 import type { Layout, LayoutType } from '../../model/layout';
 import { plantRefs } from '../../model/planLinks';
@@ -35,7 +36,7 @@ export function PropertiesPanel() {
   const unit = garden.displayUnit;
   const panel = useRef<HTMLDivElement>(null);
   const plantsLocked = useUiStore((s) => s.layerLocked.plantings);
-  const { isShown } = useGroundView();
+  const { isShown, times } = useGroundView();
   const today = todayIso();
   const plants = useMemo(() => plantRefs(garden, today), [garden, today]);
   /** The selected plant, or the plants in the selected bed. */
@@ -178,7 +179,7 @@ export function PropertiesPanel() {
   }
 
   const name = obj.label || (structure ? structureTypeLabel(structure.type) : 'Zone');
-  const planned = covered.filter((p) => p.stage === 'planned' && isShown(p.id)).map((p) => p.id);
+  const ready = readyToPlant(selectedId, garden, times, today).filter(isShown);
 
   return (
     <div ref={panel} className={f.panel} tabIndex={-1}>
@@ -186,24 +187,29 @@ export function PropertiesPanel() {
       {(zone || structure?.container || covered.length > 0) && (
         <NextJobs scope={covered} name={name} />
       )}
-      {planned.length > 0 && (
+      {ready.length > 0 && (
         <div className={f.markAll}>
           <button
             type="button"
             className={f.actionButton}
             disabled={plantsLocked}
             onClick={() => {
-              // The button is about to go.
+              // The button may be about to go.
               panel.current?.focus();
-              useGardenStore.getState().markPlanted(planned, todayIso());
+              useGardenStore.getState().markPlanted(ready, today);
             }}
           >
-            Mark all as planted
+            Mark {ready.length} as planted
           </button>
           {plantsLocked && <LockedNote />}
         </div>
       )}
-      <BedNotes plants={covered} />
+      <BedNotes
+        parentId={selectedId}
+        plants={covered}
+        explainLock={ready.length === 0}
+        onDone={() => panel.current?.focus()}
+      />
       <div key={selectedId} className={f.grid}>
         <span className={f.label}>Label</span>
         <TextField

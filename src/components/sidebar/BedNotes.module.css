@@ -7,3 +7,36 @@
   font-size: 12px;
   color: var(--color-text-muted);
 }
+.clashes {
+  padding: 0 8px 8px;
+  font-size: 12px;
+}
+/* In line with the panel's other titles, whose padding is the section's here. */
+.clashes > h3 {
+  margin: 0 0 4px;
+  padding: 4px 0 0;
+}
+.list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.line {
+  display: block;
+  width: 100%;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-text-muted);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.line:hover {
+  text-decoration-color: currentColor;
+}

@@ -72,7 +72,7 @@ describe('what is due', () => {
   const crops = () =>
     new Set(screen.queryAllByRole('listitem').map((row) => row.lastChild?.textContent));
   const dates = () => store().garden.plantings.map((p) => p.plantedOn);
-  const MARK_ALL = { name: 'Mark all as planted' };
+  const MARK_ALL = { name: /^Mark \d+ as planted$/ };
 
   const bed = createStructure({ type: 'raised-bed', x: 0, y: 0, width: 4, length: 4 });
   const zone = createZone({ x: 5, y: 0, width: 4, length: 4 });
@@ -124,6 +124,7 @@ describe('what is due', () => {
     select(bed.id);
     expect(screen.getByRole('heading', { name: 'Raised Bed 2' })).toBeDefined();
     expect(crops()).toEqual(new Set(['Tomato (2)']));
+    expect(screen.getByRole('button', MARK_ALL).textContent).toBe('Mark 2 as planted');
     await userEvent.setup().click(screen.getByRole('button', MARK_ALL));
     expect(dates()).toEqual(['2027-01-01', '2027-01-01', '2026-12-30', undefined]);
     expect(screen.getByText('Nothing due.')).toBeDefined();
@@ -150,6 +151,34 @@ describe('what is due', () => {
         .garden.plantings.filter((p) => p.plantedOn === '2027-01-01')
         .map((p) => p.cultivarId),
     ).toEqual(['peas']);
+    expect(screen.queryByRole('button', MARK_ALL)).toBeNull();
+  });
+
+  it('marks only the crop whose turn it is where two take one place', async () => {
+    const plans = usePlanStore.getState();
+    const { id } = plans.plans[0];
+    plans.addEntries(id, [
+      { cultivarId: 'peas', cropId: 'peas' },
+      { cultivarId: 'tomato', cropId: 'tomato' },
+    ]);
+    const [peas, tomato] = usePlanStore.getState().plans[0].entries;
+    plans.updateEntry(id, peas.id, { outdoorDate: '2027-03-23', outDate: '2027-05-04' });
+    plans.updateEntry(id, tomato.id, { outdoorDate: '2027-05-04' });
+    act(() =>
+      store().loadGarden({
+        ...store().garden,
+        plantings: ['tomato', 'peas'].map((cultivarId) =>
+          createPlanting({ parentId: bed.id, x: 1, y: 1, cultivarId }),
+        ),
+      }),
+    );
+    render(<PropertiesPanel />);
+    select(bed.id);
+    const button = screen.getByRole('button', MARK_ALL);
+    expect(button.textContent).toBe('Mark 1 as planted');
+    await userEvent.setup().click(button);
+    expect(dates()).toEqual([undefined, '2027-01-01']);
+    // The tomato waits for the peas to come out.
     expect(screen.queryByRole('button', MARK_ALL)).toBeNull();
   });
 

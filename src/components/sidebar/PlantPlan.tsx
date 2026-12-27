@@ -14,6 +14,7 @@ import { todayIso } from '../schedule/calendar/calendarLayout';
 import { FlagLine } from '../schedule/FlagLine';
 import { NO_PLAN } from '../schedule/usePlacedSchedule';
 import { FinishedDateField } from './FinishedDateField';
+import { finishPlants } from './finishPlants';
 import { NextJobs } from './NextJobs';
 import styles from './PlantPlan.module.css';
 import f from './PropertiesPanel.module.css';
@@ -228,11 +229,6 @@ function Out({ plants }: { plants: PlantRef[] }) {
   );
   const some = growing.length > 0 && finished.length > 0;
 
-  function finish() {
-    markOut(growing, today);
-    const text = `${growing.length} finished${ofOneCultivar(plants) ? `: ${name}` : ''}`;
-    useUiStore.getState().setNotice({ text, plantIds: growing });
-  }
   return (
     <>
       <div className={styles.row}>
@@ -259,7 +255,10 @@ function Out({ plants }: { plants: PlantRef[] }) {
           type="button"
           className={f.actionButton}
           disabled={locked}
-          onClick={growing.length > 0 ? finish : () => markOut(ids, null)}
+          onClick={() => {
+            if (growing.length === 0) markOut(ids, null);
+            else finishPlants(growing, ofOneCultivar(plants) ? name : undefined);
+          }}
         >
           {growing.length > 0 ? 'Mark as finished' : 'Mark as not finished'}
         </button>
