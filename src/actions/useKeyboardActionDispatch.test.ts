@@ -161,6 +161,16 @@ describe('useKeyboardActionDispatch', () => {
       expect(new Set(seen).size).toBe(2);
     });
 
+    it('goes on cycling when that takes away the button that was clicked', () => {
+      const { one, press } = withButtons();
+      press(one);
+      expect(untouched(tab)).toBe(false);
+      one.blur();
+      expect(document.activeElement).toBe(document.body);
+      expect(untouched(tab)).toBe(false);
+      expect(untouched(tab)).toBe(false);
+    });
+
     it('moves on when the keyboard put it there, also after a click elsewhere', () => {
       const { one, two, press } = withButtons();
       press(one);

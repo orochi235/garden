@@ -2,9 +2,13 @@ import { type ComponentProps, useEffect, useRef } from 'react';
 import { DateField } from '../plan/EntryDateFields';
 import styles from './PlantPlan.module.css';
 
+/** Whether a key can open the calendar, which takes the keys after it, rather than change the date. */
+const opensCalendar = ({ key, altKey }: KeyboardEvent) =>
+  key === ' ' || key === 'Enter' || key === 'F4' || (altKey && key === 'ArrowDown');
+
 /**
  * A `DateField` that reports each edit once, when it is finished, so that each is one undo step. A
- * date picked from a calendar opened by a click or Space is reported at once. A typed one waits for Enter, Escape, a
+ * date picked from the calendar is reported at once. A typed one waits for Enter, Escape, a
  * shortcut, or the field being left or removed, since typing 12 passes through 1.
  */
 export function FinishedDateField({
@@ -32,7 +36,7 @@ export function FinishedDateField({
       if ((e.target as HTMLInputElement).value !== held.current) held.current = undefined;
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      typing = e.key !== ' '; // Space opens the calendar.
+      typing = !opensCalendar(e);
       // A shortcut may be undo, which is to take back this edit and not the one before.
       if (e.key === 'Enter' || e.key === 'Escape' || e.metaKey || e.ctrlKey) finish();
     };

@@ -1,7 +1,7 @@
 import { useGardenStore } from '../../store/gardenStore';
 import { groundView } from '../../store/groundView';
 import { useUiStore } from '../../store/uiStore';
-import { isHereByKeyboard } from '../focusOrigin';
+import { goOnFromPointer, isHereByKeyboard } from '../focusOrigin';
 import type { ActionDescriptor } from '../types';
 
 function getLayerObjects(): { id: string }[] {
@@ -28,6 +28,7 @@ function cycleSelection(dir: 1 | -1): void {
     nextIdx = (currentIdx + dir + objects.length) % objects.length;
   }
 
+  goOnFromPointer();
   useUiStore.getState().select(objects[nextIdx].id);
 }
 

@@ -34,6 +34,14 @@ function onWindowBlur() {
   usingPointer = false;
 }
 
+/**
+ * Has a key that goes on from a click leave things as the click did, for when what the key does takes
+ * away the control that was clicked.
+ */
+export function goOnFromPointer(): void {
+  nothingByPointer = true;
+}
+
 /** Follows how the focus moves, for `isHereByKeyboard`. Returns the way to stop. */
 export function trackFocusOrigin(): () => void {
   const capture = true;
