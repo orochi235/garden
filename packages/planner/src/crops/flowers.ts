@@ -32,6 +32,8 @@ export const FLOWERS: Record<string, CropTiming> = {
     cropId: 'marigold',
     // Iowa says most gardeners set out plants.
     defaultMethod: 'indoors',
+    // ends: Minnesota, Clemson, and Penn State.
+    ends: 'frost',
     methods: {
       indoors: {
         // min: Minnesota, Wisconsin, Iowa, Clemson ('after' frost). ideal: Oregon (2 weeks after).
@@ -69,6 +71,8 @@ export const FLOWERS: Record<string, CropTiming> = {
     cropId: 'nasturtium',
     // Illinois says it does not transplant well.
     defaultMethod: 'direct',
+    // ends: Wisconsin.
+    ends: 'frost',
     methods: {
       indoors: {
         // min: California ('after danger' of frost). ideal, max: Oregon (1 week after).
@@ -101,6 +105,9 @@ export const FLOWERS: Record<string, CropTiming> = {
     cropId: 'sunflower',
     // Utah recommends direct seeding, as sunflowers are sensitive to root disturbance.
     defaultMethod: 'direct',
+    // ends: NC State, North Dakota, and Burpee.
+    ends: 'picked',
+    frostTender: true,
     methods: {
       indoors: {
         // min: Utah ('after the danger of freezing'). ideal: Oregon (1 week after). max: Botanical
@@ -108,11 +115,25 @@ export const FLOWERS: Record<string, CropTiming> = {
         outdoor: { anchor: 'last-frost', weeks: { min: 0, ideal: 1, max: 2 } },
         // min: Utah (2). ideal: Utah, Iowa, Oregon (3). max: California (6).
         weeksIndoors: { min: 2, ideal: 3, max: 6 },
+        // Days to the first flower and of flowering, for kinds with one stem. Branching kinds go on
+        // for longer.
+        // first, min: Utah. max: Utah. ideal: midpoint.
+        // lasts, min: Johnny’s. max: Burpee. ideal: midpoint.
+        picking: {
+          first: { min: 50, ideal: 55, max: 60, idealIsMidpoint: true },
+          lasts: { min: 14, ideal: 28, max: 42, idealIsMidpoint: true },
+        },
       },
       direct: {
         // min: Minnesota, North Carolina ('after' frost). max: Botanical Interests. ideal:
         // midpoint.
         outdoor: SOW_WHEN_WARM,
+        // first, min: Utah and North Dakota. ideal: Utah and North Dakota. max: Utah.
+        // lasts, min: Johnny’s. max: Burpee. ideal: midpoint.
+        picking: {
+          first: { min: 50, ideal: 60, max: 95 },
+          lasts: { min: 14, ideal: 28, max: 42, idealIsMidpoint: true },
+        },
       },
     },
     sources: [
@@ -123,12 +144,17 @@ export const FLOWERS: Record<string, CropTiming> = {
       OREGON,
       UC_NAPA,
       'https://www.botanicalinterests.com/blogs/learn/sunflower-sow-and-grow-guide',
+      'https://www.ag.ndsu.edu/news/newsreleases/2024/february/dakota-gardener-grow-a-bouquet-in-60-days',
+      'https://www.burpee.com/blogs/ornamental-gardening/encyclopedia__sunflower-article',
+      'https://www.johnnyseeds.com/growers-library/flowers/flower-farming/3-easy-productive-cut-flowers.html',
     ],
   },
   zinnia: {
     cropId: 'zinnia',
     // North Carolina says to sow it directly in the ground.
     defaultMethod: 'direct',
+    // ends: Wisconsin, NC State, and Penn State.
+    ends: 'frost',
     methods: {
       indoors: {
         // min, ideal: Illinois ('on or a few weeks after' the frost-free date), Georgia ('by the
@@ -156,6 +182,7 @@ export const FLOWERS: Record<string, CropTiming> = {
       MISSOURI_SEED,
       'https://extension.colostate.edu/resource/growing-annual-plants-from-seed/',
       'https://www.botanicalinterests.com/blogs/learn/zinnia-sow-and-grow-guide',
+      'https://extension.psu.edu/how-hardy-are-your-annuals',
     ],
   },
 };

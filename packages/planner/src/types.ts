@@ -41,7 +41,7 @@ export interface CropTiming {
   cropId: string;
   defaultMethod: Method;
   methods: Partial<Record<Method, MethodTiming>>;
-  ends?: Ends;
+  ends: Ends;
   frostTender?: true; // 'picked' only: first frost ends it sooner
   minZone?: number; // perennials: coldest zone it survives winter in
   sources: string[]; // URLs

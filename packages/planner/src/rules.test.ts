@@ -5,6 +5,7 @@ import type { Climate, CropTiming, MethodTiming, PlanEntry } from './types';
 const tomato: CropTiming = {
   cropId: 'tomato',
   defaultMethod: 'indoors',
+  ends: 'frost',
   sources: ['x'],
   methods: {
     indoors: {
@@ -16,6 +17,7 @@ const tomato: CropTiming = {
 const carrot: CropTiming = {
   cropId: 'carrot',
   defaultMethod: 'direct',
+  ends: 'picked',
   sources: ['x'],
   methods: {
     direct: { outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: -3, max: 2 } } },
@@ -24,6 +26,7 @@ const carrot: CropTiming = {
 const garlic: CropTiming = {
   cropId: 'garlic',
   defaultMethod: 'plant',
+  ends: 'picked',
   sources: ['x'],
   minZone: 4,
   methods: {

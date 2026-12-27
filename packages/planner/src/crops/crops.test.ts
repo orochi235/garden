@@ -5,7 +5,7 @@ import { FLOWERS } from './flowers';
 import { FRUITS } from './fruits';
 import { GREENS } from './greens';
 import { HERBS } from './herbs';
-import { CROP_TIMING, TIMING_GAPS, timingFor } from './index';
+import { CROP_TIMING, HARVEST_GAPS, TIMING_GAPS, timingFor } from './index';
 import { LEGUMES } from './legumes';
 import { ROOT_VEGETABLES } from './root-vegetables';
 import { SQUASH } from './squash';
@@ -33,7 +33,22 @@ describe.each(records)('timing record %s', (key, crop) => {
     for (const method of methodsOf(crop)) {
       expectOrdered(method.outdoor.weeks);
       if (method.weeksIndoors) expectOrdered(method.weeksIndoors);
+      if (method.picking) {
+        expectOrdered(method.picking.first);
+        expectOrdered(method.picking.lasts);
+      }
     }
+  });
+
+  it('says how it ends', () => {
+    expect(['picked', 'frost', 'stays']).toContain(crop.ends);
+    if (crop.frostTender) expect(crop.ends).toBe('picked');
+  });
+
+  it('has days to and of picking for each way to start it, if it is picked and done', () => {
+    const numbered = methodsOf(crop).filter((method) => method.picking).length;
+    if (crop.ends !== 'picked') expect(numbered).toBe(0);
+    else if (!(key in HARVEST_GAPS)) expect(numbered).toBe(methodsOf(crop).length);
   });
 
   it('has what each method needs', () => {
@@ -64,6 +79,17 @@ it('has no crop id in more than one category file', () => {
 
 it('lists no id as both timed and missing', () => {
   expect(Object.keys(TIMING_GAPS).filter((id) => Object.hasOwn(CROP_TIMING, id))).toEqual([]);
+});
+
+it('lists a harvest gap only for a picked crop with a number missing', () => {
+  for (const id of Object.keys(HARVEST_GAPS)) {
+    const crop = CROP_TIMING[id];
+    expect(crop?.ends, id).toBe('picked');
+    expect(
+      methodsOf(crop).some(({ picking }) => !picking || picking.lasts.max === 0),
+      id,
+    ).toBe(true);
+  }
 });
 
 describe('timingFor', () => {

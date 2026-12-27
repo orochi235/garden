@@ -35,6 +35,8 @@ const THYME: Omit<CropTiming, 'cropId'> = {
   // Illinois says it is much easier to grow from divisions or cuttings, and Wyoming to buy
   // transplants.
   defaultMethod: 'plant',
+  // ends: Illinois.
+  ends: 'stays',
   methods: {
     plant: {
       // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
@@ -69,6 +71,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'basil',
     // New Hampshire says to start it indoors and set out transplants.
     defaultMethod: 'indoors',
+    // ends: Iowa and NC State.
+    ends: 'frost',
     methods: {
       indoors: {
         // min: Utah basil, Iowa ('after' frost). ideal: UNH, North Dakota (2 weeks after). max:
@@ -96,6 +100,7 @@ export const HERBS: Record<string, CropTiming> = {
       MISSISSIPPI,
       OKLAHOMA,
       MISSOURI_HERBS,
+      'https://content.ces.ncsu.edu/winterizing-the-herb-garden',
     ],
   },
   parsley: {
@@ -103,6 +108,8 @@ export const HERBS: Record<string, CropTiming> = {
     // New Hampshire says to start it indoors, and NC State that seedlings are easier because
     // germination is slow.
     defaultMethod: 'indoors',
+    // ends: NC State.
+    ends: 'stays',
     methods: {
       indoors: {
         // min: UNH, North Dakota (3 weeks before). ideal, max: CSU (0 weeks before), NC State,
@@ -138,6 +145,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'cilantro',
     // Illinois says its tap root makes it difficult to transplant.
     defaultMethod: 'direct',
+    // ends: Illinois, Texas A&M, and California.
+    ends: 'picked',
     // Missouri marks it a hardy annual, so 'after' frost below names 0.
     methods: {
       indoors: {
@@ -151,6 +160,10 @@ export const HERBS: Record<string, CropTiming> = {
         // min: Oklahoma (4 weeks before). ideal, max: Utah cilantro, Illinois, Washington State,
         // Missouri ('after' frost).
         outdoor: { anchor: 'last-frost', weeks: { min: -4, ideal: 0, max: 0 } },
+        // first, min: Illinois. ideal: NC State, Wisconsin, Texas A&M, and California. max:
+        // Wisconsin.
+        // lasts: Toronto Metropolitan.
+        picking: { first: { min: 28, ideal: 45, max: 80 }, lasts: { min: 14, ideal: 14, max: 14 } },
       },
     },
     sources: [
@@ -160,11 +173,19 @@ export const HERBS: Record<string, CropTiming> = {
       MINNESOTA_HERBS,
       MISSOURI_HERBS,
       OKLAHOMA,
+      'https://aggiehorticulture.tamu.edu/vegetable/wp-content/uploads/sites/10/2011/10/cilantro.pdf',
+      'https://escholarship.org/content/qt4wg7n454/qt4wg7n454.pdf?t=p1ze0j',
+      'https://stem.plantsforhumanhealth.ncsu.edu/school-gardens/crop-guides/crop-guide-cilantro/',
+      'https://hort.extension.wisc.edu/articles/cilantro-coriander-coriandrum-sativum/',
+      'https://aggie-horticulture.tamu.edu/vegetable/wp-content/uploads/sites/10/2010/10/E-277_cilantro.pdf',
+      'https://torontomu.ca/university-business-services/urban-farm/resources/crop-reference-chart-crop-planning',
     ],
   },
   dill: {
     cropId: 'dill',
     defaultMethod: 'direct',
+    // ends: Wisconsin and Utah.
+    ends: 'picked',
     methods: {
       direct: {
         // min: Wisconsin, NC State, Illinois, Iowa, Oklahoma (2 weeks before). ideal: the same
@@ -173,6 +194,9 @@ export const HERBS: Record<string, CropTiming> = {
         // Wisconsin and NC State count from the last hard frost, Illinois and Iowa from the last
         // frost.
         outdoor: { anchor: 'last-frost', weeks: { min: -2, ideal: -1, max: 0 } },
+        // first, min and ideal: NC State and Tennessee. max: Utah.
+        // lasts: Toronto Metropolitan.
+        picking: { first: { min: 40, ideal: 40, max: 56 }, lasts: { min: 14, ideal: 14, max: 14 } },
       },
     },
     sources: [
@@ -183,6 +207,10 @@ export const HERBS: Record<string, CropTiming> = {
       'https://extension.umn.edu/vegetables/growing-dill',
       MISSOURI_HERBS,
       OKLAHOMA,
+      'https://extension.usu.edu/yardandgarden/research/dill-in-the-garden',
+      'https://content.ces.ncsu.edu/central-north-carolina-planting-calendar-for-annual-vegetables-fruits-and-herbs',
+      'https://uthort.tennessee.edu/wp-content/uploads/sites/228/2025/01/W436-2025-version.pdf',
+      'https://torontomu.ca/university-business-services/urban-farm/resources/crop-reference-chart-crop-planning',
     ],
   },
   marjoram: {
@@ -190,6 +218,8 @@ export const HERBS: Record<string, CropTiming> = {
     // North Dakota starts it indoors. It is a tender perennial grown as an annual, so it has no
     // minZone.
     defaultMethod: 'indoors',
+    // ends: Iowa.
+    ends: 'frost',
     methods: {
       indoors: {
         // min: Minnesota herbs ('after the danger of frost'). ideal, max: North Dakota (2 weeks
@@ -200,13 +230,20 @@ export const HERBS: Record<string, CropTiming> = {
         weeksIndoors: { min: 6, ideal: 8, max: 8 },
       },
     },
-    sources: [NDSU_CHART, MINNESOTA_HERBS, OKLAHOMA],
+    sources: [
+      NDSU_CHART,
+      MINNESOTA_HERBS,
+      OKLAHOMA,
+      'https://yardandgarden.extension.iastate.edu/how-to/all-about-oregano-and-marjoram',
+    ],
   },
   // A perennial that colder zones grow as an annual, so it has no minZone.
   fennel: {
     cropId: 'fennel',
     // Iowa and Illinois say it does not transplant well.
     defaultMethod: 'direct',
+    // ends: Wisconsin and Iowa.
+    ends: 'stays',
     methods: {
       direct: {
         // min, ideal, max: Wisconsin, Illinois, Iowa, Missouri, Oklahoma ('after' frost, for a
@@ -238,6 +275,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'chives',
     // Minnesota says planting rooted clumps is the easiest and most successful way.
     defaultMethod: 'plant',
+    // ends: Utah.
+    ends: 'stays',
     methods: {
       plant: {
         // min: Oklahoma (6 weeks before). ideal: Oklahoma (4). max: Minnesota chives ('after' frost).
@@ -278,6 +317,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'sage',
     // Illinois prefers cuttings, since seed may take years to give a harvest.
     defaultMethod: 'plant',
+    // ends: Illinois and Wisconsin.
+    ends: 'stays',
     methods: {
       plant: {
         // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
@@ -311,6 +352,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'mint',
     // Utah says to buy established plants for a particular kind, since seed often isn't true to type.
     defaultMethod: 'plant',
+    // ends: Utah.
+    ends: 'stays',
     methods: {
       plant: {
         // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
@@ -340,6 +383,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'rosemary',
     // NC State and Illinois say cuttings do better than seed, which is slow to germinate.
     defaultMethod: 'plant',
+    // ends: Tennessee and NC State.
+    ends: 'stays',
     methods: {
       plant: {
         // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).
@@ -364,12 +409,16 @@ export const HERBS: Record<string, CropTiming> = {
       'https://extension.illinois.edu/herbs/rosemary',
       COLORADO_MOUNTAINS,
       MISSOURI_HERBS,
+      'https://uthort.tennessee.edu/wp-content/uploads/sites/228/2025/01/W436-2025-version.pdf',
+      'https://content.ces.ncsu.edu/winterizing-the-herb-garden',
     ],
   },
   tarragon: {
     cropId: 'tarragon',
     // Utah says French tarragon hardly sets seed, so it comes from cuttings or divisions.
     defaultMethod: 'plant',
+    // ends: Utah.
+    ends: 'stays',
     methods: {
       plant: {
         // min, ideal, max: Utah, Oklahoma, Minnesota herbs ('after' frost).
@@ -392,6 +441,8 @@ export const HERBS: Record<string, CropTiming> = {
     cropId: 'lavender',
     // Illinois says it is best started from cuttings: seed is slow, and many kinds don't come true.
     defaultMethod: 'plant',
+    // ends: Utah and Tennessee.
+    ends: 'stays',
     methods: {
       plant: {
         // min, ideal, max: Utah, Oklahoma, Minnesota herbs ('after' frost).
@@ -409,12 +460,15 @@ export const HERBS: Record<string, CropTiming> = {
       'https://plants.ces.ncsu.edu/plants/lavandula-angustifolia/',
       'https://yardandgarden.extension.iastate.edu/how-to/growing-lavender-iowa',
       MISSOURI_HERBS,
+      'https://uthort.tennessee.edu/wp-content/uploads/sites/228/2025/01/W436-2025-version.pdf',
     ],
   },
   oregano: {
     cropId: 'oregano',
     // Illinois suggests plants grown from cuttings, as seedlings often aren't true to type.
     defaultMethod: 'plant',
+    // ends: Iowa.
+    ends: 'stays',
     methods: {
       plant: {
         // min, ideal, max: Oklahoma, Minnesota herbs ('after' frost).

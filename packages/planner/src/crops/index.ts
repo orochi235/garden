@@ -30,6 +30,23 @@ export const TIMING_GAPS: Record<string, string> = {
     'crop is frost-tender.',
 };
 
+/**
+ * Picked crops with a harvest number no usable source gives, each with what is missing. One with no
+ * length of harvest is taken as lifted all at once.
+ */
+export const HARVEST_GAPS: Record<string, string> = {
+  arugula:
+    'No source gives a length of harvest. Wisconsin, California, Florida, Clemson, and Illinois ' +
+    'say it can be cut again, but not for how long, and Toronto’s 1 week is for baby arugula.',
+  celeriac:
+    'No source gives a length of harvest. The New England guide says it holds fairly well in the ' +
+    'field, and Kentucky that it is harvested from late summer through fall.',
+  cilantro:
+    'No source gives days from transplanting. Illinois and Wisconsin say it transplants poorly.',
+  'fennel-bulb': 'No source gives a length of harvest.',
+  shallot: 'No source gives a length of harvest.',
+};
+
 export const timingFor: TimingLookup = (cropId, cultivarId) =>
   [cultivarId, cropId]
     .filter((id) => Object.hasOwn(CROP_TIMING, id))
