@@ -10,12 +10,11 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
 3. Show the garden on a chosen date. It needs harvest dates. Offered on 2026-12-26 as "Shall I start on step 3 … I'd
    bring you a design to approve before building anything", and he answered "yes to both", the other being the push.
 
-**State:** all three steps are done. Steps 1 and 2 were pushed on 2026-12-26 at `220ae55` with his yes. Step 3 is built,
-reviewed, and committed on `main`, and **not pushed**: `git log --oneline @{u}..HEAD` lists it. Pushing deploys the site, and his
-yes was for that earlier push.
+**State:** all three steps are done and live. Steps 1 and 2 were pushed on 2026-12-26 at `220ae55`, and step 3 on 2026-12-27 at
+`775ca3a`, each with his yes. The live site was checked after the last push: in a clean browser with a 2027 plan, the default
+garden's plants show on Jul 10 and not on Jan 5, with no errors.
 
-**Next:** he was asked on 2026-12-27 whether to push step 3. If he says yes, push, watch the deploy, and check the live site. Nothing
-else is under way. What was left out is in `docs/TODO.md`, under "Season planner".
+**Next:** nothing is under way. What was left out is in `docs/TODO.md`, under "Season planner".
 
 Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`, which he approved. Plan: the same name in
 `docs/superpowers/plans/`. What the app does now: `docs/behavior.md`. The ledger, with every ruling and what it costs if wrong, is
