@@ -19,7 +19,7 @@ import { useRectTool } from '@weasel-js/editing';
 import * as presets from '@weasel-js/editing/presets';
 import { createGridLayer } from '@weasel-js/guides';
 import { createModeRegistry, type ModeDefinition } from '@weasel-js/modes';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { type GardenScene, gardenCanDropInto } from '../scene/gardenScene';
 import { useGardenStore } from '../store/gardenStore';
 import { groundView, useGroundView } from '../store/groundView';
@@ -70,7 +70,8 @@ import {
   useRightDragPan,
 } from './tools/viewportTools';
 
-export function GardenCanvas() {
+/** Takes no part in the app's own renders, so that opening a dialog doesn't draw the garden again. */
+export const GardenCanvas = memo(function GardenCanvas() {
   const appMode = useUiStore((s) => s.appMode);
   // The kit's `useTools` throws without an `ActiveToolContextProvider`
   // ancestor. Both canvases need it, so provide the context here —
@@ -80,7 +81,7 @@ export function GardenCanvas() {
       {appMode === 'nursery' ? <NurseryCanvas /> : <GardenCanvasInner />}
     </ActiveToolContextProviderIfRoot>
   );
-}
+});
 
 // Garden canvas zoom bounds (px-per-foot). Same range we historically clamped
 // in `useUiStore.setZoom`; preserved at the canvas now that view state lives

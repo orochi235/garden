@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { showPlants } from '../../actions/view/showPlants';
 import { CATEGORY_LABELS_SINGULAR } from '../../model/cultivars';
 import { plantRefs, type Stage } from '../../model/planLinks';
@@ -184,6 +184,8 @@ function compareRows(a: PlantRow, b: PlantRow, columnId: string): number {
   return String(av).localeCompare(String(bv));
 }
 
+const FIRST_ROWS = 60;
+
 export function PlantsListView() {
   const garden = useGardenStore((s) => s.garden);
   const selectedIds = useUiStore((s) => s.selectedIds);
@@ -242,6 +244,9 @@ export function PlantsListView() {
     arr.sort((a, b) => compareRows(a, b, sortColumn));
     return sortDir === 'asc' ? arr : arr.reverse();
   }, [filteredRows, sortColumn, sortDir]);
+
+  // The table opens on as many rows as fit a tall window, and the rest follow without holding it up.
+  const shownRows = useDeferredValue(sortedRows, sortedRows.slice(0, FIRST_ROWS));
 
   function onHeaderClick(colId: string) {
     if (colId === sortColumn) {
@@ -320,7 +325,7 @@ export function PlantsListView() {
             </tr>
           </thead>
           <tbody>
-            {sortedRows.map((row) => (
+            {shownRows.map((row) => (
               <tr
                 key={row.id}
                 aria-label={row.name}
@@ -341,7 +346,7 @@ export function PlantsListView() {
             ))}
           </tbody>
         </table>
-        {sortedRows.length === 0 && (
+        {shownRows.length === 0 && (
           <div className={styles.empty}>
             No plants match these filters.{' '}
             <button

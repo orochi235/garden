@@ -41,7 +41,9 @@ interface Group {
   toHarden: string[];
 }
 
-function groupPlants(plants: PlantRef[], plan: Plan): Map<string, Group> {
+export type PlantGroups = ReadonlyMap<string, Group>;
+
+export function groupPlants(plants: PlantRef[], plan: Plan): PlantGroups {
   const groups = new Map<string, Group>();
   for (const plant of plants) {
     if (!isToPlant(plant)) continue;
@@ -83,16 +85,17 @@ function whenDue(
 
 /**
  * What is still to do for some plants, soonest first. `scope` is the plants asked about; `all` is
- * every plant, which decides what is already sown or hardening off.
+ * every plant, which decides what is already sown or hardening off. It can come already grouped, to
+ * ask about many plants without grouping it for each.
  */
 export function dueJobs(
   scope: PlantRef[],
-  all: PlantRef[],
+  all: PlantRef[] | PlantGroups,
   plan: Plan,
   today: string,
   collection?: Collection,
 ): DueResult {
-  const totals = groupPlants(all, plan);
+  const totals = Array.isArray(all) ? groupPlants(all, plan) : all;
   const jobs: DueJob[] = [];
   const noIndoorTiming = new Set<string>();
 
@@ -168,7 +171,7 @@ const LEADS_TO: Partial<Record<DueJob['when']['kind'], string[]>> = {
  */
 export function firstJob(
   scope: PlantRef[],
-  all: PlantRef[],
+  all: PlantRef[] | PlantGroups,
   plan: Plan,
   today: string,
   collection?: Collection,

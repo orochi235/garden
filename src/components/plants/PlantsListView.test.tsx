@@ -41,6 +41,17 @@ describe('PlantsListView', () => {
     expect(within(row).getByText('Planned')).toBeDefined();
   });
 
+  it('renders every row of a large garden, though it opens on the first of them', () => {
+    const { bed, cv } = seedGarden();
+    const { garden } = useGardenStore.getState();
+    const plantings = Array.from({ length: 150 }, () =>
+      createPlanting({ parentId: bed.id, x: 1, y: 1, cultivarId: cv.id }),
+    );
+    useGardenStore.setState({ garden: { ...garden, plantings } });
+    render(<PlantsListView />);
+    expect(screen.getAllByRole('row', { name: cv.name })).toHaveLength(150);
+  });
+
   it('renders empty state when the garden has no plants', () => {
     useGardenStore.getState().reset();
     useUiStore.getState().reset();

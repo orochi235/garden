@@ -233,4 +233,20 @@ describe('buildPlantRows', () => {
     expect(rows).toHaveLength(9);
     expect(firstJob).toHaveBeenCalledTimes(2);
   });
+
+  it('groups the garden once, however many kinds of plant it has', () => {
+    const garden = tomatoes({ planned: 40, seedlings: 40 });
+    garden.nursery.seedlings.forEach((s, i) => {
+      s.planEntryId = `e${i}`;
+    });
+    let lookups = 0;
+    const plan = new Proxy(PLAN, {
+      get: (target, key) => {
+        if (key === 'entries') lookups++;
+        return Reflect.get(target, key);
+      },
+    });
+    buildPlantRows(garden, { actions: [] }, plan, TODAY);
+    expect(lookups).toBeLessThan(80 * 4);
+  });
 });

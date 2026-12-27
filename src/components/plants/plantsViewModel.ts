@@ -1,7 +1,7 @@
 import type { Plan, ResolvedAction, Schedule } from '@eric/planner';
 import { findCultivar } from '../../model/collection';
 import type { CultivarCategory } from '../../model/cultivars';
-import { type DueJob, firstJob } from '../../model/dueJobs';
+import { type DueJob, firstJob, groupPlants } from '../../model/dueJobs';
 import { placeLabels } from '../../model/placeLabels';
 import { plantingStage, plantRefs, type Stage } from '../../model/planLinks';
 import type { Garden } from '../../model/types';
@@ -31,13 +31,20 @@ export interface PlantRow {
   allActions: ResolvedAction[];
 }
 
-function actionsForPlant(schedule: Pick<Schedule, 'actions'>, plantId: string): ResolvedAction[] {
-  return schedule.actions.filter((a) => a.plantId === plantId);
+function actionsByPlant({ actions }: Pick<Schedule, 'actions'>): Map<string, ResolvedAction[]> {
+  const byPlant = new Map<string, ResolvedAction[]>();
+  for (const action of actions) {
+    const own = byPlant.get(action.plantId);
+    if (own) own.push(action);
+    else byPlant.set(action.plantId, [action]);
+  }
+  return byPlant;
 }
 
 /** Each plant's next job by plant id, worked out once for plants that are alike. */
 function nextActions(garden: Garden, plan: Plan, today: string): Map<string, DueJob | null> {
   const all = plantRefs(garden, today);
+  const groups = groupPlants(all, plan);
   const alike = new Map<string, DueJob | null>();
   return new Map(
     all.map((plant) => {
@@ -45,7 +52,7 @@ function nextActions(garden: Garden, plan: Plan, today: string): Map<string, Due
       const kind = JSON.stringify([cultivarId, stage, planEntryId, !!hardeningSince]);
       let job = alike.get(kind);
       if (job === undefined) {
-        job = firstJob([plant], all, plan, today, garden.collection) ?? null;
+        job = firstJob([plant], groups, plan, today, garden.collection) ?? null;
         alike.set(kind, job);
       }
       return [plant.id, job];
@@ -62,6 +69,7 @@ export function buildPlantRows(
   const rows: PlantRow[] = [];
   const next = nextActions(garden, plan, today);
   const labels = placeLabels(garden);
+  const actions = actionsByPlant(schedule);
 
   for (const p of garden.plantings) {
     const cv = findCultivar(garden.collection, p.cultivarId);
@@ -85,7 +93,7 @@ export function buildPlantRows(
       x: p.x,
       y: p.y,
       nextAction: next.get(p.id) ?? null,
-      allActions: actionsForPlant(schedule, p.id),
+      allActions: actions.get(p.id) ?? [],
     });
   }
 
@@ -111,7 +119,7 @@ export function buildPlantRows(
       x: null,
       y: null,
       nextAction: next.get(s.id) ?? null,
-      allActions: actionsForPlant(schedule, s.id),
+      allActions: actions.get(s.id) ?? [],
     });
   }
 
