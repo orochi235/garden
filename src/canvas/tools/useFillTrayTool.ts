@@ -1,8 +1,13 @@
 import { useGardenStore } from '../../store/gardenStore';
-import { linkFor } from '../../store/planTargets';
 import { useUiStore } from '../../store/uiStore';
 import { trayWorldOrigin } from '../adapters/nurseryScene';
-import { SEED_FILL_TRAY_DRAG_KIND, type SeedFillPutative } from '../drag/seedFillTrayDrag';
+import {
+  commitSeedFill,
+  SEED_FILL_TRAY_DRAG_KIND,
+  type SeedFillPutative,
+  seedFill,
+  worldToTrayLocal,
+} from '../drag/seedFillTrayDrag';
 import { getTrayDropTargets, hitTrayDropTarget } from '../layouts/trayDropTargets';
 import { hitTestCellInches } from '../nurseryHitTest';
 import type { GesturePoint, NurseryDragGesture, NurseryDragHandle } from './nurseryGestures';
@@ -42,54 +47,22 @@ export const fillTrayGesture: NurseryDragGesture = {
       move(m: GesturePoint) {
         const tray = useGardenStore.getState().garden.nursery.trays.find((t) => t.id === trayId);
         if (!tray) return;
-        const hit = hitTrayDropTarget(getTrayDropTargets(tray), { x: m.worldX, y: m.worldY });
+        const hit = hitTrayDropTarget(
+          getTrayDropTargets(tray),
+          worldToTrayLocal({ x: m.worldX, y: m.worldY }, tray),
+        );
         if (!hit) {
           clearGhost();
           return;
         }
-        const meta = hit.meta;
-        const base = {
-          trayId: tray.id,
-          cultivarId,
-          planEntryId: seedDragPlanEntryId ?? undefined,
-          replace: true,
-        };
-        putative =
-          meta.kind === 'all'
-            ? { ...base, scope: 'all' }
-            : meta.kind === 'row'
-              ? { ...base, scope: 'row', index: meta.row }
-              : meta.kind === 'col'
-                ? { ...base, scope: 'col', index: meta.col }
-                : { ...base, scope: 'cell', row: meta.row, col: meta.col };
+        const planEntryId = seedDragPlanEntryId ?? undefined;
+        putative = seedFill({ trayId, cultivarId, planEntryId, replace: true }, hit.meta);
         useUiStore.getState().setDragPreview({ kind: SEED_FILL_TRAY_DRAG_KIND, putative });
       },
       end() {
         const committed = putative;
         clearGhost();
-        if (!committed) return;
-        const gs = useGardenStore.getState();
-        const opts = {
-          replace: committed.replace ?? true,
-          planEntryId: linkFor(committed.cultivarId, {
-            inTray: true,
-            planEntryId: committed.planEntryId,
-          }),
-        };
-        switch (committed.scope) {
-          case 'all':
-            gs.fillTray(committed.trayId, committed.cultivarId, opts);
-            break;
-          case 'row':
-            gs.fillRow(committed.trayId, committed.index, committed.cultivarId, opts);
-            break;
-          case 'col':
-            gs.fillColumn(committed.trayId, committed.index, committed.cultivarId, opts);
-            break;
-          case 'cell':
-            gs.sowCell(committed.trayId, committed.row, committed.col, committed.cultivarId, opts);
-            break;
-        }
+        if (committed) commitSeedFill(committed);
       },
       cancel() {
         clearGhost();

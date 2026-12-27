@@ -6,7 +6,11 @@ import { useGardenStore } from '../../store/gardenStore';
 import { linkFor } from '../../store/planTargets';
 import { useUiStore } from '../../store/uiStore';
 import { trayWorldOrigin } from '../adapters/nurseryScene';
-import { getTrayDropTargets, hitTrayDropTarget } from '../layouts/trayDropTargets';
+import {
+  getTrayDropTargets,
+  hitTrayDropTarget,
+  type TrayDropMeta,
+} from '../layouts/trayDropTargets';
 import { plantDrawCommands } from '../plantRenderers';
 import { circlePolygon, type DrawCommand } from '../util/weaselLocal';
 import type { Drag, DragPointerSample, DragViewport } from './putativeDrag';
@@ -25,17 +29,20 @@ export type SeedFillInput = {
   shift: boolean;
 };
 
-export type SeedFillPutative = {
+interface SeedFillBase {
   trayId: string;
   cultivarId: string;
   planEntryId?: string;
   replace?: boolean;
-} & (
-  | { scope: 'all' }
-  | { scope: 'row'; index: number }
-  | { scope: 'col'; index: number }
-  | { scope: 'cell'; row: number; col: number }
-);
+}
+
+export type SeedFillPutative = SeedFillBase &
+  (
+    | { scope: 'all' }
+    | { scope: 'row'; index: number }
+    | { scope: 'col'; index: number }
+    | { scope: 'cell'; row: number; col: number }
+  );
 
 export const SEED_FILL_TRAY_DRAG_KIND = 'seed-fill-tray';
 
@@ -67,25 +74,12 @@ export function createSeedFillTrayDrag(opts: {
       const replace = input.shift;
       const hit = hitTrayDropTarget(getTrayDropTargets(tray), local);
       if (!hit) return null;
-      const m = hit.meta;
-      const base = {
-        trayId: tray.id,
-        cultivarId: input.cultivarId,
-        planEntryId: input.planEntryId,
-        replace,
-      };
-      if (m.kind === 'all') {
-        return { ...base, scope: 'all' };
-      }
-      if (m.kind === 'row') {
-        return { ...base, scope: 'row', index: m.row };
-      }
-      if (m.kind === 'col') {
-        return { ...base, scope: 'col', index: m.col };
-      }
-      const slot = tray.slots[m.row * tray.cols + m.col];
-      if (slot.state === 'sown' && !replace) return null;
-      return { ...base, scope: 'cell', row: m.row, col: m.col };
+      const { meta } = hit;
+      const isSown =
+        meta.kind === 'cell' && tray.slots[meta.row * tray.cols + meta.col].state === 'sown';
+      if (isSown && !replace) return null;
+      const { cultivarId, planEntryId } = input;
+      return seedFill({ trayId: tray.id, cultivarId, planEntryId, replace }, meta);
     },
 
     renderPreview(
@@ -110,30 +104,43 @@ export function createSeedFillTrayDrag(opts: {
       ];
     },
 
-    commit(putative: SeedFillPutative): void {
-      const gs = useGardenStore.getState();
-      const opts = {
-        replace: !!putative.replace,
-        planEntryId: linkFor(putative.cultivarId, {
-          inTray: true,
-          planEntryId: putative.planEntryId,
-        }),
-      };
-      if (putative.scope === 'all') {
-        gs.fillTray(putative.trayId, putative.cultivarId, opts);
-        return;
-      }
-      if (putative.scope === 'row') {
-        gs.fillRow(putative.trayId, putative.index, putative.cultivarId, opts);
-        return;
-      }
-      if (putative.scope === 'col') {
-        gs.fillColumn(putative.trayId, putative.index, putative.cultivarId, opts);
-        return;
-      }
-      gs.sowCell(putative.trayId, putative.row, putative.col, putative.cultivarId, opts);
-    },
+    commit: commitSeedFill,
   };
+}
+
+/** What filling a tray from one of its targets would sow. */
+export function seedFill(base: SeedFillBase, target: TrayDropMeta): SeedFillPutative {
+  switch (target.kind) {
+    case 'all':
+      return { ...base, scope: 'all' };
+    case 'row':
+      return { ...base, scope: 'row', index: target.row };
+    case 'col':
+      return { ...base, scope: 'col', index: target.col };
+    case 'cell':
+      return { ...base, scope: 'cell', row: target.row, col: target.col };
+  }
+}
+
+/** Sows a fill, linking each seedling to the plan entry given or the only one it could be. */
+export function commitSeedFill(putative: SeedFillPutative): void {
+  const { trayId, cultivarId, planEntryId, replace = false } = putative;
+  const gs = useGardenStore.getState();
+  const opts = { replace, planEntryId: linkFor(cultivarId, { inTray: true, planEntryId }) };
+  switch (putative.scope) {
+    case 'all':
+      gs.fillTray(trayId, cultivarId, opts);
+      break;
+    case 'row':
+      gs.fillRow(trayId, putative.index, cultivarId, opts);
+      break;
+    case 'col':
+      gs.fillColumn(trayId, putative.index, cultivarId, opts);
+      break;
+    case 'cell':
+      gs.sowCell(trayId, putative.row, putative.col, cultivarId, opts);
+      break;
+  }
 }
 
 function clientToWorld(
@@ -167,7 +174,11 @@ function pickTrayAtWorld(world: { x: number; y: number }): Tray | null {
   return ss.trays.find((t) => t.id === currentTrayId) ?? null;
 }
 
-function worldToTrayLocal(world: { x: number; y: number }, tray: Tray): { x: number; y: number } {
+/** A point in the tray view, in inches from the tray's own corner, as its drop targets are. */
+export function worldToTrayLocal(
+  world: { x: number; y: number },
+  tray: Tray,
+): { x: number; y: number } {
   const ss = useGardenStore.getState().garden.nursery;
   const o = trayWorldOrigin(tray, ss);
   return { x: world.x - o.x, y: world.y - o.y };
