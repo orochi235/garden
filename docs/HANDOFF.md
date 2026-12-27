@@ -10,30 +10,33 @@ recommendation to do step 1, then go straight on to step 2, and said "go".
 3. Show the garden on a chosen date. It needs harvest dates. Offered on 2026-12-26 as "Shall I start on step 3 … I'd
    bring you a design to approve before building anything", and he answered "yes to both", the other being the push.
 
-**State:** steps 1 and 2 are done, and pushed on 2026-12-26 at `220ae55` with his yes. That yes was for that push:
-ask before the next one, since pushing deploys the site. Step 3 is being built.
+**State:** all three steps are done. Steps 1 and 2 were pushed on 2026-12-26 at `220ae55` with his yes. Step 3 is built,
+reviewed, and committed on `main`, and **not pushed**: `git log --oneline @{u}..HEAD` lists it. Pushing deploys the site, and his
+yes was for that earlier push.
 
-**Next:** he approved the design on 2026-12-26 ("approved"), having been told the build would follow the plan straight away.
-Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`. Plan: `docs/superpowers/plans/2026-12-26-garden-on-a-date.md`.
-Built task by task, with a fresh reviewer at the end and no agent per task. Tasks 1 to 7 are done. **Start at task 8**, clashes and
-whose turn it is. `git log --oneline 0fb9642..` shows what has landed, none of it pushed. The ledger is
-`.superpowers/sdd/2026-12-26-garden-on-a-date/progress.md` (git-ignored, on this machine), with every ruling so far.
+**Next:** he was asked on 2026-12-27 whether to push step 3. If he says yes, push, watch the deploy, and check the live site. Nothing
+else is under way. What was left out is in `docs/TODO.md`, under "Season planner".
 
-**What task 8 builds on:** `pairsInOnePlace` in `src/model/bedSpace.ts` gives every two plants in a bed whose footprints overlap, and
-the clashes are those whose times (`groundView().times`) overlap too. `formatGroundTime` in
-`src/components/schedule/scheduleViewModel.ts` writes "May 4 – about Jun 8". The list goes in
-`src/components/sidebar/BedNotes.tsx`, above "12 plants from other seasons". `revealPlants` and `showPlants` bring hidden plants
-into sight and select them. A change to the garden clears the message on screen, so set a message after the change.
+Design: `docs/superpowers/specs/2026-12-26-garden-on-a-date-design.md`, which he approved. Plan: the same name in
+`docs/superpowers/plans/`. What the app does now: `docs/behavior.md`. The ledger, with every ruling and what it costs if wrong, is
+`.superpowers/sdd/2026-12-26-garden-on-a-date/progress.md` (git-ignored, on this machine).
 
-**Task 9 still owes:** the rest of the browser tests, the whole browser suite again (53 passed after task 7), the build, the fresh
-review of `0fb9642..` with the ledger's rulings, `docs/TODO.md`, and then asking him about the push.
+A fresh reviewer read the whole of step 3 and found nothing critical, four important faults, and five small ones. All nine are fixed.
 
-**Task 2, the harvest numbers,** is entered. All 837 quotes in the `evidence-*.md` files beside the ledger were checked by script
-against the live pages: 766 match, none disagrees, and 71 couldn't be checked, because their pages refused or failed (Clemson,
-Florida, West Virginia, SARE, one California PDF, and Burpee). Tell him that at the end. Tests don't depend on the real numbers:
-`src/testing/knownEndings.ts` gives four crops fixed ones.
+**The harvest numbers:** all 837 quotes in the `evidence-*.md` files beside the ledger were checked by script against the live pages:
+766 match, none disagrees, and 71 couldn't be checked, because their pages refused or failed (Clemson, Florida, West Virginia, SARE,
+one California PDF, and Burpee). Tests don't depend on the real numbers: `src/testing/knownEndings.ts` gives four crops fixed ones.
 
-Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
+**Decided in tasks 8 and 9, the clash list and the review's fixes:**
+
+- The button reads "Mark as finished: Peas", not the design's "Mark peas as finished", since a name such as "Tomato, Roma" can't
+  be put in lower case. It finishes only the plants in the way, not the whole sowing.
+- With no plan, a bed whose crops overlap now has the list too, without dates.
+- "Mark 8 as planted" leaves out a plant whose place another planted crop still holds, even one planned to share it. That plant
+  can be marked from its own panel.
+- A planned plant always counts for its season, though its days fall outside it. Garlic in Orlando goes in in January.
+
+Settled on 2026-12-26 for the doubtful numbers, and summed up for him on 2026-12-27:
 
 - One bean record can't describe both kinds, so it takes the bush bean's numbers and is `picked`. Pole beans bear until frost, which
   a gardener can say on the card.
@@ -50,14 +53,14 @@ Settled on 2026-12-26 for the doubtful numbers, not yet told to him:
 - `HARVEST_GAPS` lists a crop with any number missing, though the plan's test said a listed crop has none. What is known is still
   used, so arugula, celeriac, shallot, and bulb fennel may show as out a little early.
 
-**Decided while building it, and not yet told to him:**
+**Decided while building it,** and summed up for him on 2026-12-27:
 
 - Planted plants have a date of their own in the panel, separate from the sowing's. The sowing's shows only while some of the
   selected plants, or seedlings, are still to go in.
 - A date that isn't used, because it is no later than the day the crop goes in, stays in the plan and says so.
 - The message after marking several crops finished gives only a count.
 
-- "Mark all as planted" leaves out plants that are hidden, but a bed's "Next" and its full schedule still cover them.
+- "Mark 8 as planted" leaves out plants that are hidden, but a bed's "Next" and its full schedule still cover them.
 - The message for a plant the date hides reads "1 placed: Peas. It comes out about Jun 8, so it isn't shown on Jul 10."
 - Undoing a change to a bed leaves the date alone, though hidden plants come back with it.
 - "Plant out…" moves off a planned place where another crop stands, but stays where the gardener had planned the overlap with a crop
