@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { createSeedling, createTray } from '../model/nursery';
+import { blankGarden, useGardenStore } from '../store/gardenStore';
+import { useUiStore } from '../store/uiStore';
 import { deriveKeyboardTarget, matchShortcut, resolveAction } from './dispatch';
 import { allActions } from './registry';
 import type { ActionDescriptor, Shortcut } from './types';
@@ -57,7 +60,29 @@ describe('matchShortcut', () => {
     expect(matches({})).toBe(false);
   });
 
-  it('has no two actions for one key press', () => {
+  it('has no two actions for one key press, in any one view', () => {
+    const tray = createTray({ rows: 1, cols: 1, cellSize: 'medium', label: 'Tray' });
+    const seedling = createSeedling({ cultivarId: 'basil', trayId: tray.id, row: 0, col: 0 });
+    const views = [
+      { appMode: 'garden', seedlings: [seedling] },
+      { appMode: 'nursery', seedlings: [seedling] },
+      { appMode: 'nursery', seedlings: [] },
+    ] as const;
+    const ctx = {
+      clipboard: { copy: () => {}, cut: () => {}, paste: () => {}, isEmpty: () => false },
+    };
+    /** The most of these that a key press could mean, whatever the view. */
+    const mostAtOnce = (actions: ActionDescriptor[]) =>
+      Math.max(
+        ...views.map(({ appMode, seedlings }) => {
+          const nursery = { trays: [tray], seedlings: [...seedlings] };
+          useGardenStore.getState().loadGarden({ ...blankGarden(), nursery });
+          useUiStore.getState().setAppMode(appMode);
+          useUiStore.getState().setCurrentTrayId(tray.id);
+          useUiStore.getState().setSelection([seedling.id]);
+          return actions.filter((a) => !a.canExecute || a.canExecute(ctx)).length;
+        }),
+      );
     const modifiers = [false, true].flatMap((shiftKey) =>
       [false, true].flatMap((altKey) =>
         [{}, { metaKey: true }, { ctrlKey: true }].map((held) => ({ shiftKey, altKey, ...held })),
@@ -67,10 +92,12 @@ describe('matchShortcut', () => {
     for (const key of new Set(keys.flatMap((k) => [k, k.toLowerCase(), k.toUpperCase()]))) {
       for (const held of modifiers) {
         const event = new KeyboardEvent('keydown', { key, ...held });
-        const ids = allActions
-          .filter((a) => [a.shortcut ?? []].flat().some((s) => matchShortcut(event, s)))
-          .map((a) => a.id);
-        expect(ids.length, `${JSON.stringify({ key, ...held })}: ${ids}`).toBeLessThan(2);
+        const actions = allActions.filter((a) =>
+          [a.shortcut ?? []].flat().some((s) => matchShortcut(event, s)),
+        );
+        if (actions.length < 2) continue;
+        const ids = actions.map((a) => a.id);
+        expect(mostAtOnce(actions), `${JSON.stringify({ key, ...held })}: ${ids}`).toBeLessThan(2);
       }
     }
   });

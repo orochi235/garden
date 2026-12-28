@@ -157,3 +157,42 @@ export function withoutSeedlings(nursery: NurseryState, ids: ReadonlySet<string>
   );
   return { ...nursery, trays, seedlings };
 }
+
+interface Cell {
+  row: number;
+  col: number;
+}
+
+/** By row, and then by column, as a tray is read. */
+export const inReadingOrder = (
+  a: Pick<Seedling, 'row' | 'col'>,
+  b: Pick<Seedling, 'row' | 'col'>,
+) => (a.row ?? 0) - (b.row ?? 0) || (a.col ?? 0) - (b.col ?? 0);
+
+/**
+ * Empty cells for seedlings that were in the cells `from`, one for each as far as there are any. They
+ * keep their arrangement, as near as it fits to where it was, and otherwise take the first cells left.
+ */
+export function cellsToPasteIn(tray: Tray, from: Cell[]): Cell[] {
+  const isEmpty = ({ row, col }: Cell) => {
+    const slot = getCell(tray, row, col);
+    return slot !== undefined && slot.state !== 'sown';
+  };
+  const shifts: Cell[] = [];
+  for (let row = -tray.rows; row <= tray.rows; row++) {
+    for (let col = -tray.cols; col <= tray.cols; col++) shifts.push({ row, col });
+  }
+  // Of two as near, the one to the right, and then the one below.
+  shifts.sort(
+    (a, b) => Math.hypot(a.row, a.col) - Math.hypot(b.row, b.col) || b.col - a.col || b.row - a.row,
+  );
+  const isOneEach = new Set(from.map(({ row, col }) => `${row},${col}`)).size === from.length;
+  for (const by of isOneEach ? shifts : []) {
+    const cells = from.map(({ row, col }) => ({ row: row + by.row, col: col + by.col }));
+    if (cells.every(isEmpty)) return cells;
+  }
+  return tray.slots
+    .map((_, i) => ({ row: Math.floor(i / tray.cols), col: i % tray.cols }))
+    .filter(isEmpty)
+    .slice(0, from.length);
+}

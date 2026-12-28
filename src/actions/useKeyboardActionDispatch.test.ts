@@ -321,11 +321,12 @@ describe('useKeyboardActionDispatch', () => {
       expect(useGardenStore.getState().canUndo()).toBe(false);
     });
 
-    it('leaves Tab and Cmd+V to the browser', () => {
+    it('leaves Tab to the browser, and Cmd+V when there is nothing to paste', () => {
       openTray();
       fireEvent.pointerDown(document.body);
       expect(untouched({ key: 'Tab' })).toBe(true);
       expect(untouched({ key: 'Tab', shiftKey: true })).toBe(true);
+      mockClipboard.isEmpty.mockReturnValueOnce(true);
       expect(untouched({ key: 'v', metaKey: true })).toBe(true);
       expect(selected()).toEqual([]);
       expect(mockClipboard.paste).not.toHaveBeenCalled();

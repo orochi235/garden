@@ -467,6 +467,35 @@ test('selects and deletes only what is in the tray on Cmd+A in the tray view', a
   expect(await contents(page)).toMatchObject({ view: 'nursery', planned: 6, seedlings: 4 });
 });
 
+test('moves one seedling to another cell, and copies it, by keyboard alone', async ({ page }) => {
+  await sowFour(page);
+  const cells = () =>
+    page.evaluate(() => {
+      const { garden } = (window as unknown as Required<Stores>).__gardenStore.getState();
+      return garden.nursery.seedlings.map((s) => `${s.row},${s.col}`).sort();
+    });
+  const before = await cells();
+  await page.locator('[data-canvas-ready="true"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const one = await selected(page);
+  expect(one).toHaveLength(1);
+  await page.keyboard.press('Shift+ArrowLeft');
+  expect(await selected(page)).toHaveLength(2);
+  await page.keyboard.press('ArrowRight');
+  expect(await selected(page)).toEqual(one);
+
+  await page.keyboard.press('ControlOrMeta+x');
+  expect(await cells()).toHaveLength(3);
+  await page.keyboard.press('ControlOrMeta+v');
+  expect(await cells()).toEqual(before);
+  await page.keyboard.press('ControlOrMeta+v');
+  expect(await cells()).toHaveLength(5);
+  expect(await selected(page)).toHaveLength(1);
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ControlOrMeta+z');
+  expect(await cells()).toEqual(before);
+});
+
 test('does not undo a date that a click on "Undo" saves', async ({ page }) => {
   await sowFour(page);
   await page.getByRole('button', { name: 'Nursery mode' }).click();

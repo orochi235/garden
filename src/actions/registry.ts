@@ -6,6 +6,7 @@ import { escapeAction } from './editing/escape';
 import { pasteAction } from './editing/paste';
 import { redoAction } from './editing/redo';
 import { selectAllAction } from './editing/selectAll';
+import { stepSeedlingActions } from './editing/stepSeedling';
 import { undoAction } from './editing/undo';
 import { cycleLayerDownAction, cycleLayerUpAction } from './layers/cycleLayer';
 import { duplicateAction } from './objects/duplicate';
@@ -27,6 +28,7 @@ export const allActions: ActionDescriptor[] = [
   cycleSelectionPrevAction,
   cycleViewModeAction,
   resetViewAction,
+  ...stepSeedlingActions,
   cycleLayerDownAction,
   cycleLayerUpAction,
   rotateCwAction,

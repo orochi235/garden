@@ -6,8 +6,6 @@ Backlog of work that's been considered but not scheduled. Add new items at the b
 
 The canvas kit is now weasel (`@weasel-js/*`, its own repo). File kit work in weasel's `docs/TODO.md`; this list holds only what eric itself must do, including adopting a weasel feature once it ships.
 
-- **Cut does nothing in the nursery.** `snapshotSelection` in `src/canvas/adapters/insert.ts` copies only garden objects, so `cutSelection` has no seedling to put on the clipboard and leaves them where they are. Needs a copy and a paste for seedlings first. (from the 2026-06-14 weasel audit)
-
 ## Held dependency versions
 
 - **TypeScript stays on 6.0** until `typescript-eslint` supports 7 (8.77.0 needs `<6.1.0`). ESLint itself is only the Vite template's config; `npm run lint` is Biome, so dropping ESLint would also lift this.
@@ -60,7 +58,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Keyboard and focus
 
-- **One seedling can't be selected by keyboard.** Cmd+A selects the whole tray, and Tab doesn't cycle in the tray view. Closes when a seedling can be reached and selected without a mouse.
 - **The message after "Plant out…" is hard to reach by keyboard, and covers the top of a bed.** It can be dozens of Tab presses from where the focus lands. Cmd+Z does the same as its "Undo", but its "Show" has no near route (`src/components/ActionNotice.tsx`). Closes when it can be reached in a few keys and hides no plants.
 
 ## Saving and loading

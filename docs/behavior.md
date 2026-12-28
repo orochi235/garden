@@ -179,7 +179,11 @@ Running list of intended application behaviors.
 - Undoing while a bed is still turning puts it back, and any other change finishes the turn first, so a bed is never kept part way.
 - Undo and redo leave the collection as it is, except that a custom cultivar removed since comes back with a plant that uses it.
 - Cmd/Ctrl+Shift+Z redoes, and so does Ctrl+Y. Cmd+Y is left to the browser. Every shortcut that is a letter works with Caps Lock on.
-- In the tray view, keys reach only what is on the screen. Cmd/Ctrl+A selects the current tray's seedlings, Delete removes selected seedlings and nothing in the garden, and Tab and Cmd/Ctrl+V do what the browser does with them.
+- In the tray view, keys reach only what is on the screen. Cmd/Ctrl+A selects the current tray's seedlings, Delete removes selected seedlings and nothing in the garden, and Tab does what the browser does with it.
+- In the tray view, the right and left arrow keys select the next seedling in the current tray and the one before, a row at a time, and down and up select the nearest in the next row that has any. They go on from the last seedling selected, or start at the first. With Shift they add to the selection. In a tray with no seedlings, up and down change the layer, as in the garden view.
+- Seedlings can be copied, cut, and pasted in the tray view, each paste and cut in one undo step. Pasting puts them in the current tray's empty cells, arranged as they were and as near as that fits to where they were, or else in the first cells left, and selects them. If only some fit, a message says so, and the next paste is of the rest. In a full tray it says "Tray 1 is full."
+- A pasted seedling is sown anew, in the same sowing, with no label of its own and not hardening off, unless it was cut. Then the first paste moves it, with all of these.
+- There is one clipboard. It holds what was copied last, and only the view that came from pastes it: seedlings go into a bed by "Plant out…".
 - After undo or redo, any selected ids that no longer exist in the restored garden are scrubbed; selection never references deleted objects.
 
 ## Clone (Phase 4 canvas-kit migration, 2026-05-01)

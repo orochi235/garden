@@ -190,9 +190,10 @@ interface UiStore {
   plantsModalOpen: boolean;
   /**
    * What was just done, and the plants to show for it, if any. The next change to the garden clears
-   * it, so its "Undo" is for that. `undo` takes back what isn't a step of the garden's.
+   * it, so its "Undo" is for that. `undo` takes back what isn't a step of the garden's, and is null
+   * where there is nothing to take back.
    */
-  notice: { text: string; plantIds: string[]; undo?: () => void } | null;
+  notice: { text: string; plantIds: string[]; undo?: (() => void) | null } | null;
   setNotice: (notice: UiStore['notice']) => void;
   setCollectionEditorOpen: (open: boolean) => void;
   setPlanOpen: (open: boolean) => void;

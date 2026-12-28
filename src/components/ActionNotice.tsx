@@ -90,9 +90,11 @@ function Notice({
           Show
         </button>
       )}
-      <button type="button" className={modalStyles.button} onClick={undo}>
-        Undo
-      </button>
+      {notice.undo !== null && (
+        <button type="button" className={modalStyles.button} onClick={undo}>
+          Undo
+        </button>
+      )}
     </div>
   );
 }

@@ -15,6 +15,7 @@ import { setCustomCultivars } from '../model/cultivars';
 import { groundTimes, outDateFor } from '../model/groundTime';
 import type { NurseryState, Seedling, Tray } from '../model/nursery';
 import {
+  cellsToPasteIn,
   createSeedling,
   emptyNurseryState,
   getCell,
@@ -206,6 +207,12 @@ interface GardenStore {
   ) => void;
   /** Sow up to `count` empty cells, a row at a time, in one undo step. Returns how many. */
   sowMany: (trayId: string, cultivarId: string, count: number, planEntryId?: string) => number;
+  /**
+   * Put seedlings in a tray's empty cells, as `cellsToPasteIn` has it, in one undo step, and return
+   * the new ones: the first of them, where not all fit. One that is still in a tray is sown anew, and
+   * one that isn't, as after a cut, keeps its label and hardening off.
+   */
+  pasteSeedlings: (trayId: string, seedlings: Seedling[]) => Seedling[];
   clearCell: (trayId: string, row: number, col: number) => void;
   moveSeedling: (
     trayId: string,
@@ -1395,6 +1402,34 @@ export const useGardenStore = create<GardenStore>((set, get) => {
       });
 
       commitNursery({ ...nursery, trays: newTrays, seedlings: newSeedlings });
+    },
+
+    pasteSeedlings: (trayId, seedlings) => {
+      const { nursery } = get().garden;
+      const tray = nursery.trays.find((t) => t.id === trayId);
+      if (!tray) return [];
+      const present = new Set(nursery.seedlings.map((s) => s.id));
+      const cells = cellsToPasteIn(
+        tray,
+        seedlings.map(({ row, col }) => ({ row: row ?? 0, col: col ?? 0 })),
+      );
+      if (cells.length === 0) return [];
+      const added = cells.map((cell, i): Seedling => {
+        const old = seedlings[i];
+        const { cultivarId, planEntryId } = old;
+        const made = createSeedling({ cultivarId, planEntryId, trayId, ...cell });
+        return present.has(old.id) ? made : { ...old, trayId, ...cell, id: made.id };
+      });
+      const filled = added.reduce(
+        (t, { id }, i) => setCell(t, cells[i].row, cells[i].col, { state: 'sown', seedlingId: id }),
+        tray,
+      );
+      commitNursery({
+        ...nursery,
+        trays: nursery.trays.map((t) => (t.id === trayId ? filled : t)),
+        seedlings: [...nursery.seedlings, ...added],
+      });
+      return added;
     },
 
     clearCell: (trayId, row, col) => {
