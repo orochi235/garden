@@ -1,9 +1,11 @@
+import type { ReactNode } from 'react';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import { formatMeasurement } from '../utils/units';
 import styles from './StatusBar.module.css';
 
-export function StatusBar() {
+/** The strip along the bottom of the window. `children` take the room that is left in it. */
+export function StatusBar({ children }: { children?: ReactNode }) {
   const garden = useGardenStore((s) => s.garden);
   const gridLabel = formatMeasurement(garden.gridCellSizeFt, garden.displayUnit, 0);
   const zoomPct = useUiStore((s) => s.canvasZoomPct);
@@ -48,7 +50,8 @@ export function StatusBar() {
           ⊙
         </button>
       </span>
-      <span>{selectionLabel}</span>
+      <span className={styles.selection}>{selectionLabel}</span>
+      {children}
     </div>
   );
 }

@@ -1,9 +1,10 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isHereByKeyboard } from '../actions/focusOrigin';
 import { showPlants } from '../actions/view/showPlants';
 import { useGardenStore } from '../store/gardenStore';
 import { useUiStore } from '../store/uiStore';
 import styles from './ActionNotice.module.css';
-import { modalStyles } from './modal/Modal';
+import { isModalOpen, modalStyles } from './modal/Modal';
 
 const SHOWN_MS = 10_000;
 
@@ -11,7 +12,8 @@ type ReturnFocus = RefObject<HTMLElement | null>;
 
 /**
  * Says what was just done, with buttons to see it and to take it back. The store clears it at the
- * next change to the garden. `returnFocus` gets the focus if the notice goes while it has it.
+ * next change to the garden. For someone using the keyboard, it comes next after whatever has the focus.
+ * `returnFocus` gets the focus if the notice goes while it has it.
  */
 export function ActionNotice({ returnFocus }: { returnFocus: ReturnFocus }) {
   const notice = useUiStore((s) => s.notice);
@@ -41,7 +43,7 @@ function Notice({
     if (held) return;
     const start = () => setTimeout(() => setNotice(null), SHOWN_MS);
     let timer = start();
-    // It can take many presses of Tab to get here, so each starts the time again.
+    // Someone going about by Tab may be on the way here, so each press starts the time again.
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Tab') return;
       clearTimeout(timer);
@@ -53,6 +55,33 @@ function Notice({
       window.removeEventListener('keydown', onKeyDown, true);
     };
   }, [held, notice, setNotice]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Tab goes once to each new notice.
+  useEffect(() => {
+    let from: Element | null = null;
+    let isNext = true;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const { activeElement } = document;
+      if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey || isModalOpen()) return;
+      const buttons = [...(box.current?.querySelectorAll('button') ?? [])];
+      if (!box.current?.contains(activeElement)) {
+        // After a click Tab goes between the plants in the garden.
+        if (!isNext || e.shiftKey || buttons.length === 0 || !isHereByKeyboard()) return;
+        isNext = false;
+        from = activeElement;
+        e.preventDefault();
+        buttons[0].focus();
+        return;
+      }
+      const isLeaving = activeElement === (e.shiftKey ? buttons[0] : buttons.at(-1));
+      if (!isLeaving || !(from instanceof HTMLElement) || !from.isConnected) return;
+      // Back there, and with Tab alone, the browser then goes on to what follows it.
+      from.focus();
+      if (e.shiftKey) e.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [notice]);
 
   useLayoutEffect(() => {
     const element = box.current;
@@ -84,14 +113,14 @@ function Notice({
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <p>{notice.text}</p>
+      <p title={notice.text}>{notice.text}</p>
       {notice.plantIds.length > 0 && (
-        <button type="button" className={modalStyles.button} onClick={show}>
+        <button type="button" className={`${modalStyles.button} ${styles.button}`} onClick={show}>
           Show
         </button>
       )}
       {notice.undo !== null && (
-        <button type="button" className={modalStyles.button} onClick={undo}>
+        <button type="button" className={`${modalStyles.button} ${styles.button}`} onClick={undo}>
           Undo
         </button>
       )}

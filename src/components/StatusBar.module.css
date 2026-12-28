@@ -2,11 +2,16 @@
   display: flex;
   align-items: center;
   gap: 16px;
+  height: 100%;
   padding: 0 12px;
   background: var(--color-soil);
   border-top: none;
   font-size: 12px;
   color: var(--color-cream);
+}
+
+.selection {
+  white-space: nowrap;
 }
 
 .zoomControls {

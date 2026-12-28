@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { trackFocusOrigin } from '../actions/focusOrigin';
 import { createSeedling, createTray, setCell } from '../model/nursery';
 import { createPlanting, createStructure } from '../model/types';
 import { blankGarden, useGardenStore } from '../store/gardenStore';
@@ -17,6 +18,8 @@ function Page() {
   const sidebar = useRef<HTMLDivElement>(null);
   return (
     <>
+      <button type="button">Before</button>
+      <button type="button">After</button>
       <ActionNotice returnFocus={sidebar} />
       <div ref={sidebar} tabIndex={-1} data-testid="sidebar">
         <Sidebar />
@@ -134,10 +137,13 @@ it('stays while the focus is in it or the pointer is over it, and 10 seconds mor
   expect(screen.queryByTestId('notice')).toBeNull();
 });
 
-it('waits for someone on the way to it by Tab', () => {
+it('waits for someone going about by Tab', () => {
   fakeTime();
   render(<Page />);
   act(() => void plantOut());
+  // The first goes to it, and these are after it has been left.
+  fireEvent.keyDown(document.body, { key: 'Tab' });
+  act(() => button('Show').blur());
   for (let i = 0; i < 4; i++) {
     wait(6_000);
     fireEvent.keyDown(document.body, { key: 'Tab' });
@@ -193,4 +199,68 @@ it('hands on the focus when a key takes the notice away', () => {
   act(() => store().undo());
   expect(screen.queryByTestId('notice')).toBeNull();
   expect(hasFocusInSidebar()).toBe(true);
+});
+
+describe('by keyboard', () => {
+  let stop: () => void;
+  beforeEach(() => {
+    stop = trackFocusOrigin();
+  });
+  afterEach(() => stop());
+
+  /** Has the message come while the focus is on "Before", put there by a key or by a click. */
+  async function start(how: 'key' | 'click') {
+    const user = userEvent.setup();
+    render(<Page />);
+    if (how === 'click') await user.click(button('Before'));
+    else await user.tab();
+    expect(document.activeElement).toBe(button('Before'));
+    act(() => void plantOut());
+    return user;
+  }
+
+  it('is the next thing Tab reaches, once, and goes on from where the focus was', async () => {
+    const user = await start('key');
+    await user.tab();
+    expect(document.activeElement).toBe(button('Show'));
+    await user.tab();
+    expect(document.activeElement).toBe(button('Undo'));
+    await user.tab();
+    expect(document.activeElement).toBe(button('After'));
+    await user.tab({ shift: true });
+    await user.tab();
+    expect(document.activeElement).toBe(button('After'));
+  });
+
+  it('goes back to where the focus was with Shift+Tab', async () => {
+    const user = await start('key');
+    await user.tab();
+    await user.tab();
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(button('Show'));
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(button('Before'));
+  });
+
+  it('leaves Tab alone after a click', async () => {
+    const user = await start('click');
+    await user.tab();
+    expect(document.activeElement).toBe(button('After'));
+  });
+
+  it('takes Tab again for the next message', async () => {
+    const user = await start('key');
+    await user.tab();
+    await user.tab();
+    await user.tab();
+    act(() => ui().setNotice({ text: 'Ordered: Basil', plantIds: [], undo: () => {} }));
+    await user.tab();
+    expect(document.activeElement).toBe(button('Undo'));
+  });
+});
+
+it('has nothing to undo where nothing was done', () => {
+  render(<Page />);
+  act(() => ui().setNotice({ text: 'Tray 1 is full.', plantIds: [], undo: null }));
+  expect(screen.getByRole('status').textContent).toBe('Tray 1 is full.');
 });

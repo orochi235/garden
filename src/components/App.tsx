@@ -292,7 +292,6 @@ export function App() {
           <ErrorBoundary label="Layer selector">
             <LayerSelector />
           </ErrorBoundary>
-          <ActionNotice returnFocus={sidebar} />
         </div>
         <ModeOnly mode="garden">
           <DateBar />
@@ -308,7 +307,9 @@ export function App() {
         </ErrorBoundary>
       </div>
       <div className={styles.status}>
-        <StatusBar />
+        <StatusBar>
+          <ActionNotice returnFocus={sidebar} />
+        </StatusBar>
       </div>
       {showWelcome && <WelcomeModal onClose={() => setShowWelcome(false)} />}
       {planOpen && <PlanScreen returnFocus={sidebar} />}

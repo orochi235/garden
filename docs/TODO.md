@@ -56,10 +56,6 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 - **Trays show no dates of their own.** The date bar is only in the garden view, so nobody can see which trays are full in April. Closes when the tray view can be shown on a date.
 - **Last year's beds can't be copied to a new year,** and nothing warns about growing one family in one place again, though the garden now keeps what stood there. Closes when a new plan can start from last year's beds and the panel names a repeat.
 
-## Keyboard and focus
-
-- **The message after "Plant out…" is hard to reach by keyboard, and covers the top of a bed.** It can be dozens of Tab presses from where the focus lands. Cmd+Z does the same as its "Undo", but its "Show" has no near route (`src/components/ActionNotice.tsx`). Closes when it can be reached in a few keys and hides no plants.
-
 ## Saving and loading
 
 - **The save messages haven't been tried with a real screen reader.**

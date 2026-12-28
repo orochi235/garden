@@ -1,6 +1,7 @@
 .notices {
   position: fixed;
-  bottom: 12px;
+  /* Clear of what the status bar says. */
+  bottom: calc(var(--status-height) + 12px);
   left: 50%;
   transform: translateX(-50%);
   width: min(640px, 90vw);

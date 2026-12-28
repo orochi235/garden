@@ -380,6 +380,10 @@ test('plants a tray out into a bed, shows it, and undoes it', async ({ page }) =
   await dialog.getByRole('button', { name: 'Plant out 4' }).click();
 
   await expect(status(page)).toContainText('4 planted in Raised Bed');
+  // It covers no part of the canvas.
+  const canvas = (await page.locator('[data-canvas-ready="true"]').boundingBox())!;
+  const message = (await page.getByTestId('notice').boundingBox())!;
+  expect(message.y).toBeGreaterThanOrEqual(canvas.y + canvas.height);
   const after = { ...before, planted: 4, seedlings: 0, sownCells: 0 };
   expect(await contents(page)).toEqual(after);
   // The tray's button has gone, and the focus is on its panel.
@@ -419,7 +423,7 @@ test('plants out and undoes it by keyboard alone', async ({ page }) => {
   });
   await expect(page.getByRole('button', { name: 'Place Tomato…' })).toBeFocused();
 
-  await tabTo(page, status(page).getByRole('button', { name: 'Undo' }), 120);
+  await tabTo(page, status(page).getByRole('button', { name: 'Undo' }), 3);
   await page.keyboard.press('Enter');
   expect(await contents(page)).toEqual(before);
   await expect(status(page)).toBeHidden();
