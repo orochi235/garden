@@ -20,13 +20,7 @@ The canvas kit is now weasel (`@weasel-js/*`, its own repo). File kit work in we
   doesn't have yet.
   When MSDF gains outline/shadow/letter-spacing + offscreen raster, migrate the tiles.
 
-## Canvas redesign deferrals (Phase 2)
-
-- `vite.config.ts` keeps `resolve.dedupe: ['react', 'react-dom']`. It was load-bearing while weasel was consumed as a `file:../weasel` link (the linked package's own `node_modules` produced duplicate-React errors). As of 2026-07-31 eric depends on published `@weasel-js/core@^0.7.0`, where React is a peer dep and hoists normally — the dedupe is retained as cheap insurance, not because it is required. Safe to drop if it ever gets in the way.
-
-## Phase 5 audit punch list — remaining
-
-Surfaced during the post-migration audit (commits `0ec1cdc`…`02140b0` closed the rest). Roughly ordered by user-visible impact.
+## Canvas tools
 
 - **Freehand/polygon draw tool for `viewMode === 'draw'` without a plotting tool selected.** Currently aliases to select. Design a draw tool that emits a free-form zone or annotation.
 
@@ -39,10 +33,6 @@ Surfaced during the post-migration audit (commits `0ec1cdc`…`02140b0` closed t
 - **Bench / shelf parents.** _Priority: medium-low — not needed yet._ Trays should be groupable into a "bench" or "shelf" parent that owns its own world pose, with trays auto-flowing within the parent. Touches the seed-starting model schema, `seedStartingScene` adapter, and persistence. Design questions to settle before starting: (1) is a bench a logical grouping or a visible container with its own footprint? (2) can a tray be parentless or must every tray belong to a bench? (3) how does the user create one (toolbar / palette / automatic)? (4) does FloatingTraySwitcher group entries by bench or stay flat?
 
 ## UI consistency & usability review (2026-10-29)
-
-Found by driving the dev server headless plus a source audit; the clear-cut fixes landed 2026-10-30. What's left is a larger piece of work.
-
-### Larger work
 
 - [ ] **Adding to the collection takes three steps:** select a packet, click "Add (1) ›", then Save. Packets now say "double-click to add" and are keyboard-reachable (2026-10-30), but the flow itself is unchanged.
 - [ ] **No spacing, font-size, or shadow tokens.** Colors and radii now go through `global.css`; sizes are still literals.
@@ -58,4 +48,4 @@ Found by driving the dev server headless plus a source audit; the clear-cut fixe
 
 ## Saving and loading
 
-- **The save messages haven't been tried with a real screen reader.**
+- **Two things haven't been tried for real:** the save messages with a screen reader, and a date picked from a calendar opened with F4 or Enter, which was tested only with simulated keys.
